@@ -1,10 +1,13 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { formatInrFromPaise } from "@bakinfy/utilities";
 import { ArrowRightIcon } from "./icons";
 import { useStorefront } from "./storefront-provider";
+
+const noopSubscribe = () => () => {};
 
 const HIDDEN_PREFIXES = [
   "/checkout",
@@ -18,8 +21,13 @@ const HIDDEN_PREFIXES = [
 export function FloatingCheckoutBar() {
   const pathname = usePathname();
   const { totalBagCount, subtotalPaise, setBagOpen } = useStorefront();
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
 
-  if (totalBagCount <= 0) {
+  if (!hydrated || totalBagCount <= 0) {
     return null;
   }
 
