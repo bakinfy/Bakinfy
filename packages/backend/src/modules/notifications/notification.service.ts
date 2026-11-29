@@ -43,6 +43,28 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+export function resolveResendFromEmail(): string {
+  const raw = (process.env.RESEND_FROM_EMAIL ?? "")
+    .trim()
+    .replace(/^['"]+|['"]+$/g, "")
+    .replace(/[\r\n]+/g, " ")
+    .trim();
+
+  const plainEmailRe = /^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/;
+  const namedEmailRe = /^[^<>]+<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>$/;
+
+  if (plainEmailRe.test(raw) || namedEmailRe.test(raw)) {
+    return raw;
+  }
+
+  const embeddedEmail = raw.match(/([^\s<>@'"]+@[^\s<>@'"]+\.[^\s<>@'"]+)/);
+  if (embeddedEmail?.[1]) {
+    return `BAKINFY <${embeddedEmail[1]}>`;
+  }
+
+  return "BAKINFY <orders@bakinfy.com>";
+}
+
 export class NotificationService {
   private readonly logs: NotificationDispatchLog[] = [];
 
@@ -111,8 +133,7 @@ export class NotificationService {
     text: string;
   }) {
     const apiKey = process.env.RESEND_API_KEY?.trim();
-    const from =
-      process.env.RESEND_FROM_EMAIL?.trim() || "BAKINFY <orders@bakinfy.com>";
+    const from = resolveResendFromEmail();
 
     if (!apiKey || this.isTestProcess()) {
       this.recordLog({

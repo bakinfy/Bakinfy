@@ -26,7 +26,10 @@ import {
   type AdminSessionClaims,
 } from "./admin-auth.js";
 import { AdminControlService } from "./admin-control.service.js";
-import { NotificationService } from "../notifications/notification.service.js";
+import {
+  NotificationService,
+  resolveResendFromEmail,
+} from "../notifications/notification.service.js";
 import {
   getSupabaseAuthConfig,
   sendSupabaseEmailOtp,
@@ -480,8 +483,7 @@ export class AdminService {
         challenges,
       );
 
-      const from =
-        process.env.RESEND_FROM_EMAIL?.trim() || "BAKINFY <orders@bakinfy.com>";
+      const from = resolveResendFromEmail();
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
