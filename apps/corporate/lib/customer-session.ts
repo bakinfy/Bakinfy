@@ -61,7 +61,11 @@ export function sanitizeCustomerNextPath(raw: string | null | undefined): string
 }
 
 export function resolvePublicOrigin(request: Request): string {
-  const configured = process.env.PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
+  const configured = (
+    process.env.BAKINFY_SITE_URL ?? process.env.PUBLIC_SITE_URL
+  )
+    ?.trim()
+    .replace(/\/+$/, "");
   if (configured && process.env.NODE_ENV === "production") {
     return configured;
   }

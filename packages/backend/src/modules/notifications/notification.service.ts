@@ -96,8 +96,9 @@ export class NotificationService {
 
   private getPublicSiteUrl(): string {
     return (
-      process.env.PUBLIC_SITE_URL?.trim().replace(/\/+$/, "") ||
-      "https://www.bakinfy.com"
+      (process.env.BAKINFY_SITE_URL ?? process.env.PUBLIC_SITE_URL)
+        ?.trim()
+        .replace(/\/+$/, "") || "https://www.bakinfy.com"
     );
   }
 
