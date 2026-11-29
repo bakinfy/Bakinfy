@@ -1,0 +1,444 @@
+import { randomUUID } from "node:crypto";
+import { formatInrFromPaise } from "@bakinfy/utilities";
+import { RuntimePersistenceService } from "../persistence/runtime-persistence.service.js";
+
+export interface NotificationDispatchLog {
+  id: string;
+  channel: "email" | "whatsapp";
+  eventType: "order_paid" | "quote_updated";
+  referenceCode: string;
+  recipientMasked: string;
+  status: "sent" | "skipped_unconfigured" | "failed";
+  providerMessageId?: string | null;
+  detail: string;
+  createdAt: string;
+}
+
+function maskEmail(email: string): string {
+  const [local, domain] = email.split("@");
+  if (!local || !domain) return "***";
+  const prefix = local.slice(0, 2);
+  return `${prefix}***@${domain}`;
+}
+
+function maskPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 4) return "***";
+  return `******${digits.slice(-4)}`;
+}
+
+function normalizeWhatsAppDigits(rawPhone: string): string | null {
+  const digits = rawPhone.replace(/\D/g, "");
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.length >= 11 && digits.length <= 15) return digits;
+  return null;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export class NotificationService {
+  private readonly logs: NotificationDispatchLog[] = [];
+
+  constructor(private readonly persistence: RuntimePersistenceService) {}
+
+  async onModuleInit() {
+    const parsed = await this.persistence.load<{
+      logs?: NotificationDispatchLog[];
+    }>("notification_logs", "notification-logs.json");
+    if (Array.isArray(parsed?.logs)) {
+      this.logs.splice(0, this.logs.length, ...parsed.logs.slice(0, 200));
+    }
+  }
+
+  private persistLogs() {
+    void this.persistence.save("notification_logs", "notification-logs.json", {
+      logs: this.logs.slice(0, 200),
+    });
+  }
+
+  private recordLog(entry: Omit<NotificationDispatchLog, "id" | "createdAt">) {
+    this.logs.unshift({
+      ...entry,
+      id: `ntf-${randomUUID().slice(0, 8)}`,
+      createdAt: new Date().toISOString(),
+    });
+    if (this.logs.length > 200) {
+      this.logs.length = 200;
+    }
+    this.persistLogs();
+  }
+
+  private isTestProcess(): boolean {
+    return process.argv.some((arg) => arg.endsWith(".test.js"));
+  }
+
+  getChannelStatus() {
+    const resendConfigured = Boolean(process.env.RESEND_API_KEY?.trim());
+    const whatsappConfigured = Boolean(
+      process.env.WHATSAPP_ACCESS_TOKEN?.trim() &&
+        process.env.WHATSAPP_PHONE_NUMBER_ID?.trim(),
+    );
+    return {
+      emailConfigured: resendConfigured,
+      emailProvider: "Resend",
+      whatsappConfigured,
+      whatsappProvider: "Meta WhatsApp Business Cloud API",
+      recentLogs: this.logs.slice(0, 30),
+    };
+  }
+
+  private getPublicSiteUrl(): string {
+    return (
+      process.env.PUBLIC_SITE_URL?.trim().replace(/\/+$/, "") ||
+      "https://www.bakinfy.com"
+    );
+  }
+
+  private async sendEmail(params: {
+    eventType: NotificationDispatchLog["eventType"];
+    referenceCode: string;
+    toEmail: string;
+    subject: string;
+    html: string;
+    text: string;
+  }) {
+    const apiKey = process.env.RESEND_API_KEY?.trim();
+    const from =
+      process.env.RESEND_FROM_EMAIL?.trim() || "BAKINFY <orders@bakinfy.com>";
+
+    if (!apiKey || this.isTestProcess()) {
+      this.recordLog({
+        channel: "email",
+        eventType: params.eventType,
+        referenceCode: params.referenceCode,
+        recipientMasked: maskEmail(params.toEmail),
+        status: "skipped_unconfigured",
+        detail: this.isTestProcess()
+          ? "Skipped live Resend HTTP call in test run"
+          : "RESEND_API_KEY not configured yet",
+      });
+      return;
+    }
+
+    try {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          from,
+          to: [params.toEmail],
+          subject: params.subject,
+          html: params.html,
+          text: params.text,
+        }),
+        signal: AbortSignal.timeout(6000),
+      });
+      const json = (await res.json().catch(() => null)) as {
+        id?: string;
+        message?: string;
+      } | null;
+
+      if (!res.ok) {
+        this.recordLog({
+          channel: "email",
+          eventType: params.eventType,
+          referenceCode: params.referenceCode,
+          recipientMasked: maskEmail(params.toEmail),
+          status: "failed",
+          detail: json?.message ?? `Resend HTTP ${res.status}`,
+        });
+        return;
+      }
+
+      this.recordLog({
+        channel: "email",
+        eventType: params.eventType,
+        referenceCode: params.referenceCode,
+        recipientMasked: maskEmail(params.toEmail),
+        status: "sent",
+        providerMessageId: json?.id ?? null,
+        detail: params.subject,
+      });
+    } catch (err) {
+      this.recordLog({
+        channel: "email",
+        eventType: params.eventType,
+        referenceCode: params.referenceCode,
+        recipientMasked: maskEmail(params.toEmail),
+        status: "failed",
+        detail: err instanceof Error ? err.message : "Network error",
+      });
+    }
+  }
+
+  private async sendWhatsAppMessage(params: {
+    eventType: NotificationDispatchLog["eventType"];
+    referenceCode: string;
+    toPhone: string;
+    textBody: string;
+    templateParams?: readonly string[];
+  }) {
+    const token = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+    const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+    const normalized = normalizeWhatsAppDigits(params.toPhone);
+
+    if (!normalized) {
+      return;
+    }
+
+    if (!token || !phoneNumberId || this.isTestProcess()) {
+      this.recordLog({
+        channel: "whatsapp",
+        eventType: params.eventType,
+        referenceCode: params.referenceCode,
+        recipientMasked: maskPhone(params.toPhone),
+        status: "skipped_unconfigured",
+        detail: this.isTestProcess()
+          ? "Skipped live WhatsApp HTTP call in test run"
+          : "WHATSAPP_ACCESS_TOKEN or WHATSAPP_PHONE_NUMBER_ID not configured yet",
+      });
+      return;
+    }
+
+    const templateName = process.env.WHATSAPP_ORDER_TEMPLATE_NAME?.trim();
+    const payload =
+      templateName &&
+      params.eventType === "order_paid" &&
+      params.templateParams
+        ? {
+            messaging_product: "whatsapp",
+            to: normalized,
+            type: "template",
+            template: {
+              name: templateName,
+              language: { code: "en_IN" },
+              components: [
+                {
+                  type: "body",
+                  parameters: params.templateParams.map((txt) => ({
+                    type: "text",
+                    text: txt,
+                  })),
+                },
+              ],
+            },
+          }
+        : {
+            messaging_product: "whatsapp",
+            recipient_type: "individual",
+            to: normalized,
+            type: "text",
+            text: { preview_url: true, body: params.textBody },
+          };
+
+    try {
+      const res = await fetch(
+        `https://graph.facebook.com/v21.0/${encodeURIComponent(phoneNumberId)}/messages`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(6000),
+        },
+      );
+      const json = (await res.json().catch(() => null)) as {
+        messages?: { id?: string }[];
+        error?: { message?: string };
+      } | null;
+
+      if (!res.ok) {
+        this.recordLog({
+          channel: "whatsapp",
+          eventType: params.eventType,
+          referenceCode: params.referenceCode,
+          recipientMasked: maskPhone(params.toPhone),
+          status: "failed",
+          detail: json?.error?.message ?? `WhatsApp HTTP ${res.status}`,
+        });
+        return;
+      }
+
+      this.recordLog({
+        channel: "whatsapp",
+        eventType: params.eventType,
+        referenceCode: params.referenceCode,
+        recipientMasked: maskPhone(params.toPhone),
+        status: "sent",
+        providerMessageId: json?.messages?.[0]?.id ?? null,
+        detail: "Delivered to WhatsApp Cloud API",
+      });
+    } catch (err) {
+      this.recordLog({
+        channel: "whatsapp",
+        eventType: params.eventType,
+        referenceCode: params.referenceCode,
+        recipientMasked: maskPhone(params.toPhone),
+        status: "failed",
+        detail: err instanceof Error ? err.message : "Network error",
+      });
+    }
+  }
+
+  async sendOrderPaidNotifications(params: {
+    publicReference: string;
+    customerName: string;
+    customerEmail: string;
+    customerPhone: string;
+    totalPaise: number;
+    deliveryArea: string;
+    deliveryDate: string;
+    deliverySlotLabel: string;
+    items: readonly {
+      productTitle: string;
+      variantLabel: string;
+      quantity: number;
+    }[];
+    guestToken?: string;
+  }) {
+    const baseUrl = this.getPublicSiteUrl();
+    const orderLink = params.guestToken
+      ? `${baseUrl}/order/confirmation/${encodeURIComponent(params.publicReference)}?token=${encodeURIComponent(params.guestToken)}`
+      : `${baseUrl}/track-order`;
+    const invoiceLink = params.guestToken
+      ? `${baseUrl}/invoice/order/${encodeURIComponent(params.publicReference)}?token=${encodeURIComponent(params.guestToken)}`
+      : `${baseUrl}/track-order`;
+
+    const formattedTotal = formatInrFromPaise(params.totalPaise);
+    const itemsSummary = params.items
+      .map((i) => `${i.quantity} × ${i.productTitle} (${i.variantLabel})`)
+      .join(", ");
+
+    const itemsHtml = params.items
+      .map(
+        (i) =>
+          `<li>${i.quantity} × ${escapeHtml(i.productTitle)} (${escapeHtml(i.variantLabel)})</li>`,
+      )
+      .join("");
+
+    const emailHtml = `
+      <div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#182D71;background:#F7F2E8;padding:24px;border-radius:12px;">
+        <p style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#A66C4C;margin:0;">BAKINFY · 100% Eggless Bakery</p>
+        <h1 style="margin:8px 0 12px;font-size:24px;">Thank you, ${escapeHtml(params.customerName)}!</h1>
+        <p style="margin:0 0 12px;color:#563B32;">Your order <strong>${escapeHtml(params.publicReference)}</strong> (${escapeHtml(formattedTotal)}) is confirmed and queued for fresh preparation.</p>
+        <ul style="color:#182D71;padding-left:18px;">${itemsHtml}</ul>
+        <p style="margin:12px 0;color:#563B32;font-size:13px;">Schedule: ${escapeHtml(params.deliveryDate)} · ${escapeHtml(params.deliverySlotLabel)}<br/>Location: ${escapeHtml(params.deliveryArea)}</p>
+        <p style="margin:18px 0 8px;">
+          <a href="${orderLink}" style="display:inline-block;background:#182D71;color:#FFFFFF;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;margin-right:8px;">View Order</a>
+          <a href="${invoiceLink}" style="display:inline-block;background:#C6A66B;color:#182D71;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;">Download GST Invoice</a>
+        </p>
+        <p style="margin-top:16px;font-size:12px;color:#563B32;">Questions? Call/WhatsApp +91 83180 00757 · hello@bakinfy.com</p>
+      </div>
+    `;
+
+    const textMessage = [
+      `BAKINFY Order Confirmed: ${params.publicReference}`,
+      `Hi ${params.customerName}, we received ${formattedTotal} for: ${itemsSummary}.`,
+      `Schedule: ${params.deliveryDate} (${params.deliverySlotLabel}) · ${params.deliveryArea}`,
+      `View Order: ${orderLink}`,
+      `Invoice PDF: ${invoiceLink}`,
+    ].join("\n");
+
+    await Promise.all([
+      this.sendEmail({
+        eventType: "order_paid",
+        referenceCode: params.publicReference,
+        toEmail: params.customerEmail,
+        subject: `BAKINFY Order Confirmed · ${params.publicReference} (${formattedTotal})`,
+        html: emailHtml,
+        text: textMessage,
+      }),
+      this.sendWhatsAppMessage({
+        eventType: "order_paid",
+        referenceCode: params.publicReference,
+        toPhone: params.customerPhone,
+        textBody: textMessage,
+        templateParams: [
+          params.customerName,
+          params.publicReference,
+          formattedTotal,
+          invoiceLink,
+        ],
+      }),
+    ]);
+  }
+
+  async sendQuoteUpdatedNotifications(params: {
+    referenceCode: string;
+    customerName: string;
+    contact: string;
+    occasion: string;
+    status: string;
+    quotedAmountPaise: number | null;
+    adminNote: string | null;
+  }) {
+    const baseUrl = this.getPublicSiteUrl();
+    const quotedAmount =
+      typeof params.quotedAmountPaise === "number"
+        ? formatInrFromPaise(params.quotedAmountPaise)
+        : "To be confirmed";
+
+    const statusLabel = params.status.replace(/_/g, " ");
+    const textBody = [
+      `BAKINFY Custom Cake Update (${params.referenceCode})`,
+      `Hi ${params.customerName}, your custom cake request for ${params.occasion} is now: ${statusLabel}.`,
+      typeof params.quotedAmountPaise === "number"
+        ? `Quoted Amount: ${quotedAmount}`
+        : "",
+      params.adminNote ? `Chef Note: ${params.adminNote}` : "",
+      `Reply on WhatsApp (+91 83180 00757) or visit ${baseUrl}/custom-cakes.`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const tasks: Promise<void>[] = [];
+    const trimmed = params.contact.trim();
+
+    if (trimmed.includes("@")) {
+      tasks.push(
+        this.sendEmail({
+          eventType: "quote_updated",
+          referenceCode: params.referenceCode,
+          toEmail: trimmed,
+          subject: `BAKINFY Custom Cake Quote ${params.referenceCode} — ${statusLabel}`,
+          html: `
+            <div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#182D71;background:#F7F2E8;padding:24px;border-radius:12px;">
+              <p style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#A66C4C;margin:0;">BAKINFY Custom Creations</p>
+              <h1 style="margin:8px 0 12px;font-size:24px;">Custom Cake Update · ${escapeHtml(params.referenceCode)}</h1>
+              <p style="color:#563B32;">Hi ${escapeHtml(params.customerName)}, your request for <strong>${escapeHtml(params.occasion)}</strong> is now marked <strong>${escapeHtml(statusLabel)}</strong>.</p>
+              ${typeof params.quotedAmountPaise === "number" ? `<p style="font-size:18px;font-weight:700;">Quoted Price: ${escapeHtml(quotedAmount)}</p>` : ""}
+              ${params.adminNote ? `<p style="color:#563B32;">Chef&apos;s Note: ${escapeHtml(params.adminNote)}</p>` : ""}
+              <p style="font-size:12px;color:#563B32;">Confirm your booking on WhatsApp +91 83180 00757 or reply to this email.</p>
+            </div>
+          `,
+          text: textBody,
+        }),
+      );
+    }
+
+    if (normalizeWhatsAppDigits(trimmed)) {
+      tasks.push(
+        this.sendWhatsAppMessage({
+          eventType: "quote_updated",
+          referenceCode: params.referenceCode,
+          toPhone: trimmed,
+          textBody,
+        }),
+      );
+    }
+
+    await Promise.all(tasks);
+  }
+}

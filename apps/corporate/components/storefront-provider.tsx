@@ -1,0 +1,287 @@
+"use client";
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+
+const noopSubscribe = () => () => {};
+
+export interface PreviewBagItem {
+  key: string;
+  slug: string;
+  title: string;
+  imageSrc: string;
+  variantId: string;
+  variantLabel: string;
+  packDetail: string;
+  unitPricePaise: number;
+  cakeMessage?: string;
+  flavourPreference?: string;
+  deliveryDateLabel?: string;
+  deliverySlotLabel?: string;
+  quantity: number;
+}
+
+export interface SelectedServiceLocation {
+  mode: "delivery" | "pickup";
+  label: string;
+  pincode: string;
+  areaId?: string;
+  deliveryFeePaise?: number;
+  outletId?: string;
+  outletName?: string;
+  outletAddress?: string;
+}
+
+interface StorefrontContextValue {
+  deliveryArea: string;
+  setDeliveryArea: (area: string) => void;
+  selectedLocation: SelectedServiceLocation | null;
+  setSelectedLocation: (loc: SelectedServiceLocation | null) => void;
+  isLocationModalOpen: boolean;
+  setLocationModalOpen: (open: boolean) => void;
+  bagItems: readonly PreviewBagItem[];
+  totalBagCount: number;
+  subtotalPaise: number;
+  isBagOpen: boolean;
+  setBagOpen: (open: boolean) => void;
+  addToBag: (
+    item: Omit<PreviewBagItem, "key" | "quantity">,
+    quantity?: number,
+    openDrawer?: boolean,
+  ) => void;
+  updateBagQuantity: (key: string, delta: number) => void;
+  removeBagItem: (key: string) => void;
+  clearBag: () => void;
+  wishlistSlugs: readonly string[];
+  toggleWishlist: (slug: string) => void;
+  recentlyViewedSlugs: readonly string[];
+  recordProductView: (slug: string) => void;
+}
+
+const StorefrontContext = createContext<StorefrontContextValue | null>(null);
+
+export function StorefrontProvider({ children }: { children: ReactNode }) {
+  const isClientMounted = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+  const [selectedLocation, setSelectedLocation] =
+    useState<SelectedServiceLocation | null>(null);
+  const [isLocationModalOpen, setLocationModalOpen] = useState(false);
+  const [bagItems, setBagItems] = useState<PreviewBagItem[]>([]);
+  const [isBagOpen, setBagOpen] = useState(false);
+  const [wishlistSlugs, setWishlistSlugs] = useState<string[]>([]);
+  const [recentlyViewedSlugs, setRecentlyViewedSlugs] = useState<string[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+
+  const visibleLocation = isClientMounted ? selectedLocation : null;
+  const visibleBagItems = useMemo(
+    () => (isClientMounted ? bagItems : []),
+    [isClientMounted, bagItems],
+  );
+
+  const deliveryArea = visibleLocation
+    ? `${visibleLocation.label} (${visibleLocation.pincode})`
+    : "";
+
+  const setDeliveryArea = (area: string) => {
+    setSelectedLocation((prev) =>
+      area
+        ? {
+            mode: prev?.mode ?? "delivery",
+            label: area,
+            pincode: prev?.pincode ?? "",
+            areaId: prev?.areaId,
+            deliveryFeePaise: prev?.deliveryFeePaise,
+            outletId: prev?.outletId,
+            outletName: prev?.outletName,
+            outletAddress: prev?.outletAddress,
+          }
+        : null,
+    );
+  };
+
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        const savedBag = window.sessionStorage.getItem("bakinfy_bag_v1");
+        if (savedBag) {
+          const parsed = JSON.parse(savedBag) as PreviewBagItem[];
+          if (Array.isArray(parsed)) setBagItems(parsed);
+        }
+        const savedLoc = window.sessionStorage.getItem("bakinfy_location_v2");
+        if (savedLoc) {
+          const parsedLoc = JSON.parse(savedLoc) as SelectedServiceLocation;
+          if (parsedLoc?.label) setSelectedLocation(parsedLoc);
+        }
+      } catch {
+        // Ignore storage access errors
+      }
+      setHydrated(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.sessionStorage.setItem("bakinfy_bag_v1", JSON.stringify(bagItems));
+      if (selectedLocation) {
+        window.sessionStorage.setItem(
+          "bakinfy_location_v2",
+          JSON.stringify(selectedLocation),
+        );
+      } else {
+        window.sessionStorage.removeItem("bakinfy_location_v2");
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [bagItems, selectedLocation, hydrated]);
+
+  const addToBag = (
+    item: Omit<PreviewBagItem, "key" | "quantity">,
+    quantity = 1,
+    openDrawer = true,
+  ) => {
+    const key = [
+      item.slug,
+      item.variantId,
+      item.cakeMessage?.trim() ?? "",
+      item.deliveryDateLabel ?? "",
+      item.deliverySlotLabel ?? "",
+    ].join("::");
+
+    setBagItems((prev) => {
+      const existing = prev.find((entry) => entry.key === key);
+      if (existing) {
+        return prev.map((entry) =>
+          entry.key === key
+            ? { ...entry, quantity: entry.quantity + quantity }
+            : entry,
+        );
+      }
+      return [...prev, { ...item, key, quantity }];
+    });
+    if (openDrawer) {
+      setBagOpen(true);
+    }
+  };
+
+  const updateBagQuantity = (key: string, delta: number) => {
+    setBagItems((prev) =>
+      prev
+        .map((entry) =>
+          entry.key === key
+            ? { ...entry, quantity: entry.quantity + delta }
+            : entry,
+        )
+        .filter((entry) => entry.quantity > 0),
+    );
+  };
+
+  const removeBagItem = (key: string) => {
+    setBagItems((prev) => prev.filter((entry) => entry.key !== key));
+  };
+
+  const clearBag = () => {
+    setBagItems([]);
+  };
+
+  const toggleWishlist = (slug: string) => {
+    setWishlistSlugs((prev) =>
+      prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug],
+    );
+  };
+
+  const recordProductView = (slug: string) => {
+    setRecentlyViewedSlugs((prev) => [
+      slug,
+      ...prev.filter((item) => item !== slug),
+    ].slice(0, 6));
+  };
+
+  const visibleWishlist = useMemo(
+    () => (isClientMounted ? wishlistSlugs : []),
+    [isClientMounted, wishlistSlugs],
+  );
+  const visibleRecent = useMemo(
+    () => (isClientMounted ? recentlyViewedSlugs : []),
+    [isClientMounted, recentlyViewedSlugs],
+  );
+
+  const totalBagCount = useMemo(
+    () => visibleBagItems.reduce((sum, item) => sum + item.quantity, 0),
+    [visibleBagItems],
+  );
+
+  const subtotalPaise = useMemo(
+    () =>
+      visibleBagItems.reduce(
+        (sum, item) => sum + item.unitPricePaise * item.quantity,
+        0,
+      ),
+    [visibleBagItems],
+  );
+
+  const value = useMemo<StorefrontContextValue>(
+    () => ({
+      deliveryArea,
+      setDeliveryArea,
+      selectedLocation: visibleLocation,
+      setSelectedLocation,
+      isLocationModalOpen,
+      setLocationModalOpen,
+      bagItems: visibleBagItems,
+      totalBagCount,
+      subtotalPaise,
+      isBagOpen,
+      setBagOpen,
+      addToBag,
+      updateBagQuantity,
+      removeBagItem,
+      clearBag,
+      wishlistSlugs: visibleWishlist,
+      toggleWishlist,
+      recentlyViewedSlugs: visibleRecent,
+      recordProductView,
+    }),
+    [
+      deliveryArea,
+      visibleLocation,
+      isLocationModalOpen,
+      visibleBagItems,
+      totalBagCount,
+      subtotalPaise,
+      isBagOpen,
+      visibleWishlist,
+      visibleRecent,
+    ],
+  );
+
+  return (
+    <StorefrontContext.Provider value={value}>
+      {children}
+    </StorefrontContext.Provider>
+  );
+}
+
+export function useStorefront() {
+  const ctx = useContext(StorefrontContext);
+  if (!ctx) {
+    throw new Error("useStorefront must be used inside StorefrontProvider");
+  }
+  return ctx;
+}

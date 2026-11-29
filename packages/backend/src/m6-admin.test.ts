@@ -1,0 +1,394 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { CheckoutService } from "./modules/checkout/checkout.service.js";
+import { createBackendTestApp } from "./test-harness.js";
+
+describe("M6 Admin AAL2 Auth, Catalogue Management, Orders & Quotes", () => {
+  it("enforces AAL2 Admin auth and allows product, order fulfilment, quote, and delivery management", async () => {
+    const app = await createBackendTestApp();
+    await app.init();
+
+    try {
+      // 1. Unauthenticated access to /v1/admin/overview MUST return 401
+      const unauthRes = await app.inject({
+        method: "GET",
+        url: "/v1/admin/overview",
+      });
+      assert.equal(unauthRes.statusCode, 401);
+
+      // 2. Bad MFA code MUST fail with 401
+      const badLoginRes = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/login",
+        payload: {
+          email: "admin@bakinfy.com",
+          passcode: "BakinfyAdmin#2026",
+          totpCode: "000000",
+        },
+      });
+      assert.equal(badLoginRes.statusCode, 401);
+
+      // 3. Valid staff login returns signed AAL2 session token
+      const loginRes = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/login",
+        payload: {
+          email: "admin@bakinfy.com",
+          passcode: "BakinfyAdmin#2026",
+          totpCode: "123456",
+        },
+      });
+      assert.equal(loginRes.statusCode, 201);
+      const token = loginRes.json().data.token as string;
+      assert.ok(token.length > 20);
+
+      const authHeaders = { "x-admin-session": token };
+
+      // 4. Create product + update variant INR price
+      const createProdRes = await app.inject({
+        method: "POST",
+        url: "/v1/admin/products",
+        headers: authHeaders,
+        payload: {
+          title: "Pistachio Rose Tres Leches",
+          categorySlug: "cheesecakes",
+          variantLabel: "Single Tub",
+          packDetail: "Serves 2",
+          amountPaise: 49900,
+        },
+      });
+      assert.equal(createProdRes.statusCode, 201);
+
+      const patchPriceRes = await app.inject({
+        method: "PATCH",
+        url: "/v1/admin/products/belgian-chocolate-cake/variants/belgian-chocolate-cake-500g",
+        headers: authHeaders,
+        payload: { amountPaise: 52900 },
+      });
+      assert.equal(patchPriceRes.statusCode, 200);
+      assert.equal(patchPriceRes.json().data.variant.amountPaise, 52900);
+
+      // 5. Admin creates serviceable pincode, customer orders & pays, Admin advances fulfilment
+      const addAreaRes = await app.inject({
+        method: "POST",
+        url: "/v1/admin/delivery/areas",
+        headers: authHeaders,
+        payload: {
+          label: "Lanka",
+          city: "Varanasi",
+          pincodePrefix: "221005",
+          deliveryFeePaise: 4900,
+        },
+      });
+      assert.equal(addAreaRes.statusCode, 201);
+
+      const checkoutRes = await app.inject({
+        method: "POST",
+        url: "/v1/checkout/orders",
+        payload: {
+          customerName: "Karan Mehta",
+          customerEmail: "karan@example.com",
+          customerPhone: "+91 98765 11111",
+          deliveryArea: "Lanka, Varanasi",
+          addressLine1: "10 Lanka Road",
+          pincode: "221005",
+          deliveryDate: "Today",
+          deliverySlotId: "standard",
+          items: [
+            {
+              slug: "belgian-chocolate-cake",
+              variantId: "belgian-chocolate-cake-500g",
+              quantity: 1,
+            },
+          ],
+        },
+      });
+      const orderData = checkoutRes.json().data;
+      const checkoutSvc = app.get(CheckoutService);
+      const sig = checkoutSvc.computeRazorpayOrderSignature(
+        orderData.razorpay.orderId,
+        "pay_m6_01",
+      );
+      await app.inject({
+        method: "POST",
+        url: "/v1/checkout/razorpay/verify",
+        payload: {
+          publicReference: orderData.publicReference,
+          razorpayOrderId: orderData.razorpay.orderId,
+          razorpayPaymentId: "pay_m6_01",
+          razorpaySignature: sig,
+        },
+      });
+
+      const prepRes = await app.inject({
+        method: "PATCH",
+        url: `/v1/admin/orders/${orderData.publicReference}/fulfilment`,
+        headers: authHeaders,
+        payload: { fulfilmentStatus: "preparing" },
+      });
+      assert.equal(prepRes.statusCode, 200);
+      assert.equal(prepRes.json().data.order.fulfilmentStatus, "preparing");
+
+      const badTrackRes = await app.inject({
+        method: "POST",
+        url: "/v1/orders/track",
+        payload: {
+          publicReference: orderData.publicReference,
+          contact: "wrong@example.com",
+        },
+      });
+      assert.equal(badTrackRes.statusCode, 403);
+
+      const goodTrackRes = await app.inject({
+        method: "POST",
+        url: "/v1/orders/track",
+        payload: {
+          publicReference: orderData.publicReference,
+          contact: "9876511111",
+        },
+      });
+      assert.equal(goodTrackRes.statusCode, 200);
+      assert.equal(goodTrackRes.json().data.fulfilmentStatus, "preparing");
+
+      // Printable B2C Admin order detail + Owner Invoice GST header update
+      const adminOrderRes = await app.inject({
+        method: "GET",
+        url: `/v1/admin/orders/${orderData.publicReference}`,
+        headers: authHeaders,
+      });
+      assert.equal(adminOrderRes.statusCode, 200);
+      assert.equal(adminOrderRes.json().data.publicReference, orderData.publicReference);
+
+      const patchInvProfileRes = await app.inject({
+        method: "PATCH",
+        url: "/v1/admin/invoice-profile",
+        headers: authHeaders,
+        payload: { gstin: "09AAACB1234F1Z5", gstPercent: 5 },
+      });
+      assert.equal(patchInvProfileRes.statusCode, 200);
+      assert.equal(patchInvProfileRes.json().data.invoiceProfile.gstPercent, 5);
+
+      // 6. Quote update & Delivery fee update
+      const quoteRes = await app.inject({
+        method: "PATCH",
+        url: "/v1/admin/quotes/CCQ-SAMPLE01",
+        headers: authHeaders,
+        payload: {
+          status: "quoted",
+          quotedAmountPaise: 320000,
+          adminNote: "Confirmed for 18 Dec delivery.",
+        },
+      });
+      assert.equal(quoteRes.statusCode, 200);
+      assert.equal(quoteRes.json().data.quote.status, "quoted");
+
+      const deliveryRes = await app.inject({
+        method: "PATCH",
+        url: "/v1/admin/delivery/areas/lanka",
+        headers: authHeaders,
+        payload: { deliveryFeePaise: 5500 },
+      });
+      assert.equal(deliveryRes.statusCode, 200);
+      assert.equal(deliveryRes.json().data.area.deliveryFeePaise, 5500);
+
+      // 7. Media upload (photo + video) & full product editing + deletion
+      const tinyPngBase64 =
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+      const uploadRes = await app.inject({
+        method: "POST",
+        url: "/v1/admin/media/upload",
+        headers: authHeaders,
+        payload: {
+          filename: "pistachio-cake.png",
+          mimeType: "image/png",
+          dataBase64: `data:image/png;base64,${tinyPngBase64}`,
+        },
+      });
+      assert.equal(uploadRes.statusCode, 201);
+      const uploadedMedia = uploadRes.json().data.media;
+      assert.equal(uploadedMedia.type, "image");
+      assert.ok(uploadedMedia.url.startsWith("/api/media/"));
+
+      const fetchMediaRes = await app.inject({
+        method: "GET",
+        url: `/v1/media/${uploadedMedia.filename}`,
+      });
+      assert.equal(fetchMediaRes.statusCode, 200);
+      assert.equal(fetchMediaRes.headers["content-type"], "image/png");
+
+      const fullEditRes = await app.inject({
+        method: "PATCH",
+        url: "/v1/admin/products/pistachio-rose-tres-leches",
+        headers: authHeaders,
+        payload: {
+          title: "Pistachio Rose Tres Leches Reserve",
+          shortDescription: "Rich eggless milk cake with Iranian pistachios.",
+          flavourNotes: ["Pistachio", "Rosewater"],
+          isFeatured: true,
+          media: [
+            {
+              id: uploadedMedia.id,
+              type: "image",
+              url: uploadedMedia.url,
+              alt: "Pistachio Rose Tres Leches",
+              isPrimary: true,
+            },
+          ],
+          variants: [
+            {
+              id: "pistachio-v1",
+              label: "600 g",
+              packDetail: "Serves 4–6",
+              sku: "BKF-ADM-PIST-600",
+              amountPaise: 79900,
+              isAvailable: true,
+            },
+            {
+              id: "pistachio-v2",
+              label: "1.2 kg",
+              packDetail: "Serves 8–10",
+              sku: "BKF-ADM-PIST-1200",
+              amountPaise: 149900,
+              isAvailable: true,
+            },
+          ],
+        },
+      });
+      assert.equal(fullEditRes.statusCode, 200);
+      const updatedProd = fullEditRes.json().data.product;
+      assert.equal(updatedProd.title, "Pistachio Rose Tres Leches Reserve");
+      assert.equal(updatedProd.variants.length, 2);
+      assert.equal(updatedProd.media.length, 1);
+
+      const deleteRes = await app.inject({
+        method: "DELETE",
+        url: "/v1/admin/products/pistachio-rose-tres-leches",
+        headers: authHeaders,
+      });
+      assert.equal(deleteRes.statusCode, 200);
+      assert.equal(deleteRes.json().data.deletedSlug, "pistachio-rose-tres-leches");
+
+      // 8. Owner Recovery Vault restore & Staff RBAC / Maker-Checker enforcement
+      const controlBeforeRestore = await app.inject({
+        method: "GET",
+        url: "/v1/admin/control",
+        headers: authHeaders,
+      });
+      assert.equal(controlBeforeRestore.statusCode, 200);
+      const archivedId = controlBeforeRestore.json().data.archiveVault[0].id as string;
+
+      const restoreRes = await app.inject({
+        method: "POST",
+        url: `/v1/admin/control/archive/${archivedId}/restore`,
+        headers: authHeaders,
+      });
+      assert.equal(restoreRes.statusCode, 201);
+
+      // Kitchen Manager login cannot delete products, change prices, or self-approve requests
+      const kitchenLogin = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/login",
+        payload: {
+          email: "kitchen@bakinfy.com",
+          passcode: "KitchenOps#2026",
+          totpCode: "123456",
+        },
+      });
+      assert.equal(kitchenLogin.statusCode, 201);
+      assert.equal(kitchenLogin.json().data.staffRole, "kitchen_dispatch");
+      const kitchenHeaders = {
+        "x-admin-session": kitchenLogin.json().data.token as string,
+      };
+
+      const kitchenDeleteBlocked = await app.inject({
+        method: "DELETE",
+        url: "/v1/admin/products/pistachio-rose-tres-leches",
+        headers: kitchenHeaders,
+      });
+      assert.equal(kitchenDeleteBlocked.statusCode, 403);
+
+      const kitchenPriceBlocked = await app.inject({
+        method: "PATCH",
+        url: "/v1/admin/products/belgian-chocolate-cake/variants/belgian-chocolate-cake-500g",
+        headers: kitchenHeaders,
+        payload: { amountPaise: 1000 },
+      });
+      assert.equal(kitchenPriceBlocked.statusCode, 403);
+
+      // Kitchen Manager submits Maker-Checker request -> cannot self-approve -> Owner approves
+      const makerReq = await app.inject({
+        method: "POST",
+        url: "/v1/admin/control/requests",
+        headers: kitchenHeaders,
+        payload: {
+          entityType: "product",
+          targetKey: "pistachio-rose-tres-leches",
+          targetLabel: "Pistachio Rose Tres Leches Reserve",
+          reason: "Seasonal batch ended",
+        },
+      });
+      assert.equal(makerReq.statusCode, 201);
+      const reqId = makerReq.json().data.approvalRequest.id as string;
+
+      const selfApproveBlocked = await app.inject({
+        method: "PATCH",
+        url: `/v1/admin/control/requests/${reqId}`,
+        headers: kitchenHeaders,
+        payload: { decision: "approved" },
+      });
+      assert.equal(selfApproveBlocked.statusCode, 403);
+
+      const ownerApprove = await app.inject({
+        method: "PATCH",
+        url: `/v1/admin/control/requests/${reqId}`,
+        headers: authHeaders,
+        payload: { decision: "approved" },
+      });
+      assert.equal(ownerApprove.statusCode, 200);
+
+      // Owner suspends staff account -> next login blocked with 403
+      await app.inject({
+        method: "PATCH",
+        url: "/v1/admin/control/staff/staff-kitchen-01",
+        headers: authHeaders,
+        payload: { isActive: false },
+      });
+      const suspendedLogin = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/login",
+        payload: {
+          email: "kitchen@bakinfy.com",
+          passcode: "KitchenOps#2026",
+          totpCode: "123456",
+        },
+      });
+      assert.equal(suspendedLogin.statusCode, 403);
+
+      // 9. Brute-force 5 failed login attempts lock out account (429)
+      for (let i = 0; i < 4; i++) {
+        const failRes = await app.inject({
+          method: "POST",
+          url: "/v1/admin/auth/login",
+          payload: {
+            email: "accounts@bakinfy.com",
+            passcode: "WrongPass123!",
+            totpCode: "123456",
+          },
+        });
+        assert.equal(failRes.statusCode, 401);
+      }
+      const lockedOutRes = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/login",
+        payload: {
+          email: "accounts@bakinfy.com",
+          passcode: "WrongPass123!",
+          totpCode: "123456",
+        },
+      });
+      assert.equal(lockedOutRes.statusCode, 429);
+    } finally {
+      await app.close();
+    }
+  });
+});

@@ -1,0 +1,18 @@
+{
+  "name": "@bakinfy/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/verify-boundaries.mjs"
+  },
+  "exports": {
+    "./eslint/next": "./eslint/next.mjs",
+    "./eslint/base": "./eslint/base.mjs"
+  },
+  "dependencies": {
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "typescript-eslint": "^8"
+  }
+}

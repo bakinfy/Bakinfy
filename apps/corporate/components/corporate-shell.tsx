@@ -1,0 +1,319 @@
+import { Suspense, type ReactNode } from "react";
+import Link from "next/link";
+import { SkipLink } from "@bakinfy/ui";
+import { CANONICAL_HOSTS } from "@bakinfy/utilities";
+import {
+  BAKINFY_BRAND,
+  BAKINFY_CONTACT,
+  CORPORATE_POLICY_LIST,
+  getEcosystemLinks,
+} from "../lib/corporate-data";
+import { AdminRouteBypass } from "./admin-route-bypass";
+import { BagDrawer } from "./bag-drawer";
+import { DeliveryPlatformBadges } from "./delivery-platform-badges";
+import { DesktopNavLinks } from "./desktop-nav";
+import { FloatingCheckoutBar } from "./floating-checkout-bar";
+import { HeaderBagButton, HeaderLocationButton } from "./header-actions";
+import { SearchIcon, UserIcon } from "./icons";
+import { LocationModal } from "./location-modal";
+import { MobileNavDrawer } from "./mobile-nav-drawer";
+
+export interface NavItem {
+  label: string;
+  href: string;
+  external?: boolean;
+}
+
+function SocialBrandIcon({ label }: { label: string }) {
+  switch (label) {
+    case "Instagram":
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="size-4.5" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="5" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case "Facebook":
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="size-4.5" aria-hidden="true">
+          <path d="M13.5 21v-7.5H16l.5-3h-3V8.7c0-.9.3-1.5 1.6-1.5H16.6V4.5c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2H7.7v3h2.5V21h3.3z" />
+        </svg>
+      );
+    case "YouTube":
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="size-4.5" aria-hidden="true">
+          <path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5A2.7 2.7 0 0 0 2.4 7.2 28.4 28.4 0 0 0 2 12a28.4 28.4 0 0 0 .4 4.8 2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9A28.4 28.4 0 0 0 22 12a28.4 28.4 0 0 0-.4-4.8zM10 15.2V8.8L15.6 12 10 15.2z" />
+        </svg>
+      );
+    case "X":
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="size-4" aria-hidden="true">
+          <path d="M18.2 3h3l-6.6 7.5L22.3 21h-6l-4.7-6.2L6.2 21h-3l7-8L2.7 3h6.2l4.2 5.6L18.2 3zm-1.1 16.2h1.7L8 4.7H6.2l10.9 14.5z" />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="size-4.5" aria-hidden="true">
+          <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.4 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1a14 14 0 0 1-5.8-4.9c-.6-.8-1.4-2-1.4-3.1 0-1.1.6-1.6.8-1.9.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.4l.8 1.9c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.5 1.5.3.1.5.1.7-.1l.9-1c.2-.2.4-.2.6-.1l1.9.9c.3.1.5.2.5.4.1.2.1 1-.1 1.6z" />
+        </svg>
+      );
+  }
+}
+
+export function CorporateShell({ children }: { children: ReactNode }) {
+  const links = getEcosystemLinks();
+
+  // Single-row luxury navigation (The Hazelnut Factory minimalist discipline)
+  const headerNav: NavItem[] = [
+    { label: "Shop", href: links.shop },
+    { label: "Cakes", href: links.categoryUrl("cakes") },
+    { label: "Custom Cakes", href: links.customCakes },
+    { label: "Our Kitchen", href: "/our-kitchen" },
+    { label: "Locations", href: links.locations },
+  ];
+
+  const mobileNav: NavItem[] = [
+    ...headerNav,
+    { label: "Fresh Pastries", href: links.categoryUrl("pastries") },
+    { label: "Whole Cheesecakes", href: links.categoryUrl("cheesecakes") },
+    { label: "Cheesecake Slices", href: links.categoryUrl("cheesecake-slices") },
+    { label: "My Account & Orders", href: "/account" },
+    { label: "About", href: "/about" },
+    { label: "Contact", href: "/contact" },
+  ];
+
+  return (
+    <Suspense fallback={<>{children}</>}>
+      <AdminRouteBypass
+        storefrontChrome={
+          <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <SkipLink />
+
+      {/* Sleek Single-Row Liquid Glass Header */}
+      <header className="bakinfy-glass-header-navy sticky top-0 z-30 border-b border-white/15 text-ivory">
+        <div className="mx-auto flex h-[68px] w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <Link
+            href="/"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-md px-1 py-1 text-ivory"
+          >
+            <span className="font-display text-2xl font-semibold tracking-[0.06em] text-ivory sm:text-3xl">
+              BAKINFY
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-6">
+            <Suspense fallback={<div className="hidden h-11 w-96 lg:block" />}>
+              <DesktopNavLinks items={headerNav} />
+            </Suspense>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <HeaderLocationButton compact />
+              <Link
+                href="/search"
+                aria-label="Search bakery menu"
+                className="inline-flex size-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-ivory transition-colors hover:border-gold hover:text-gold"
+              >
+                <SearchIcon className="size-4" />
+              </Link>
+              <Link
+                href="/account"
+                aria-label="My account and orders"
+                title="My Account & Orders"
+                className="inline-flex size-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-ivory transition-colors hover:border-gold hover:text-gold"
+              >
+                <UserIcon className="size-4" />
+              </Link>
+              <HeaderBagButton />
+              <Suspense fallback={null}>
+                <MobileNavDrawer items={mobileNav} shopHref={links.shop} />
+              </Suspense>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <BagDrawer />
+      <FloatingCheckoutBar />
+      <LocationModal />
+
+      <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+        {children}
+      </main>
+
+      {/* Deep Navy Editorial Footer */}
+      <footer className="bg-navy text-ivory">
+        <div className="mx-auto w-full max-w-7xl px-4 pb-6 pt-10 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-start">
+            <div className="max-w-sm">
+              <p className="font-display text-3xl font-medium italic tracking-[-0.01em] text-gold sm:text-4xl">
+                Baked Fresh. Made With Love.
+              </p>
+              <p className="mt-2.5 text-sm leading-6 text-ivory/90">
+                {BAKINFY_BRAND.egglessNote} · {BAKINFY_BRAND.tagline}
+              </p>
+              <p className="mt-1 text-xs leading-5 text-ivory/75">
+                Official Storefront:{" "}
+                <span className="text-ivory">{CANONICAL_HOSTS.corporate}</span>
+              </p>
+              <div className="mt-3">
+                <DeliveryPlatformBadges variant="dark" prefix="Also available on:" />
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-base font-medium text-ivory">
+                <a href={BAKINFY_CONTACT.emailHref} className="hover:text-gold">
+                  {BAKINFY_CONTACT.email}
+                </a>
+                <a href={BAKINFY_CONTACT.phoneHref} className="hover:text-gold">
+                  {BAKINFY_CONTACT.phoneDisplay}
+                </a>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                {BAKINFY_CONTACT.socials.map((s) => (
+                  <a
+                    key={s.label}
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`BAKINFY on ${s.label} (${s.handle})`}
+                    title={`${s.label} (${s.handle})`}
+                    className="inline-flex size-10 items-center justify-center rounded-full border border-white/25 bg-white/10 text-ivory transition-colors hover:border-gold hover:bg-gold hover:text-navy"
+                  >
+                    <SocialBrandIcon label={s.label} />
+                  </a>
+                ))}
+                <a
+                  href={BAKINFY_CONTACT.whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Chat with BAKINFY on WhatsApp (${BAKINFY_CONTACT.phoneDisplay})`}
+                  title={`WhatsApp (${BAKINFY_CONTACT.phoneDisplay})`}
+                  className="inline-flex size-10 items-center justify-center rounded-full border border-gold/50 bg-gold/15 text-gold transition-colors hover:bg-gold hover:text-navy"
+                >
+                  <SocialBrandIcon label="WhatsApp" />
+                </a>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 sm:gap-10">
+              <div>
+                <h2 className="text-sm font-semibold tracking-[0.14em] text-gold uppercase">
+                  Shop
+                </h2>
+                <ul className="mt-3 flex flex-col gap-2 text-base text-ivory/90">
+                  <li>
+                    <Link href={links.shop} className="inline-flex min-h-8 items-center hover:text-gold">
+                      All Menu
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={links.categoryUrl("cakes")} className="inline-flex min-h-8 items-center hover:text-gold">
+                      Whole Cakes
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={links.categoryUrl("pastries")} className="inline-flex min-h-8 items-center hover:text-gold">
+                      Fresh Pastries
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={links.categoryUrl("cheesecakes")} className="inline-flex min-h-8 items-center hover:text-gold">
+                      Whole Cheesecakes
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={links.categoryUrl("cheesecake-slices")} className="inline-flex min-h-8 items-center hover:text-gold">
+                      Cheesecake Slices
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={links.customCakes} className="inline-flex min-h-8 items-center hover:text-gold">
+                      Custom Cakes
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h2 className="text-sm font-semibold tracking-[0.14em] text-gold uppercase">
+                  Bakery
+                </h2>
+                <ul className="mt-3 flex flex-col gap-2 text-base text-ivory/90">
+                  <li>
+                    <Link href="/our-kitchen" className="inline-flex min-h-8 items-center hover:text-gold">
+                      Our Kitchen
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/about" className="inline-flex min-h-8 items-center hover:text-gold">
+                      Our Story
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/faq" className="inline-flex min-h-8 items-center hover:text-gold">
+                      FAQ
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/contact" className="inline-flex min-h-8 items-center hover:text-gold">
+                      Contact
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/track-order" className="inline-flex min-h-8 items-center hover:text-gold">
+                      Track Order
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={links.locations} className="inline-flex min-h-8 items-center hover:text-gold">
+                      Locations
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/partners" className="inline-flex min-h-8 items-center hover:text-gold">
+                      Partners &amp; Franchise
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="col-span-2 sm:col-span-1">
+                <h2 className="text-sm font-semibold tracking-[0.14em] text-gold uppercase">
+                  Policies
+                </h2>
+                <ul className="mt-3 flex flex-col gap-2 text-base text-ivory/90">
+                  {CORPORATE_POLICY_LIST.map((policy) => (
+                    <li key={policy.slug}>
+                      <Link
+                        href={`/policies/${policy.slug}`}
+                        className="inline-flex min-h-8 items-center hover:text-gold"
+                      >
+                        {policy.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-8 border-t border-white/15 pt-6 text-center">
+            <p
+              aria-hidden="true"
+              className="select-none font-display text-5xl font-semibold tracking-[0.18em] text-white/10 sm:text-7xl lg:text-8xl"
+            >
+              BAKINFY
+            </p>
+            <p className="mt-3 text-sm text-ivory/75">
+              BAKINFY · Varanasi, India · Handcrafted Daily
+            </p>
+          </div>
+        </div>
+      </footer>
+    </div>
+      }
+    >
+      {children}
+    </AdminRouteBypass>
+    </Suspense>
+  );
+}

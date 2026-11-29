@@ -1,0 +1,30 @@
+{
+  "name": "@bakinfy/backend",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "tsc -p tsconfig.json && node --test dist/m2-foundation.test.js dist/m5-checkout.test.js dist/m6-admin.test.js dist/m8-partners.test.js"
+  },
+  "dependencies": {
+    "@bakinfy/contracts": "workspace:*",
+    "@bakinfy/database": "workspace:*",
+    "@bakinfy/utilities": "workspace:*",
+    "@bakinfy/validation": "workspace:*",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@bakinfy/config": "workspace:*",
+    "@types/node": "^20",
+    "eslint": "^9",
+    "typescript": "^5"
+  }
+}

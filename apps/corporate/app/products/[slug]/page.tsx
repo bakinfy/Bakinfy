@@ -1,0 +1,173 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ProductCard } from "../../../components/product-card";
+import { ProductDetailClient } from "../../../components/product-detail-client";
+import { ProductGallery } from "../../../components/product-gallery";
+import { RecentlyViewedStrip } from "../../../components/recently-viewed-strip";
+import {
+  getProductBySlug,
+  SAMPLE_CATALOGUE_PRODUCTS,
+} from "../../../lib/catalogue-data";
+import { fetchLiveCatalogue } from "../../../lib/live-catalogue";
+
+export function generateStaticParams() {
+  return SAMPLE_CATALOGUE_PRODUCTS.map((product) => ({ slug: product.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = getProductBySlug(slug);
+  if (!product) {
+    return { title: "Bakery Creation" };
+  }
+
+  return {
+    title: product.title,
+    description: product.shortDescription,
+    alternates: {
+      canonical: `/products/${product.slug}`,
+    },
+  };
+}
+
+async function LiveProductDetailContent({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const { products } = await fetchLiveCatalogue();
+  const product = products.find((p) => p.slug === slug);
+
+  if (!product) {
+    notFound();
+  }
+
+  const gallery =
+    product.media && product.media.length > 0
+      ? product.media.map((m) => m.url)
+      : [product.imageSrc];
+  const related = products
+    .filter(
+      (item) =>
+        item.categorySlug === product.categorySlug && item.slug !== product.slug,
+    )
+    .slice(0, 3);
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-28 pt-10 sm:px-6 lg:px-8 lg:py-16">
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          href={`/categories/${product.categorySlug}`}
+          className="inline-flex min-h-10 items-center rounded-full border border-border bg-surface px-4 py-1.5 text-xs font-semibold tracking-[0.08em] text-navy uppercase hover:border-gold"
+        >
+          ← {product.categoryTitle}
+        </Link>
+      </div>
+
+      <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+        <div className="lg:sticky lg:top-24 lg:col-span-6">
+          <ProductGallery
+            title={product.title}
+            images={gallery}
+            alt={product.imageAlt}
+          />
+        </div>
+
+        <div className="flex flex-col gap-6 lg:col-span-6">
+          <div>
+            <h1 className="text-balance font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl">
+              {product.title}
+            </h1>
+            <p className="mt-3 text-base leading-7 text-cocoa">
+              {product.shortDescription}
+            </p>
+          </div>
+
+          <ProductDetailClient product={product} />
+
+          <div className="divide-y divide-border rounded-2xl border border-border bg-surface px-5">
+            <details className="py-4" open>
+              <summary className="cursor-pointer list-none font-display text-xl font-medium text-navy">
+                Tasting Notes &amp; Craft
+              </summary>
+              <p className="mt-2.5 text-sm leading-6 text-cocoa">{product.craftStory}</p>
+              <ul className="mt-3 flex flex-wrap gap-1.5">
+                {product.flavourNotes.map((note) => (
+                  <li
+                    key={note}
+                    className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-navy"
+                  >
+                    {note}
+                  </li>
+                ))}
+              </ul>
+            </details>
+
+            <details className="py-4">
+              <summary className="cursor-pointer list-none font-display text-xl font-medium text-navy">
+                Storage &amp; Care
+              </summary>
+              <p className="mt-2.5 text-sm leading-6 text-cocoa">{product.storageNote}</p>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      {related.length > 0 ? (
+        <section
+          aria-labelledby="related-products-heading"
+          className="mt-16 border-t border-border pt-12"
+        >
+          <div className="flex items-end justify-between gap-4">
+            <h2
+              id="related-products-heading"
+              className="font-display text-3xl font-medium tracking-[-0.02em] text-navy"
+            >
+              You May Also Like
+            </h2>
+            <Link
+              href={`/categories/${product.categorySlug}`}
+              className="text-sm font-semibold text-navy underline"
+            >
+              View collection
+            </Link>
+          </div>
+          <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {related.map((item) => (
+              <li key={item.slug}>
+                <ProductCard product={item} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <RecentlyViewedStrip currentSlug={product.slug} />
+    </div>
+  );
+}
+
+export default function ProductDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto w-full max-w-7xl px-4 py-16 text-sm text-cocoa">
+          Loading creation…
+        </div>
+      }
+    >
+      <LiveProductDetailContent params={params} />
+    </Suspense>
+  );
+}

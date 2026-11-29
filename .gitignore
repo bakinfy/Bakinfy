@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -15,10 +16,13 @@
 
 # next.js
 /.next/
+.next/
 /out/
 
 # production
 /build
+dist/
+.turbo/
 
 # misc
 .DS_Store
@@ -31,7 +35,21 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
+.env
 .env*
+!.env.example
+!**/.env.example
+
+# runtime local stores & uploaded media (never push live user/audit data to GitHub)
+/data/
+/uploads/
+services/api/data/
+services/api/uploads/
+apps/corporate/data/
+apps/corporate/uploads/
+*.sqlite
+*.db
+*.zip
 
 # vercel
 .vercel

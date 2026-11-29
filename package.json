@@ -2,11 +2,17 @@
   "name": "bakinfy",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@9.15.0",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "turbo run dev",
+    "dev:root": "next dev",
+    "build": "turbo run build",
+    "build:root": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "contract-check": "turbo run contract-check"
   },
   "dependencies": {
     "next": "16.4.6",
@@ -21,6 +27,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
+    "turbo": "^2.4.0",
     "typescript": "^5"
   }
 }

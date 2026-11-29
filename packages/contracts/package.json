@@ -1,0 +1,29 @@
+{
+  "name": "@bakinfy/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./openapi": "./openapi/openapi.yaml"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "generate:openapi": "openapi-typescript openapi/openapi.yaml -o src/generated/openapi-types.ts",
+    "contract-check": "node scripts/contract-check.mjs"
+  },
+  "dependencies": {
+    "@bakinfy/validation": "workspace:*",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@bakinfy/config": "workspace:*",
+    "eslint": "^9",
+    "openapi-typescript": "7.13.0",
+    "typescript": "^5"
+  }
+}

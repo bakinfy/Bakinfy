@@ -1,0 +1,25 @@
+{
+  "name": "@bakinfy/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@bakinfy/contracts": "workspace:*",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@bakinfy/config": "workspace:*",
+    "eslint": "^9",
+    "typescript": "^5"
+  }
+}

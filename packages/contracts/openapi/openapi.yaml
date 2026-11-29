@@ -1,0 +1,111 @@
+openapi: 3.1.0
+info:
+  title: BAKINFY Platform API
+  version: 0.1.0
+  description: >
+    Contract-first OpenAPI 3.1 specification for the BAKINFY modular monolith
+    (ADR-009, docs/33). Phase 03 foundation exposes health readiness only.
+servers:
+  - url: https://api.bakinfy.com
+    description: Production API ingress (ADR-008)
+paths:
+  /v1/health:
+    get:
+      operationId: getHealth
+      summary: Service readiness and liveness check
+      tags:
+        - System
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthSuccessEnvelope"
+components:
+  schemas:
+    ApiMeta:
+      type: object
+      required:
+        - requestId
+      properties:
+        requestId:
+          type: string
+        cursor:
+          type:
+            - string
+            - "null"
+    HealthData:
+      type: object
+      required:
+        - status
+        - service
+        - version
+        - timestamp
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+        service:
+          type: string
+        version:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+    HealthSuccessEnvelope:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          $ref: "#/components/schemas/HealthData"
+        meta:
+          $ref: "#/components/schemas/ApiMeta"
+    ErrorCode:
+      type: string
+      enum:
+        - VALIDATION_ERROR
+        - UNAUTHENTICATED
+        - FORBIDDEN
+        - NOT_FOUND
+        - CONFLICT
+        - RATE_LIMITED
+        - PRICE_CHANGED
+        - SLOT_UNAVAILABLE
+        - PAYMENT_NOT_VERIFIED
+        - QUOTE_NOT_ACTIONABLE
+        - IDEMPOTENCY_CONFLICT
+        - INTERNAL_ERROR
+    ApiErrorBody:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          $ref: "#/components/schemas/ErrorCode"
+        message:
+          type: string
+        fieldErrors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        details:
+          type: array
+          items:
+            type: string
+    ErrorEnvelope:
+      type: object
+      required:
+        - error
+        - meta
+      properties:
+        error:
+          $ref: "#/components/schemas/ApiErrorBody"
+        meta:
+          $ref: "#/components/schemas/ApiMeta"

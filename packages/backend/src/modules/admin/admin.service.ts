@@ -1,0 +1,1425 @@
+import { randomUUID } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { z } from "zod";
+import {
+  DELIVERY_SLOT_OPTIONS,
+  registerLiveDeliveryProvider,
+  registerLiveProductsProvider,
+  SERVER_CATALOGUE_CATEGORIES,
+  SERVER_CATALOGUE_PRODUCTS,
+  SERVER_DEFAULT_OUTLETS,
+  SERVER_DEFAULT_SITE_CONTENT,
+  VARANASI_DELIVERY_AREAS,
+  type DeliveryAreaOption,
+  type DeliverySlotOption,
+  type ServerCatalogueCategory,
+  type ServerCatalogueMediaItem,
+  type ServerCatalogueProduct,
+  type ServerOutletRecord,
+  type ServerSiteContent,
+} from "../catalogue/catalogue.store.js";
+import { CheckoutDomainError, CheckoutService } from "../checkout/checkout.service.js";
+import { RuntimePersistenceService } from "../persistence/runtime-persistence.service.js";
+import {
+  signAdminSessionToken,
+  type AdminSessionClaims,
+} from "./admin-auth.js";
+import { AdminControlService } from "./admin-control.service.js";
+import { NotificationService } from "../notifications/notification.service.js";
+import { uploadToSupabaseStorageIfConfigured } from "./supabase-storage.js";
+
+export interface InvoiceProfile {
+  tradeName: string;
+  legalName: string;
+  addressLine: string;
+  phone: string;
+  email: string;
+  gstin: string;
+  fssai: string;
+  invoicePrefix: string;
+  gstPercent: number;
+}
+
+export interface AdminQuoteRecord {
+  referenceCode: string;
+  customerName: string;
+  contact: string;
+  occasion: string;
+  tiersOrWeight: string;
+  eventDate: string;
+  brief: string;
+  status: "submitted" | "under_review" | "quoted" | "accepted" | "declined";
+  quotedAmountPaise: number | null;
+  adminNote: string | null;
+  createdAt: string;
+}
+
+const AdminLoginSchema = z.object({
+  email: z.string().trim().email(),
+  passcode: z.string().trim().min(4),
+  totpCode: z.string().trim().regex(/^\d{6}$/, "6-digit MFA code required"),
+});
+
+const MediaItemSchema = z.object({
+  id: z.string().trim().min(1).max(80),
+  type: z.enum(["image", "video"]),
+  url: z.string().trim().min(1).max(500),
+  alt: z.string().trim().max(200).default(""),
+  isPrimary: z.boolean().optional(),
+});
+
+const VariantItemSchema = z.object({
+  id: z.string().trim().min(1).max(80),
+  label: z.string().trim().min(1).max(40),
+  packDetail: z.string().trim().min(1).max(80),
+  sku: z.string().trim().min(2).max(60),
+  amountPaise: z.number().int().min(1000).max(5_000_000),
+  isAvailable: z.boolean().optional(),
+});
+
+const CreateProductSchema = z.object({
+  title: z.string().trim().min(3).max(120),
+  categorySlug: z.string().trim().min(2).max(60),
+  variantLabel: z.string().trim().min(2).max(40),
+  packDetail: z.string().trim().min(2).max(60),
+  amountPaise: z.number().int().min(1000).max(5_000_000),
+  shortDescription: z.string().trim().max(500).optional(),
+  craftStory: z.string().trim().max(1500).optional(),
+  flavourNotes: z.array(z.string().trim().min(1).max(50)).max(12).optional(),
+  craftAttribute: z.enum(["Daily Bake", "Chilled Craft", "Gift-Ready"]).optional(),
+  storageNote: z.string().trim().max(300).optional(),
+  isActive: z.boolean().optional(),
+  isFeatured: z.boolean().optional(),
+  media: z.array(MediaItemSchema).max(15).optional(),
+});
+
+const UpdateProductSchema = z.object({
+  title: z.string().trim().min(3).max(120).optional(),
+  categorySlug: z.string().trim().min(2).max(60).optional(),
+  shortDescription: z.string().trim().max(500).optional(),
+  craftStory: z.string().trim().max(1500).optional(),
+  flavourNotes: z.array(z.string().trim().min(1).max(50)).max(12).optional(),
+  craftAttribute: z.enum(["Daily Bake", "Chilled Craft", "Gift-Ready"]).optional(),
+  storageNote: z.string().trim().max(300).optional(),
+  isActive: z.boolean().optional(),
+  isFeatured: z.boolean().optional(),
+  media: z.array(MediaItemSchema).max(15).optional(),
+  variants: z.array(VariantItemSchema).min(1).max(12).optional(),
+});
+
+const CreateCategorySchema = z.object({
+  title: z.string().trim().min(2).max(80),
+  badge: z.string().trim().min(1).max(30).default("Collection"),
+  summary: z.string().trim().min(4).max(240),
+  heroNote: z.string().trim().min(4).max(300).optional(),
+  imageSrc: z.string().trim().min(1).max(500).default("/images/cat-cakes.jpg"),
+  imageAlt: z.string().trim().max(200).optional(),
+  isActive: z.boolean().optional(),
+  sortOrder: z.number().int().min(1).max(100).optional(),
+});
+
+const UpdateCategorySchema = z.object({
+  title: z.string().trim().min(2).max(80).optional(),
+  badge: z.string().trim().min(1).max(30).optional(),
+  summary: z.string().trim().min(4).max(240).optional(),
+  heroNote: z.string().trim().min(4).max(300).optional(),
+  imageSrc: z.string().trim().min(1).max(500).optional(),
+  imageAlt: z.string().trim().max(200).optional(),
+  isActive: z.boolean().optional(),
+  sortOrder: z.number().int().min(1).max(100).optional(),
+});
+
+const HeroSlideSchema = z.object({
+  id: z.string().trim().min(1).max(60),
+  headlineStart: z.string().trim().max(80).default(""),
+  headlineItalic: z.string().trim().max(80).default(""),
+  microLine: z.string().trim().max(160).default(""),
+  ctaLabel: z.string().trim().max(40).default("Explore Menu"),
+  ctaHref: z.string().trim().min(1).max(200),
+  mediaType: z.enum(["image", "video"]),
+  mediaUrl: z.string().trim().min(1).max(500),
+  mediaAlt: z.string().trim().max(200).default(""),
+  showTextOverlay: z.boolean().optional(),
+});
+
+const UpdateSiteContentSchema = z.object({
+  heroSlides: z.array(HeroSlideSchema).min(1).max(6).optional(),
+  kitchenSection: z
+    .object({
+      heading: z.string().trim().min(2).max(120),
+      description: z.string().trim().min(4).max(500),
+      imageSrc: z.string().trim().min(1).max(500),
+      imageAlt: z.string().trim().max(200),
+      points: z.array(z.string().trim().min(2).max(140)).min(1).max(6),
+    })
+    .optional(),
+  announcementBanner: z.string().trim().max(160).optional(),
+});
+
+const CreateOutletSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  locality: z.string().trim().min(2).max(80),
+  city: z.string().trim().min(2).max(80).default("Varanasi, Uttar Pradesh"),
+  addressLine: z.string().trim().min(4).max(240),
+  pincode: z.string().trim().min(4).max(12),
+  phone: z.string().trim().max(40).default("TBD"),
+  hoursLabel: z.string().trim().max(120).default("Hours TBD"),
+  mapsUrl: z.string().trim().max(500).default(""),
+  outletType: z
+    .enum(["Flagship Boutique", "Café & Patisserie", "Central Kitchen"])
+    .default("Flagship Boutique"),
+  isPublished: z.boolean().default(true),
+});
+
+const UpdateOutletSchema = CreateOutletSchema.partial();
+
+const UploadMediaSchema = z.object({
+  filename: z.string().trim().min(1).max(180),
+  mimeType: z.enum([
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/avif",
+    "video/mp4",
+    "video/webm",
+    "video/quicktime",
+  ]),
+  dataBase64: z.string().trim().min(4),
+});
+
+const MIME_TO_EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/avif": "avif",
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov",
+};
+
+const EXT_TO_MIME: Record<string, string> = {
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".webp": "image/webp",
+  ".avif": "image/avif",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
+};
+
+const MAX_MEDIA_BYTES = 25 * 1024 * 1024;
+
+const UpdateVariantPriceSchema = z.object({
+  amountPaise: z.number().int().min(1000).max(5_000_000),
+});
+
+const UpdateDeliveryAreaSchema = z.object({
+  deliveryFeePaise: z.number().int().min(0).max(50_000).optional(),
+  isActive: z.boolean().optional(),
+  city: z.string().trim().min(2).max(80).optional(),
+  pincodePrefix: z.string().trim().min(4).max(10).optional(),
+  servingOutletId: z.string().trim().max(80).nullable().optional(),
+});
+
+const UpdateQuoteSchema = z.object({
+  status: z.enum(["under_review", "quoted", "accepted", "declined"]),
+  quotedAmountPaise: z.number().int().min(1000).max(10_000_000).nullable().optional(),
+  adminNote: z.string().trim().max(500).nullable().optional(),
+});
+
+export class AdminService {
+  private readonly products: ServerCatalogueProduct[] =
+    SERVER_CATALOGUE_PRODUCTS.map((product, index) => ({
+      ...product,
+      shortDescription:
+        product.shortDescription ??
+        "100% eggless artisan creation baked fresh daily in our Varanasi kitchen.",
+      craftStory:
+        product.craftStory ??
+        "Prepared in small batches with couverture chocolate, Madagascar vanilla, and clean-label dairy.",
+      flavourNotes: product.flavourNotes
+        ? [...product.flavourNotes]
+        : ["100% Eggless", "Small-batch craft"],
+      craftAttribute: product.craftAttribute ?? "Daily Bake",
+      storageNote:
+        product.storageNote ??
+        "Keep refrigerated; bring to cool room temperature 15–20 minutes before serving.",
+      featuredRank: product.featuredRank ?? index + 1,
+      isActive: product.isActive ?? true,
+      isFeatured: product.isFeatured ?? index < 4,
+      media: product.media ? [...product.media] : [],
+      variants: product.variants.map((v) => ({ ...v, isAvailable: true })),
+    }));
+
+  private readonly categories: ServerCatalogueCategory[] =
+    SERVER_CATALOGUE_CATEGORIES.map((category) => ({ ...category }));
+
+  private siteContent: ServerSiteContent = {
+    heroSlides: SERVER_DEFAULT_SITE_CONTENT.heroSlides.map((s) => ({ ...s })),
+    kitchenSection: {
+      ...SERVER_DEFAULT_SITE_CONTENT.kitchenSection,
+      points: [...SERVER_DEFAULT_SITE_CONTENT.kitchenSection.points],
+    },
+    announcementBanner: SERVER_DEFAULT_SITE_CONTENT.announcementBanner,
+  };
+
+  private readonly outlets: ServerOutletRecord[] =
+    SERVER_DEFAULT_OUTLETS.map((outlet) => ({ ...outlet }));
+
+  private readonly deliveryAreas: DeliveryAreaOption[] =
+    VARANASI_DELIVERY_AREAS.map((area) => ({ ...area }));
+
+  private readonly deliverySlots: DeliverySlotOption[] =
+    DELIVERY_SLOT_OPTIONS.map((slot) => ({ ...slot }));
+
+  private invoiceProfile: InvoiceProfile = {
+    tradeName: "BAKINFY",
+    legalName: "BAKINFY Artisan Bakery (Varanasi)",
+    addressLine: "Varanasi, Uttar Pradesh, India",
+    phone: "+91 83180 00757",
+    email: "hello@bakinfy.com",
+    gstin: "TBD",
+    fssai: "TBD",
+    invoicePrefix: "INV-BKF",
+    gstPercent: 0,
+  };
+
+  private readonly quotes: AdminQuoteRecord[] = [
+    {
+      referenceCode: "CCQ-SAMPLE01",
+      customerName: "Riya Singh",
+      contact: "+91 98765 00112",
+      occasion: "Wedding & Engagement",
+      tiersOrWeight: "2-tier (approx. 4 kg)",
+      eventDate: "18 December 2026",
+      brief: "Minimalist ivory buttercream, Belgian dark chocolate sponge, gold leaf accents.",
+      status: "submitted",
+      quotedAmountPaise: null,
+      adminNote: null,
+      createdAt: "2026-11-26T10:00:00.000Z",
+    },
+  ];
+
+  constructor(
+    private readonly checkoutService: CheckoutService,
+    private readonly controlService: AdminControlService,
+    private readonly persistence: RuntimePersistenceService,
+    private readonly notificationService?: NotificationService,
+  ) {
+    registerLiveProductsProvider(() => this.products);
+    registerLiveDeliveryProvider(() => ({
+      areas: this.deliveryAreas,
+      slots: this.deliverySlots,
+      outlets: this.outlets,
+    }));
+  }
+
+  async onModuleInit() {
+    await this.hydrateStore();
+  }
+
+  private async hydrateStore() {
+    const parsed = await this.persistence.load<{
+      products?: ServerCatalogueProduct[];
+      categories?: ServerCatalogueCategory[];
+      siteContent?: ServerSiteContent;
+      outlets?: ServerOutletRecord[];
+      deliveryAreas?: DeliveryAreaOption[];
+      quotes?: AdminQuoteRecord[];
+      invoiceProfile?: InvoiceProfile;
+    }>("live_store", "live-store.json");
+
+    if (!parsed) return;
+    if (Array.isArray(parsed.products) && parsed.products.length > 0) {
+      this.products.splice(0, this.products.length, ...parsed.products);
+    }
+    if (Array.isArray(parsed.categories) && parsed.categories.length > 0) {
+      this.categories.splice(0, this.categories.length, ...parsed.categories);
+    }
+    if (parsed.siteContent?.heroSlides && parsed.siteContent?.kitchenSection) {
+      this.siteContent = parsed.siteContent;
+    }
+    if (Array.isArray(parsed.outlets)) {
+      this.outlets.splice(0, this.outlets.length, ...parsed.outlets);
+    }
+    if (Array.isArray(parsed.deliveryAreas)) {
+      this.deliveryAreas.splice(
+        0,
+        this.deliveryAreas.length,
+        ...parsed.deliveryAreas,
+      );
+    }
+    if (Array.isArray(parsed.quotes)) {
+      this.quotes.splice(0, this.quotes.length, ...parsed.quotes);
+    }
+    if (parsed.invoiceProfile?.tradeName) {
+      this.invoiceProfile = { ...this.invoiceProfile, ...parsed.invoiceProfile };
+    }
+  }
+
+  private persistStore() {
+    void this.persistence.save("live_store", "live-store.json", {
+      products: this.products,
+      categories: this.categories,
+      siteContent: this.siteContent,
+      outlets: this.outlets,
+      deliveryAreas: this.deliveryAreas,
+      quotes: this.quotes,
+      invoiceProfile: this.invoiceProfile,
+    });
+  }
+
+  authenticateStaff(rawInput: unknown) {
+    const parsed = AdminLoginSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid login credentials",
+      );
+    }
+
+    const staff = this.controlService.authenticateStaffAccount(
+      parsed.data.email,
+      parsed.data.passcode,
+      parsed.data.totpCode,
+    );
+
+    const token = signAdminSessionToken({
+      sub: staff.id,
+      email: staff.email,
+      name: staff.name,
+      role: "admin",
+      staffRole: staff.staffRole,
+      aal: "aal2",
+    });
+
+    return {
+      token,
+      email: staff.email,
+      name: staff.name,
+      staffRole: staff.staffRole,
+      aal: "aal2" as const,
+    };
+  }
+
+  getOverview() {
+    const orders = this.checkoutService.listOrdersForAdmin();
+    const paidRevenuePaise = orders
+      .filter((o) => o.paymentStatus === "paid")
+      .reduce((sum, o) => sum + o.totalPaise, 0);
+
+    return {
+      totalOrders: orders.length,
+      paidRevenuePaise,
+      activeProducts: this.products.length,
+      pendingQuotes: this.quotes.filter(
+        (q) => q.status === "submitted" || q.status === "under_review",
+      ).length,
+      recentOrders: orders.slice(0, 5),
+    };
+  }
+
+  listProducts() {
+    return this.products;
+  }
+
+  createProduct(rawInput: unknown) {
+    const parsed = CreateProductSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid product payload",
+      );
+    }
+
+    const slug = parsed.data.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+
+    if (this.products.some((p) => p.slug === slug)) {
+      throw new CheckoutDomainError(
+        "CONFLICT",
+        409,
+        "A product with this slug already exists",
+      );
+    }
+
+    const created: ServerCatalogueProduct = {
+      slug,
+      title: parsed.data.title,
+      categorySlug: parsed.data.categorySlug,
+      shortDescription:
+        parsed.data.shortDescription ??
+        "100% eggless artisan creation baked fresh daily in our Varanasi kitchen.",
+      craftStory:
+        parsed.data.craftStory ??
+        "Prepared in small batches with couverture chocolate, Madagascar vanilla, and clean-label dairy.",
+      flavourNotes: parsed.data.flavourNotes ?? ["100% Eggless"],
+      craftAttribute: parsed.data.craftAttribute ?? "Daily Bake",
+      storageNote:
+        parsed.data.storageNote ??
+        "Keep refrigerated; bring to cool room temperature 15–20 minutes before serving.",
+      isActive: parsed.data.isActive ?? true,
+      isFeatured: parsed.data.isFeatured ?? false,
+      media: parsed.data.media ?? [],
+      variants: [
+        {
+          id: `${slug}-v1`,
+          label: parsed.data.variantLabel,
+          packDetail: parsed.data.packDetail,
+          sku: `BKF-ADM-${slug.slice(0, 8).toUpperCase()}`,
+          amountPaise: parsed.data.amountPaise,
+          isAvailable: true,
+        },
+      ],
+    };
+
+    this.products.unshift(created);
+    this.persistStore();
+    return created;
+  }
+
+  updateProduct(slug: string, rawInput: unknown) {
+    const parsed = UpdateProductSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid product update payload",
+      );
+    }
+
+    const index = this.products.findIndex((p) => p.slug === slug);
+    const existing = index === -1 ? undefined : this.products[index];
+    if (!existing) {
+      throw new CheckoutDomainError("NOT_FOUND", 404, "Product not found");
+    }
+
+    const updated: ServerCatalogueProduct = {
+      ...existing,
+      ...(parsed.data.title !== undefined ? { title: parsed.data.title } : {}),
+      ...(parsed.data.categorySlug !== undefined
+        ? { categorySlug: parsed.data.categorySlug }
+        : {}),
+      ...(parsed.data.shortDescription !== undefined
+        ? { shortDescription: parsed.data.shortDescription }
+        : {}),
+      ...(parsed.data.craftStory !== undefined
+        ? { craftStory: parsed.data.craftStory }
+        : {}),
+      ...(parsed.data.flavourNotes !== undefined
+        ? { flavourNotes: [...parsed.data.flavourNotes] }
+        : {}),
+      ...(parsed.data.craftAttribute !== undefined
+        ? { craftAttribute: parsed.data.craftAttribute }
+        : {}),
+      ...(parsed.data.storageNote !== undefined
+        ? { storageNote: parsed.data.storageNote }
+        : {}),
+      ...(parsed.data.isActive !== undefined
+        ? { isActive: parsed.data.isActive }
+        : {}),
+      ...(parsed.data.isFeatured !== undefined
+        ? { isFeatured: parsed.data.isFeatured }
+        : {}),
+      ...(parsed.data.media !== undefined
+        ? {
+            media: parsed.data.media.map((m) => ({
+              id: m.id,
+              type: m.type,
+              url: m.url,
+              alt: m.alt,
+              isPrimary: Boolean(m.isPrimary),
+            })),
+          }
+        : {}),
+      ...(parsed.data.variants !== undefined
+        ? {
+            variants: parsed.data.variants.map((v) => ({
+              id: v.id,
+              label: v.label,
+              packDetail: v.packDetail,
+              sku: v.sku,
+              amountPaise: v.amountPaise,
+              isAvailable: v.isAvailable ?? true,
+            })),
+          }
+        : {}),
+    };
+
+    this.products[index] = updated;
+    this.persistStore();
+    return updated;
+  }
+
+  deleteProduct(slug: string, actor?: AdminSessionClaims, reason?: string) {
+    const index = this.products.findIndex((p) => p.slug === slug);
+    const existing = index === -1 ? undefined : this.products[index];
+    if (!existing) {
+      throw new CheckoutDomainError("NOT_FOUND", 404, "Product not found");
+    }
+    this.controlService.archiveDeletedItem({
+      entityType: "product",
+      entityKey: existing.slug,
+      title: existing.title,
+      actor,
+      reason,
+      payload: existing,
+    });
+    this.products.splice(index, 1);
+    this.persistStore();
+    return { deletedSlug: slug };
+  }
+
+  restoreProduct(payload: ServerCatalogueProduct) {
+    if (!this.products.some((p) => p.slug === payload.slug)) {
+      this.products.unshift(payload);
+      this.persistStore();
+    }
+    return payload;
+  }
+
+  async uploadMedia(rawInput: unknown) {
+    const parsed = UploadMediaSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid media upload payload",
+      );
+    }
+
+    const base64Payload = parsed.data.dataBase64.includes(",")
+      ? (parsed.data.dataBase64.split(",")[1] ?? "")
+      : parsed.data.dataBase64;
+    const buffer = Buffer.from(base64Payload, "base64");
+
+    if (buffer.byteLength === 0 || buffer.byteLength > MAX_MEDIA_BYTES) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        "Media file must be between 1 byte and 25 MB",
+      );
+    }
+
+    const ext = MIME_TO_EXT[parsed.data.mimeType];
+    if (!ext) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        "Unsupported media MIME type",
+      );
+    }
+
+    const safeBase = path
+      .basename(parsed.data.filename, path.extname(parsed.data.filename))
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 48);
+
+    const storedName = `${Date.now()}-${safeBase || "media"}-${randomUUID().slice(0, 8)}.${ext}`;
+    const mediaType: ServerCatalogueMediaItem["type"] =
+      parsed.data.mimeType.startsWith("video/") ? "video" : "image";
+
+    const cloudUpload = await uploadToSupabaseStorageIfConfigured({
+      filename: storedName,
+      mimeType: parsed.data.mimeType,
+      buffer,
+    });
+
+    if (cloudUpload) {
+      return {
+        id: `media-${randomUUID().slice(0, 8)}`,
+        type: mediaType,
+        url: cloudUpload.url,
+        filename: storedName,
+        mimeType: parsed.data.mimeType,
+        sizeBytes: buffer.byteLength,
+        storageMode: cloudUpload.storageMode,
+      };
+    }
+
+    const uploadsDir = this.persistence.getUploadsDir();
+    mkdirSync(uploadsDir, { recursive: true });
+    writeFileSync(path.join(uploadsDir, storedName), buffer);
+
+    return {
+      id: `media-${randomUUID().slice(0, 8)}`,
+      type: mediaType,
+      url: `/api/media/${storedName}`,
+      filename: storedName,
+      mimeType: parsed.data.mimeType,
+      sizeBytes: buffer.byteLength,
+      storageMode: "local" as const,
+    };
+  }
+
+  readMediaFile(filename: string) {
+    const safeFilename = path.basename(filename);
+    if (safeFilename !== filename || !/^[a-zA-Z0-9._-]+$/.test(safeFilename)) {
+      throw new CheckoutDomainError("VALIDATION_ERROR", 400, "Invalid media filename");
+    }
+
+    const uploadsDir = this.persistence.getUploadsDir();
+    const targetPath = path.join(uploadsDir, safeFilename);
+    try {
+      const buffer = readFileSync(targetPath);
+      const ext = path.extname(safeFilename).toLowerCase();
+      return {
+        buffer,
+        contentType: EXT_TO_MIME[ext] ?? "application/octet-stream",
+      };
+    } catch {
+      throw new CheckoutDomainError("NOT_FOUND", 404, "Media file not found");
+    }
+  }
+
+  updateVariantPrice(
+    slug: string,
+    variantId: string,
+    rawInput: unknown,
+    actor?: AdminSessionClaims,
+  ) {
+    const parsed = UpdateVariantPriceSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        "Invalid amountPaise",
+      );
+    }
+
+    const product = this.products.find((p) => p.slug === slug);
+    const variant = product?.variants.find((v) => v.id === variantId);
+    if (!variant) {
+      throw new CheckoutDomainError("NOT_FOUND", 404, "Product variant not found");
+    }
+
+    const prevAmount = variant.amountPaise;
+    (variant as { amountPaise: number }).amountPaise = parsed.data.amountPaise;
+    this.persistStore();
+    this.controlService.recordAudit({
+      actorEmail: actor?.email ?? "admin@bakinfy.com",
+      actorRole: actor?.staffRole ?? "owner",
+      action: "UPDATE_VARIANT_PRICE",
+      targetType: "product_variant",
+      targetId: `${slug}/${variantId}`,
+      severity: "critical",
+      summary: `Updated variant price for ${product?.title ?? slug} (${variant.label})`,
+      beforeSummary: `₹${(prevAmount / 100).toFixed(0)}`,
+      afterSummary: `₹${(parsed.data.amountPaise / 100).toFixed(0)}`,
+    });
+    return variant;
+  }
+
+  listOrders() {
+    return this.checkoutService.listOrdersForAdmin();
+  }
+
+  getOrderForAdmin(reference: string) {
+    const found = this.checkoutService
+      .listOrdersForAdmin()
+      .find((o) => o.publicReference === reference);
+    if (!found) {
+      throw new CheckoutDomainError("NOT_FOUND", 404, "Order not found");
+    }
+    return {
+      publicReference: found.publicReference,
+      orderStatus: found.orderStatus,
+      paymentStatus: found.paymentStatus,
+      fulfilmentStatus: found.fulfilmentStatus,
+      subtotalPaise: found.subtotalPaise,
+      deliveryPaise: found.deliveryPaise,
+      totalPaise: found.totalPaise,
+      currency: found.currency,
+      customerName: found.customerName,
+      customerEmail: found.customerEmail,
+      customerPhone: found.customerPhone,
+      deliveryArea: found.deliveryArea,
+      addressLine1: found.addressLine1,
+      landmark: found.landmark,
+      pincode: found.pincode,
+      deliveryDate: found.deliveryDate,
+      deliverySlotLabel: found.deliverySlotLabel,
+      items: found.items,
+      createdAt: found.createdAt,
+    };
+  }
+
+  getInvoiceProfile() {
+    return this.invoiceProfile;
+  }
+
+  updateInvoiceProfile(rawInput: unknown, actor?: AdminSessionClaims) {
+    const schema = z.object({
+      tradeName: z.string().trim().min(2).max(80).optional(),
+      legalName: z.string().trim().min(2).max(120).optional(),
+      addressLine: z.string().trim().min(4).max(200).optional(),
+      phone: z.string().trim().min(6).max(30).optional(),
+      email: z.string().trim().email().max(120).optional(),
+      gstin: z.string().trim().min(2).max(30).optional(),
+      fssai: z.string().trim().min(2).max(30).optional(),
+      invoicePrefix: z.string().trim().min(2).max(20).optional(),
+      gstPercent: z.number().min(0).max(28).optional(),
+    });
+    const parsed = schema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid invoice profile payload",
+      );
+    }
+    this.invoiceProfile = {
+      ...this.invoiceProfile,
+      ...parsed.data,
+    };
+    this.persistStore();
+    this.controlService.recordAudit({
+      actorEmail: actor?.email ?? "admin@bakinfy.com",
+      actorRole: actor?.staffRole ?? "owner",
+      action: "UPDATE_INVOICE_PROFILE",
+      targetType: "invoice_profile",
+      targetId: this.invoiceProfile.invoicePrefix,
+      severity: "warning",
+      summary: `Updated GST/Invoice billing profile (GSTIN: ${this.invoiceProfile.gstin}, Tax: ${this.invoiceProfile.gstPercent}%).`,
+    });
+    return this.invoiceProfile;
+  }
+
+  updateOrderFulfilment(
+    reference: string,
+    rawInput: unknown,
+    actor?: AdminSessionClaims,
+  ) {
+    const schema = z.object({
+      fulfilmentStatus: z.enum([
+        "not_started",
+        "preparing",
+        "ready",
+        "out_for_delivery",
+        "delivered",
+        "picked_up",
+        "cancelled",
+      ]),
+    });
+    const parsed = schema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        "Invalid fulfilmentStatus",
+      );
+    }
+    const updated = this.checkoutService.updateFulfilmentStatusForAdmin(
+      reference,
+      parsed.data.fulfilmentStatus,
+    );
+    this.controlService.recordAudit({
+      actorEmail: actor?.email ?? "admin@bakinfy.com",
+      actorRole: actor?.staffRole ?? "owner",
+      action:
+        parsed.data.fulfilmentStatus === "cancelled"
+          ? "CANCEL_CUSTOMER_ORDER"
+          : "UPDATE_ORDER_FULFILMENT",
+      targetType: "customer_order",
+      targetId: reference,
+      severity:
+        parsed.data.fulfilmentStatus === "cancelled" ? "critical" : "info",
+      summary: `Updated customer order ${reference} fulfilment to "${parsed.data.fulfilmentStatus.replace(/_/g, " ")}"`,
+    });
+    return updated;
+  }
+
+  listQuotes() {
+    return this.quotes;
+  }
+
+  listQuotesForCustomer(customer: { email?: string; phone?: string }) {
+    const normalizedEmail = customer.email?.trim().toLowerCase() ?? "";
+    const customerDigits = (customer.phone ?? "").replace(/\D/g, "").slice(-10);
+    if (!normalizedEmail && customerDigits.length !== 10) return [];
+    return this.quotes
+      .filter((q) => {
+        const contactLower = q.contact.trim().toLowerCase();
+        if (normalizedEmail && contactLower === normalizedEmail) return true;
+        const contactDigits = contactLower.replace(/\D/g, "").slice(-10);
+        return (
+          customerDigits.length === 10 &&
+          contactDigits.length === 10 &&
+          contactDigits === customerDigits
+        );
+      })
+      .map((q) => ({
+        referenceCode: q.referenceCode,
+        occasion: q.occasion,
+        tiersOrWeight: q.tiersOrWeight,
+        eventDate: q.eventDate,
+        status: q.status,
+        quotedAmountPaise: q.quotedAmountPaise,
+        adminNote: q.adminNote,
+        createdAt: q.createdAt,
+      }));
+  }
+
+  async updateQuote(referenceCode: string, rawInput: unknown) {
+    const parsed = UpdateQuoteSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid quote update",
+      );
+    }
+
+    const quote = this.quotes.find((q) => q.referenceCode === referenceCode);
+    if (!quote) {
+      throw new CheckoutDomainError("NOT_FOUND", 404, "Quote not found");
+    }
+
+    quote.status = parsed.data.status;
+    if (parsed.data.quotedAmountPaise !== undefined) {
+      quote.quotedAmountPaise = parsed.data.quotedAmountPaise;
+    }
+    if (parsed.data.adminNote !== undefined) {
+      quote.adminNote = parsed.data.adminNote;
+    }
+    this.persistStore();
+
+    await this.notificationService?.sendQuoteUpdatedNotifications({
+      referenceCode: quote.referenceCode,
+      customerName: quote.customerName,
+      contact: quote.contact,
+      occasion: quote.occasion,
+      status: quote.status,
+      quotedAmountPaise: quote.quotedAmountPaise,
+      adminNote: quote.adminNote,
+    });
+
+    return quote;
+  }
+
+  getDeliveryConfig() {
+    const activeAreas = this.deliveryAreas.filter((a) => a.isActive !== false);
+    const uniqueCities = new Set(
+      [
+        ...activeAreas.map((a) => (a.city ?? a.label.split(",").pop() ?? "").trim()),
+        ...this.outlets.filter((o) => o.isPublished).map((o) => o.city.trim()),
+      ].filter(Boolean),
+    );
+    return {
+      areas: this.deliveryAreas,
+      slots: this.deliverySlots,
+      outlets: this.outlets,
+      expansion: {
+        activePincodesCount: activeAreas.length,
+        totalPincodesCount: this.deliveryAreas.length,
+        citiesCount: uniqueCities.size,
+        publishedOutletsCount: this.outlets.filter((o) => o.isPublished).length,
+      },
+    };
+  }
+
+  searchServiceability(rawQuery: string) {
+    const q = rawQuery.trim().toLowerCase();
+    const activeAreas = this.deliveryAreas.filter((a) => a.isActive !== false);
+    const publishedOutlets = this.outlets.filter((o) => o.isPublished);
+    const uniqueCities = new Set(
+      [
+        ...activeAreas.map((a) => (a.city ?? a.label.split(",").pop() ?? "").trim()),
+        ...publishedOutlets.map((o) => o.city.trim()),
+      ].filter(Boolean),
+    );
+
+    const matchingAreas = q
+      ? activeAreas.filter(
+          (a) =>
+            a.pincodePrefix.toLowerCase().includes(q) ||
+            a.label.toLowerCase().includes(q) ||
+            (a.city ?? "").toLowerCase().includes(q),
+        )
+      : activeAreas;
+
+    const matchedCities = new Set(
+      matchingAreas
+        .map((a) => (a.city ?? a.label.split(",").pop() ?? "").trim().toLowerCase())
+        .filter(Boolean),
+    );
+
+    const nearbyOutlets = publishedOutlets
+      .map((outlet) => {
+        const pinExact = q.length > 0 && outlet.pincode.toLowerCase() === q;
+        const pinPrefix =
+          q.length > 0 && !pinExact && outlet.pincode.toLowerCase().startsWith(q);
+        const textMatch =
+          q.length > 0 &&
+          (outlet.name.toLowerCase().includes(q) ||
+            outlet.locality.toLowerCase().includes(q) ||
+            outlet.city.toLowerCase().includes(q) ||
+            outlet.addressLine.toLowerCase().includes(q));
+        const cityMatch =
+          q.length > 0 &&
+          [...matchedCities].some((c) => outlet.city.toLowerCase().includes(c));
+
+        let score = 0;
+        let matchReason = "Published Shop";
+        if (!q) {
+          score = 1;
+          matchReason = "Published Shop";
+        } else if (pinExact) {
+          score = 4;
+          matchReason = "In Your Pincode";
+        } else if (pinPrefix) {
+          score = 3;
+          matchReason = "Near Your Pincode";
+        } else if (textMatch || cityMatch) {
+          score = 2;
+          matchReason = `Nearby in ${outlet.locality}`;
+        }
+
+        return { outlet, score, matchReason };
+      })
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((entry) => ({
+        ...entry.outlet,
+        matchReason: entry.matchReason,
+      }));
+
+    return {
+      query: rawQuery.trim(),
+      expansion: {
+        activePincodesCount: activeAreas.length,
+        citiesCount: uniqueCities.size,
+        publishedOutletsCount: publishedOutlets.length,
+      },
+      matchingAreas,
+      nearbyOutlets,
+      slots: this.deliverySlots,
+    };
+  }
+
+  updateDeliveryAreaFee(areaId: string, rawInput: unknown) {
+    const parsed = UpdateDeliveryAreaSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        "Invalid delivery area update",
+      );
+    }
+
+    const area = this.deliveryAreas.find((a) => a.id === areaId);
+    if (!area) {
+      throw new CheckoutDomainError("NOT_FOUND", 404, "Delivery area not found");
+    }
+    if (parsed.data.deliveryFeePaise !== undefined) {
+      area.deliveryFeePaise = parsed.data.deliveryFeePaise;
+    }
+    if (parsed.data.isActive !== undefined) {
+      area.isActive = parsed.data.isActive;
+    }
+    if (parsed.data.city !== undefined) {
+      area.city = parsed.data.city;
+    }
+    if (parsed.data.pincodePrefix !== undefined) {
+      area.pincodePrefix = parsed.data.pincodePrefix;
+    }
+    if (parsed.data.servingOutletId !== undefined) {
+      area.servingOutletId = parsed.data.servingOutletId;
+    }
+    this.persistStore();
+    return area;
+  }
+
+  createDeliveryArea(rawInput: unknown) {
+    const schema = z.object({
+      label: z.string().trim().min(2).max(80),
+      city: z.string().trim().min(2).max(80).optional(),
+      pincodePrefix: z.string().trim().regex(/^\d{4,6}$/, "Valid 4–6 digit pincode required"),
+      deliveryFeePaise: z.number().int().min(0).max(50_000),
+      isActive: z.boolean().optional(),
+      servingOutletId: z.string().trim().max(80).nullable().optional(),
+    });
+    const parsed = schema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid delivery area",
+      );
+    }
+    if (
+      this.deliveryAreas.some(
+        (a) =>
+          a.pincodePrefix === parsed.data.pincodePrefix &&
+          a.label.toLowerCase() === parsed.data.label.toLowerCase(),
+      )
+    ) {
+      throw new CheckoutDomainError(
+        "CONFLICT",
+        409,
+        "This locality & pincode is already configured",
+      );
+    }
+    const baseSlug = parsed.data.label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    const id = this.deliveryAreas.some((a) => a.id === baseSlug)
+      ? `${baseSlug}-${parsed.data.pincodePrefix}`
+      : baseSlug;
+    const city =
+      parsed.data.city ??
+      (parsed.data.label.includes(",")
+        ? (parsed.data.label.split(",").pop()?.trim() || "Varanasi")
+        : "Varanasi");
+
+    const created: DeliveryAreaOption = {
+      id,
+      label: parsed.data.label,
+      city,
+      pincodePrefix: parsed.data.pincodePrefix,
+      deliveryFeePaise: parsed.data.deliveryFeePaise,
+      isActive: parsed.data.isActive ?? true,
+      servingOutletId: parsed.data.servingOutletId ?? null,
+    };
+    this.deliveryAreas.push(created);
+    this.persistStore();
+    return created;
+  }
+
+  deleteDeliveryArea(
+    areaId: string,
+    actor?: AdminSessionClaims,
+    reason?: string,
+  ) {
+    const index = this.deliveryAreas.findIndex((a) => a.id === areaId);
+    const existing = index === -1 ? undefined : this.deliveryAreas[index];
+    if (!existing) {
+      throw new CheckoutDomainError("NOT_FOUND", 404, "Delivery area not found");
+    }
+    this.controlService.archiveDeletedItem({
+      entityType: "delivery_area",
+      entityKey: existing.id,
+      title: `${existing.label} (${existing.pincodePrefix})`,
+      actor,
+      reason,
+      payload: existing,
+    });
+    this.deliveryAreas.splice(index, 1);
+    this.persistStore();
+    return { deletedId: areaId };
+  }
+
+  restoreDeliveryArea(payload: DeliveryAreaOption) {
+    if (!this.deliveryAreas.some((a) => a.id === payload.id)) {
+      this.deliveryAreas.push(payload);
+      this.persistStore();
+    }
+    return payload;
+  }
+
+  deleteQuote(
+    referenceCode: string,
+    actor?: AdminSessionClaims,
+    reason?: string,
+  ) {
+    const index = this.quotes.findIndex((q) => q.referenceCode === referenceCode);
+    const existing = index === -1 ? undefined : this.quotes[index];
+    if (!existing) {
+      throw new CheckoutDomainError("NOT_FOUND", 404, "Quote not found");
+    }
+    this.controlService.archiveDeletedItem({
+      entityType: "quote",
+      entityKey: existing.referenceCode,
+      title: `${existing.customerName} (${existing.occasion})`,
+      actor,
+      reason,
+      payload: existing,
+    });
+    this.quotes.splice(index, 1);
+    return { deletedReferenceCode: referenceCode };
+  }
+
+  restoreQuote(payload: AdminQuoteRecord) {
+    if (!this.quotes.some((q) => q.referenceCode === payload.referenceCode)) {
+      this.quotes.unshift(payload);
+    }
+    return payload;
+  }
+
+  // --- Public Storefront Reads ---
+
+  getPublicCatalogue() {
+    const activeCategories = [...this.categories]
+      .filter((c) => c.isActive)
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+    const activeProducts = this.products.filter((p) => p.isActive !== false);
+    return {
+      categories: activeCategories,
+      products: activeProducts,
+    };
+  }
+
+  getPublicProduct(slug: string) {
+    const product = this.products.find(
+      (p) => p.slug === slug && p.isActive !== false,
+    );
+    if (!product) {
+      throw new CheckoutDomainError("NOT_FOUND", 404, "Product not found");
+    }
+    return product;
+  }
+
+  getPublicSiteContent() {
+    return this.siteContent;
+  }
+
+  // --- Admin Category Management ---
+
+  listCategories() {
+    return [...this.categories].sort((a, b) => a.sortOrder - b.sortOrder);
+  }
+
+  createCategory(rawInput: unknown) {
+    const parsed = CreateCategorySchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid category payload",
+      );
+    }
+
+    const slug = parsed.data.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+
+    if (this.categories.some((c) => c.slug === slug)) {
+      throw new CheckoutDomainError(
+        "CONFLICT",
+        409,
+        "A category with this slug already exists",
+      );
+    }
+
+    const created: ServerCatalogueCategory = {
+      slug,
+      title: parsed.data.title,
+      badge: parsed.data.badge,
+      summary: parsed.data.summary,
+      heroNote: parsed.data.heroNote ?? parsed.data.summary,
+      imageSrc: parsed.data.imageSrc,
+      imageAlt: parsed.data.imageAlt ?? parsed.data.title,
+      isActive: parsed.data.isActive ?? true,
+      sortOrder: parsed.data.sortOrder ?? this.categories.length + 1,
+    };
+    this.categories.push(created);
+    this.persistStore();
+    return created;
+  }
+
+  updateCategory(slug: string, rawInput: unknown) {
+    const parsed = UpdateCategorySchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid category update",
+      );
+    }
+
+    const index = this.categories.findIndex((c) => c.slug === slug);
+    const existing = index === -1 ? undefined : this.categories[index];
+    if (!existing) {
+      throw new CheckoutDomainError("NOT_FOUND", 404, "Category not found");
+    }
+
+    const updated: ServerCatalogueCategory = {
+      ...existing,
+      ...(parsed.data.title !== undefined ? { title: parsed.data.title } : {}),
+      ...(parsed.data.badge !== undefined ? { badge: parsed.data.badge } : {}),
+      ...(parsed.data.summary !== undefined
+        ? { summary: parsed.data.summary }
+        : {}),
+      ...(parsed.data.heroNote !== undefined
+        ? { heroNote: parsed.data.heroNote }
+        : {}),
+      ...(parsed.data.imageSrc !== undefined
+        ? { imageSrc: parsed.data.imageSrc }
+        : {}),
+      ...(parsed.data.imageAlt !== undefined
+        ? { imageAlt: parsed.data.imageAlt }
+        : {}),
+      ...(parsed.data.isActive !== undefined
+        ? { isActive: parsed.data.isActive }
+        : {}),
+      ...(parsed.data.sortOrder !== undefined
+        ? { sortOrder: parsed.data.sortOrder }
+        : {}),
+    };
+
+    this.categories[index] = updated;
+    this.persistStore();
+    return updated;
+  }
+
+  deleteCategory(slug: string, actor?: AdminSessionClaims, reason?: string) {
+    const index = this.categories.findIndex((c) => c.slug === slug);
+    const existing = index === -1 ? undefined : this.categories[index];
+    if (!existing) {
+      throw new CheckoutDomainError("NOT_FOUND", 404, "Category not found");
+    }
+    this.controlService.archiveDeletedItem({
+      entityType: "category",
+      entityKey: existing.slug,
+      title: existing.title,
+      actor,
+      reason,
+      payload: existing,
+    });
+    this.categories.splice(index, 1);
+    this.persistStore();
+    return { deletedSlug: slug };
+  }
+
+  restoreCategory(payload: ServerCatalogueCategory) {
+    if (!this.categories.some((c) => c.slug === payload.slug)) {
+      this.categories.push(payload);
+      this.persistStore();
+    }
+    return payload;
+  }
+
+  // --- Admin Site Content Management ---
+
+  getSiteContent() {
+    return this.siteContent;
+  }
+
+  updateSiteContent(rawInput: unknown) {
+    const parsed = UpdateSiteContentSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid site content payload",
+      );
+    }
+
+    this.siteContent = {
+      ...this.siteContent,
+      ...(parsed.data.heroSlides !== undefined
+        ? { heroSlides: parsed.data.heroSlides.map((s) => ({ ...s })) }
+        : {}),
+      ...(parsed.data.kitchenSection !== undefined
+        ? {
+            kitchenSection: {
+              ...parsed.data.kitchenSection,
+              points: [...parsed.data.kitchenSection.points],
+            },
+          }
+        : {}),
+      ...(parsed.data.announcementBanner !== undefined
+        ? { announcementBanner: parsed.data.announcementBanner }
+        : {}),
+    };
+    this.persistStore();
+    return this.siteContent;
+  }
+
+  // --- Locations / Outlets Management ---
+
+  getPublicOutlets() {
+    return this.outlets.filter((o) => o.isPublished);
+  }
+
+  listOutlets() {
+    return this.outlets;
+  }
+
+  createOutlet(rawInput: unknown) {
+    const parsed = CreateOutletSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid outlet payload",
+      );
+    }
+
+    const slug = parsed.data.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+
+    const created: ServerOutletRecord = {
+      id: `outlet-${randomUUID().slice(0, 8)}`,
+      slug,
+      ...parsed.data,
+    };
+    this.outlets.push(created);
+    this.persistStore();
+    return created;
+  }
+
+  updateOutlet(id: string, rawInput: unknown) {
+    const parsed = UpdateOutletSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid outlet update",
+      );
+    }
+
+    const index = this.outlets.findIndex((o) => o.id === id);
+    const existing = index === -1 ? undefined : this.outlets[index];
+    if (!existing) {
+      throw new CheckoutDomainError("NOT_FOUND", 404, "Outlet not found");
+    }
+
+    const updated: ServerOutletRecord = {
+      ...existing,
+      ...parsed.data,
+    };
+    this.outlets[index] = updated;
+    this.persistStore();
+    return updated;
+  }
+
+  deleteOutlet(id: string, actor?: AdminSessionClaims, reason?: string) {
+    const index = this.outlets.findIndex((o) => o.id === id);
+    const existing = index === -1 ? undefined : this.outlets[index];
+    if (!existing) {
+      throw new CheckoutDomainError("NOT_FOUND", 404, "Outlet not found");
+    }
+    this.controlService.archiveDeletedItem({
+      entityType: "outlet",
+      entityKey: existing.id,
+      title: existing.name,
+      actor,
+      reason,
+      payload: existing,
+    });
+    this.outlets.splice(index, 1);
+    this.persistStore();
+    return { deletedId: id };
+  }
+
+  restoreOutlet(payload: ServerOutletRecord) {
+    if (!this.outlets.some((o) => o.id === payload.id)) {
+      this.outlets.push(payload);
+      this.persistStore();
+    }
+    return payload;
+  }
+}

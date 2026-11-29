@@ -1,26 +1,98 @@
 @import "tailwindcss";
 
+/*
+ * BAKINFY design tokens.
+ * Source of truth for colour, type, radius and elevation.
+ * Usage rules: docs/04-design-system.md
+ */
+
+@theme {
+  /* Brand palette */
+  --color-navy: #182d71;
+  --color-gold: #c6a66b;
+  --color-ivory: #f7f2e8;
+  --color-cocoa: #563b32;
+  --color-biscuit: #d5b99a;
+  --color-caramel: #a66c4c;
+
+  /* Editorial display stack; loaded font is TBD. */
+  --font-display: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype",
+    "Book Antiqua", Georgia, serif;
+
+  /* Radius */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+
+  /* Elevation: navy-tinted, intentionally restrained. */
+  --shadow-soft: 0 1px 2px rgb(24 45 113 / 0.04),
+    0 8px 24px rgb(24 45 113 / 0.06);
+  --shadow-lifted: 0 12px 32px rgb(24 45 113 / 0.12);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+
+  --background: var(--color-ivory);
+  --foreground: var(--color-navy);
+  --surface: #ffffff;
+  --surface-muted: var(--color-ivory);
+  --border: color-mix(in srgb, var(--color-biscuit) 65%, #ffffff);
+  --primary: var(--color-navy);
+  --primary-foreground: #ffffff;
+  --accent: var(--color-gold);
+  --accent-foreground: var(--color-navy);
+  --muted: var(--color-biscuit);
+  --muted-foreground: var(--color-cocoa);
 }
 
 @theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo,
+    monospace;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    scroll-behavior: smooth;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+      "Segoe UI", sans-serif;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-navy);
+  }
+
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
 }
