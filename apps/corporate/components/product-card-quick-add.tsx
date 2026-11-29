@@ -1,6 +1,9 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { useStorefront } from "./storefront-provider";
+
+const noopSubscribe = () => () => {};
 
 export function ProductCardQuickAdd({
   slug,
@@ -20,11 +23,18 @@ export function ProductCardQuickAdd({
   unitPricePaise: number;
 }) {
   const { bagItems, addToBag, updateBagQuantity } = useStorefront();
-
-  const matchingItem = bagItems.find(
-    (item) =>
-      item.slug === slug && item.variantId === variantId && !item.cakeMessage,
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
   );
+
+  const matchingItem = hydrated
+    ? bagItems.find(
+        (item) =>
+          item.slug === slug && item.variantId === variantId && !item.cakeMessage,
+      )
+    : undefined;
   const quantity = matchingItem?.quantity ?? 0;
 
   if (quantity > 0 && matchingItem) {
