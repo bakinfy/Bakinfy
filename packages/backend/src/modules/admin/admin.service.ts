@@ -311,7 +311,6 @@ export class AdminService {
     string,
     { codeHash: string; expiresAt: number }
   >();
-  private readonly adminServiceBootId = randomUUID();
 
   constructor(
     private readonly checkoutService: CheckoutService,
@@ -416,6 +415,39 @@ export class AdminService {
     };
   }
 
+  private hashAdminOtp(email: string, code: string): string {
+    const secret =
+      process.env.AUTH_ADMIN_SESSION_SECRET?.trim() ||
+      "bakinfy_admin_local_dev_secret_not_for_production";
+    return crypto
+      .createHmac("sha256", secret)
+      .update(`${email.trim().toLowerCase()}:${code.trim()}`)
+      .digest("hex");
+  }
+
+  private async loadOtpChallenges(): Promise<
+    Record<string, { codeHash: string; expiresAt: number }>
+  > {
+    const stored = await this.persistence.load<
+      Record<string, { codeHash: string; expiresAt: number }>
+    >("admin_otp_challenges", "admin-otp-challenges.json");
+    if (stored && typeof stored === "object") {
+      for (const [k, v] of Object.entries(stored)) {
+        this.adminOtpChallenges.set(k, v);
+      }
+    }
+    const merged: Record<string, { codeHash: string; expiresAt: number }> = {};
+    const now = Date.now();
+    for (const [k, v] of this.adminOtpChallenges.entries()) {
+      if (v.expiresAt >= now) {
+        merged[k] = v;
+      } else {
+        this.adminOtpChallenges.delete(k);
+      }
+    }
+    return merged;
+  }
+
   async sendStaffEmailOtp(rawInput: unknown) {
     const schema = z.object({
       email: z.string().trim().email().max(254),
@@ -431,41 +463,23 @@ export class AdminService {
 
     const staff = this.controlService.assertStaffOtpAllowed(parsed.data.email);
     const isTestProcess = process.argv.some((arg) => arg.endsWith(".test.js"));
-
-    if (!isTestProcess && getSupabaseAuthConfig()) {
-      await sendSupabaseEmailOtp(staff.email);
-      return {
-        sent: true,
-        provider: "supabase" as const,
-        email: staff.email,
-        message: `6-digit Admin verification code sent to ${staff.email}.`,
-      };
-    }
-
     const resendKey = process.env.RESEND_API_KEY?.trim();
 
-    if (!isTestProcess && !resendKey) {
-      throw new CheckoutDomainError(
-        "CONFLICT",
-        503,
-        "Configure Supabase Auth (SUPABASE_URL + SUPABASE_ANON_KEY) or RESEND_API_KEY to send Admin Email OTPs.",
+    if (!isTestProcess && resendKey) {
+      const code = String(crypto.randomInt(100_000, 1_000_000));
+      const challenges = await this.loadOtpChallenges();
+      const entry = {
+        codeHash: this.hashAdminOtp(staff.email, code),
+        expiresAt: Date.now() + 10 * 60_000,
+      };
+      this.adminOtpChallenges.set(staff.email.toLowerCase(), entry);
+      challenges[staff.email.toLowerCase()] = entry;
+      await this.persistence.save(
+        "admin_otp_challenges",
+        "admin-otp-challenges.json",
+        challenges,
       );
-    }
 
-    const code = isTestProcess
-      ? "654321"
-      : String(crypto.randomInt(100_000, 1_000_000));
-    const codeHash = crypto
-      .createHash("sha256")
-      .update(`${this.adminServiceBootId}:${staff.email}:${code}`)
-      .digest("hex");
-
-    this.adminOtpChallenges.set(staff.email.toLowerCase(), {
-      codeHash,
-      expiresAt: Date.now() + 10 * 60_000,
-    });
-
-    if (resendKey && !isTestProcess) {
       const from =
         process.env.RESEND_FROM_EMAIL?.trim() || "BAKINFY <orders@bakinfy.com>";
       const res = await fetch("https://api.resend.com/emails", {
@@ -478,22 +492,57 @@ export class AdminService {
           from,
           to: [staff.email],
           subject: `BAKINFY Admin Login OTP: ${code}`,
-          text: `Your BAKINFY Admin sign-in code is ${code}. It expires in 10 minutes.`,
+          html: `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e5ded2;border-radius:12px;"><h2 style="color:#182D71;margin:0 0 8px;">BAKINFY Admin Verification Code</h2><p style="color:#563B32;font-size:14px;line-height:1.5;">Enter this 6-digit OTP code on the Admin Sign-In page:</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;color:#182D71;margin:16px 0;">${code}</p><p style="color:#6c574d;font-size:12px;">Valid for 10 minutes. Never share this code.</p></div>`,
+          text: `Your BAKINFY Admin sign-in OTP is ${code}. It expires in 10 minutes.`,
         }),
         signal: AbortSignal.timeout(8000),
       });
       if (!res.ok) {
+        const errJson = (await res.json().catch(() => null)) as {
+          message?: string;
+        } | null;
         throw new CheckoutDomainError(
           "CONFLICT",
           502,
-          "Unable to deliver Admin Email OTP via Resend.",
+          errJson?.message || "Unable to deliver Admin Email OTP via Resend.",
         );
       }
+
+      return {
+        sent: true,
+        provider: "resend" as const,
+        email: staff.email,
+        message: `6-digit Admin verification code sent to ${staff.email}.`,
+      };
     }
+
+    if (!isTestProcess && getSupabaseAuthConfig()) {
+      await sendSupabaseEmailOtp(staff.email);
+      return {
+        sent: true,
+        provider: "supabase" as const,
+        email: staff.email,
+        message: `6-digit Admin verification code sent to ${staff.email}.`,
+      };
+    }
+
+    if (!isTestProcess) {
+      throw new CheckoutDomainError(
+        "CONFLICT",
+        503,
+        "Configure RESEND_API_KEY or Supabase Auth to send Admin Email OTPs.",
+      );
+    }
+
+    const code = "654321";
+    this.adminOtpChallenges.set(staff.email.toLowerCase(), {
+      codeHash: this.hashAdminOtp(staff.email, code),
+      expiresAt: Date.now() + 10 * 60_000,
+    });
 
     return {
       sent: true,
-      provider: resendKey ? ("resend" as const) : ("test" as const),
+      provider: "test" as const,
       email: staff.email,
       message: `6-digit Admin verification code sent to ${staff.email}.`,
     };
@@ -518,8 +567,9 @@ export class AdminService {
 
     const staff = this.controlService.assertStaffOtpAllowed(parsed.data.email);
     const isTestProcess = process.argv.some((arg) => arg.endsWith(".test.js"));
+    const resendKey = process.env.RESEND_API_KEY?.trim();
 
-    if (!isTestProcess && getSupabaseAuthConfig()) {
+    if (!isTestProcess && !resendKey && getSupabaseAuthConfig()) {
       try {
         await verifySupabaseEmailOtp(staff.email, parsed.data.code);
       } catch {
@@ -527,11 +577,10 @@ export class AdminService {
       }
     } else {
       const key = staff.email.toLowerCase();
-      const challenge = this.adminOtpChallenges.get(key);
-      const expectedHash = crypto
-        .createHash("sha256")
-        .update(`${this.adminServiceBootId}:${staff.email}:${parsed.data.code}`)
-        .digest("hex");
+      const challenges = isTestProcess ? null : await this.loadOtpChallenges();
+      const challenge =
+        challenges?.[key] ?? this.adminOtpChallenges.get(key);
+      const expectedHash = this.hashAdminOtp(staff.email, parsed.data.code);
       const valid =
         challenge !== undefined &&
         challenge.expiresAt >= Date.now() &&
@@ -544,6 +593,14 @@ export class AdminService {
         this.controlService.recordOtpFailure(staff.email, staff);
       }
       this.adminOtpChallenges.delete(key);
+      if (challenges) {
+        delete challenges[key];
+        await this.persistence.save(
+          "admin_otp_challenges",
+          "admin-otp-challenges.json",
+          challenges,
+        );
+      }
     }
 
     const loggedInStaff = this.controlService.completeStaffOtpLogin(staff);
