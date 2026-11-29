@@ -5,7 +5,11 @@ import { RuntimePersistenceService } from "../persistence/runtime-persistence.se
 export interface NotificationDispatchLog {
   id: string;
   channel: "email" | "whatsapp";
-  eventType: "order_paid" | "quote_updated";
+  eventType:
+    | "order_paid"
+    | "quote_updated"
+    | "custom_quote_submitted"
+    | "contact_enquiry";
   referenceCode: string;
   recipientMasked: string;
   status: "sent" | "skipped_unconfigured" | "failed";
@@ -457,6 +461,145 @@ export class NotificationService {
           referenceCode: params.referenceCode,
           toPhone: trimmed,
           textBody,
+        }),
+      );
+    }
+
+    await Promise.all(tasks);
+  }
+
+  private resolveAlertRecipients(emails: readonly string[]): string[] {
+    const candidates = [
+      process.env.BAKINFY_ADMIN_EMAIL?.trim() ?? "",
+      ...emails.map((email) => email.trim().toLowerCase()),
+    ].filter((email) => email.includes("@"));
+    if (candidates.length === 0) {
+      candidates.push("hello@bakinfy.com");
+    }
+    return [...new Set(candidates)];
+  }
+
+  async sendCustomQuoteSubmittedNotifications(params: {
+    referenceCode: string;
+    customerName: string;
+    contact: string;
+    occasion: string;
+    tiersOrWeight: string;
+    eventDate: string;
+    brief: string;
+    notifyAdminEmails: readonly string[];
+  }) {
+    const baseUrl = this.getPublicSiteUrl();
+    const recipients = this.resolveAlertRecipients(params.notifyAdminEmails);
+    const adminText = [
+      `New Custom Cake Enquiry: ${params.referenceCode}`,
+      `Customer: ${params.customerName} (${params.contact})`,
+      `Occasion: ${params.occasion} · ${params.tiersOrWeight}`,
+      `Event Date: ${params.eventDate}`,
+      `Brief: ${params.brief}`,
+      `Review in Admin Quotes: ${baseUrl}/admin/quotes`,
+    ].join("\n");
+
+    const tasks: Promise<void>[] = recipients.map((toEmail) =>
+      this.sendEmail({
+        eventType: "custom_quote_submitted",
+        referenceCode: params.referenceCode,
+        toEmail,
+        subject: `New Custom Cake Request · ${params.referenceCode} (${params.occasion})`,
+        html: `
+          <div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#182D71;background:#F7F2E8;padding:24px;border-radius:12px;">
+            <p style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#A66C4C;margin:0;">BAKINFY Custom Creations</p>
+            <h1 style="margin:8px 0 12px;font-size:22px;">New Quote Request · ${escapeHtml(params.referenceCode)}</h1>
+            <p style="color:#563B32;"><strong>${escapeHtml(params.customerName)}</strong> (${escapeHtml(params.contact)}) requested a custom <strong>${escapeHtml(params.occasion)}</strong> cake.</p>
+            <p style="color:#563B32;"><strong>Weight / Tiers:</strong> ${escapeHtml(params.tiersOrWeight)}<br/><strong>Event Date:</strong> ${escapeHtml(params.eventDate)}</p>
+            <p style="background:#FFFFFF;padding:12px 14px;border-radius:8px;color:#182D71;">${escapeHtml(params.brief)}</p>
+            <p style="margin-top:16px;"><a href="${escapeHtml(baseUrl)}/admin/quotes" style="display:inline-block;background:#182D71;color:#FFFFFF;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;">Open Admin Quotes</a></p>
+          </div>
+        `,
+        text: adminText,
+      }),
+    );
+
+    const trimmedContact = params.contact.trim();
+    if (trimmedContact.includes("@")) {
+      tasks.push(
+        this.sendEmail({
+          eventType: "custom_quote_submitted",
+          referenceCode: params.referenceCode,
+          toEmail: trimmedContact,
+          subject: `BAKINFY Custom Cake Brief Received · ${params.referenceCode}`,
+          html: `
+            <div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#182D71;background:#F7F2E8;padding:24px;border-radius:12px;">
+              <p style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#A66C4C;margin:0;">BAKINFY Varanasi</p>
+              <h1 style="margin:8px 0 12px;font-size:22px;">Brief Received · ${escapeHtml(params.referenceCode)}</h1>
+              <p style="color:#563B32;">Hi ${escapeHtml(params.customerName)}, our pastry chefs have received your custom <strong>${escapeHtml(params.occasion)}</strong> cake request (${escapeHtml(params.tiersOrWeight)}) for ${escapeHtml(params.eventDate)} and will prepare your quotation soon.</p>
+              <p style="font-size:12px;color:#563B32;">Questions? Reply to this email or WhatsApp +91 83180 00757.</p>
+            </div>
+          `,
+          text: `Hi ${params.customerName}, BAKINFY has received your custom cake brief (${params.referenceCode}) for ${params.eventDate}. Our team will share your quote shortly.`,
+        }),
+      );
+    }
+
+    await Promise.all(tasks);
+  }
+
+  async sendContactEnquiryNotifications(params: {
+    referenceId: string;
+    topic: string;
+    name: string;
+    contact: string;
+    orderReference?: string;
+    message: string;
+    notifyAdminEmails: readonly string[];
+  }) {
+    const recipients = this.resolveAlertRecipients(params.notifyAdminEmails);
+    const adminText = [
+      `New Website Contact Enquiry: ${params.referenceId}`,
+      `Topic: ${params.topic}`,
+      `Name: ${params.name}`,
+      `Contact: ${params.contact}`,
+      params.orderReference ? `Order Ref: ${params.orderReference}` : "",
+      `Message: ${params.message}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const tasks: Promise<void>[] = recipients.map((toEmail) =>
+      this.sendEmail({
+        eventType: "contact_enquiry",
+        referenceCode: params.referenceId,
+        toEmail,
+        subject: `BAKINFY Contact Enquiry · ${params.referenceId} (${params.topic})`,
+        html: `
+          <div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#182D71;background:#F7F2E8;padding:24px;border-radius:12px;">
+            <p style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#A66C4C;margin:0;">BAKINFY Contact Desk</p>
+            <h1 style="margin:8px 0 12px;font-size:22px;">${escapeHtml(params.referenceId)} · ${escapeHtml(params.topic)}</h1>
+            <p style="color:#563B32;"><strong>From:</strong> ${escapeHtml(params.name)} (${escapeHtml(params.contact)})</p>
+            ${params.orderReference ? `<p style="color:#563B32;"><strong>Order Ref:</strong> ${escapeHtml(params.orderReference)}</p>` : ""}
+            <p style="background:#FFFFFF;padding:12px 14px;border-radius:8px;color:#182D71;">${escapeHtml(params.message)}</p>
+          </div>
+        `,
+        text: adminText,
+      }),
+    );
+
+    const trimmedContact = params.contact.trim();
+    if (trimmedContact.includes("@")) {
+      tasks.push(
+        this.sendEmail({
+          eventType: "contact_enquiry",
+          referenceCode: params.referenceId,
+          toEmail: trimmedContact,
+          subject: `We received your BAKINFY message · ${params.referenceId}`,
+          html: `
+            <div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#182D71;background:#F7F2E8;padding:24px;border-radius:12px;">
+              <p style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#A66C4C;margin:0;">BAKINFY Varanasi</p>
+              <h1 style="margin:8px 0 12px;font-size:22px;">Message Received · ${escapeHtml(params.referenceId)}</h1>
+              <p style="color:#563B32;">Hi ${escapeHtml(params.name)}, thanks for reaching out to BAKINFY. Our team will respond shortly.</p>
+            </div>
+          `,
+          text: `Hi ${params.name}, BAKINFY has received your message (${params.referenceId}). Our Varanasi team will reply shortly.`,
         }),
       );
     }

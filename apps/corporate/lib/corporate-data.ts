@@ -57,7 +57,7 @@ export function getEcosystemLinks() {
     shop: "/shop",
     search: "/search",
     customCakes: "/custom-cakes",
-    wholesale: "/wholesale",
+    wholesale: "/partners",
     locations: "/locations",
     admin: "/admin",
     categoryUrl: (slug: string) => `/categories/${slug}`,
@@ -202,7 +202,7 @@ export const VERIFIED_FAQ_TOPICS: readonly FaqTopicGroup[] = [
         id: "who-can-apply-b2b",
         question: "Which businesses can partner with BAKINFY for wholesale?",
         answer:
-          "Cafés, restaurants, hotels, retailers, event planners, and corporate buyers in Varanasi can apply for a wholesale account at shop.bakinfy.com/wholesale.",
+          "Cafés, restaurants, hotels, retailers, event planners, and corporate buyers in Varanasi can apply for a wholesale account on www.bakinfy.com/partners.",
       },
       {
         id: "how-wholesale-pricing-works",
@@ -253,7 +253,7 @@ export const CORPORATE_POLICIES: Record<PolicyDocument["slug"], PolicyDocument> 
       {
         id: "date-and-time-slots",
         heading: "2. Scheduled delivery dates and time slots",
-        body: "At checkout on shop.bakinfy.com, you will only be shown verified delivery dates and time windows configured for your area.",
+        body: "At checkout on www.bakinfy.com/shop, you will only be shown verified delivery dates and time windows configured for your area.",
       },
       {
         id: "delivery-fees",
@@ -300,7 +300,7 @@ export const CORPORATE_POLICIES: Record<PolicyDocument["slug"], PolicyDocument> 
       {
         id: "scope-and-anonymity",
         heading: "1. Anonymous browsing vs order accounts",
-        body: "Browsing www.bakinfy.com and locations.bakinfy.com requires no login. Order accounts, guest tracking verification, and wholesale applications are handled separately on shop.bakinfy.com.",
+        body: "Browsing www.bakinfy.com and www.bakinfy.com/locations requires no login. Order accounts, guest tracking verification, and wholesale applications are handled through www.bakinfy.com/shop and www.bakinfy.com/partners.",
       },
       {
         id: "data-minimisation",
@@ -317,7 +317,7 @@ export const CORPORATE_POLICIES: Record<PolicyDocument["slug"], PolicyDocument> 
   terms: {
     slug: "terms",
     title: "Terms of Use & Sale",
-    subtitle: "Governing terms across www.bakinfy.com, shop.bakinfy.com, and locations.bakinfy.com.",
+    subtitle: "Governing terms across www.bakinfy.com, including Shop, Partners, and Locations.",
     pendingNote: "Entity registration, FSSAI / GST disclosures, and final sale terms are awaiting sign-off.",
     isFinalized: false,
     lastUpdatedLabel: "25 November 2026 (Draft)",
@@ -326,7 +326,7 @@ export const CORPORATE_POLICIES: Record<PolicyDocument["slug"], PolicyDocument> 
       {
         id: "authoritative-pricing",
         heading: "1. INR pricing and product availability",
-        body: "Live INR pricing, variants, and availability are confirmed exclusively on shop.bakinfy.com. Brand previews on www.bakinfy.com are informational.",
+        body: "Live INR pricing, variants, and availability are confirmed on www.bakinfy.com/shop. Editorial brand previews are informational.",
       },
       {
         id: "order-and-payment-states",

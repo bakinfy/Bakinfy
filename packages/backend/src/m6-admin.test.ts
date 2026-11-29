@@ -443,4 +443,64 @@ describe("M6 Admin AAL2 Auth, Catalogue Management, Orders & Quotes", () => {
       await app.close();
     }
   });
+
+  it("persists public custom-cake quotes into /v1/admin/quotes and accepts contact enquiries", async () => {
+    const app = await createBackendTestApp();
+    await app.init();
+
+    try {
+      const loginRes = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/login",
+        payload: {
+          email: "admin@bakinfy.com",
+          passcode: "BakinfyAdmin#2026",
+          totpCode: "123456",
+        },
+      });
+      assert.equal(loginRes.statusCode, 201);
+      const token = loginRes.json().data.token as string;
+
+      const quoteRes = await app.inject({
+        method: "POST",
+        url: "/v1/quotes/custom",
+        payload: {
+          occasion: "birthday",
+          tiersOrWeight: "2-tier (approx. 3 kg)",
+          eventDate: "25 December 2026",
+          customerName: "Ananya Verma",
+          contact: "ananya.verma@example.com",
+          brief: "100% eggless hazelnut chocolate sponge with gold leaf accents.",
+        },
+      });
+      assert.equal(quoteRes.statusCode, 201);
+      const createdRef = quoteRes.json().data.quote.referenceCode as string;
+      assert.ok(createdRef.startsWith("CCQ-"));
+
+      const listRes = await app.inject({
+        method: "GET",
+        url: "/v1/admin/quotes",
+        headers: { "x-admin-session": token },
+      });
+      assert.equal(listRes.statusCode, 200);
+      const quotes = listRes.json().data.quotes as { referenceCode: string }[];
+      assert.ok(quotes.some((q) => q.referenceCode === createdRef));
+
+      const enquiryRes = await app.inject({
+        method: "POST",
+        url: "/v1/enquiries/contact",
+        payload: {
+          topic: "general",
+          name: "Rohit Gupta",
+          contact: "rohit@example.com",
+          orderReference: "",
+          message: "Do you deliver 100% eggless pastries to Sigra before noon?",
+        },
+      });
+      assert.equal(enquiryRes.statusCode, 201);
+      assert.ok((enquiryRes.json().data.referenceId as string).startsWith("ENQ-"));
+    } finally {
+      await app.close();
+    }
+  });
 });

@@ -244,6 +244,17 @@ export class BakinfyEngine {
         });
       }
 
+      // --- Public Custom Cake Quotes & Contact Enquiries ---
+      if (method === "POST" && cleanPath === "/quotes/custom") {
+        this.enforceThrottle("quotes/custom", clientKey, 10, 60_000);
+        return ok(await this.adminService.submitCustomQuote(input.body), 201);
+      }
+
+      if (method === "POST" && cleanPath === "/enquiries/contact") {
+        this.enforceThrottle("enquiries/contact", clientKey, 10, 60_000);
+        return ok(await this.adminService.submitContactEnquiry(input.body), 201);
+      }
+
       // --- Checkout & Guest Order Tracking ---
       if (method === "POST" && cleanPath === "/checkout/orders") {
         this.enforceThrottle("checkout/orders", clientKey, 20, 60_000);

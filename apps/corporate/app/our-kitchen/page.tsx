@@ -107,18 +107,18 @@ export default function OurKitchenPage() {
             Evaluating BAKINFY for your café or hospitality menu?
           </h2>
           <p className="mt-2 text-base leading-7 text-ivory">
-            Review wholesale onboarding on Shop or write directly to discuss recurring
+            Review wholesale onboarding on our Partners portal or write directly to discuss recurring
             pastry requirements.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <a
+          <Link
             href={links.wholesale}
             className="bakinfy-pressable inline-flex min-h-12 items-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground"
           >
             <span>Wholesale Portal</span>
             <ArrowUpRightIcon className="size-4" />
-          </a>
+          </Link>
           <Link
             href="/contact"
             className="bakinfy-pressable inline-flex min-h-12 items-center rounded-md border border-ivory/40 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10"

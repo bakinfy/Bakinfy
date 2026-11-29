@@ -1,6 +1,6 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
+import { dispatchToBackendJson } from "../../lib/server-bff";
 
 export interface ContactFormState {
   status: "idle" | "error" | "accepted";
@@ -86,14 +86,41 @@ export async function submitCorporateContact(
     };
   }
 
-  const referenceId = `ENQ-${randomUUID().slice(0, 8).toUpperCase()}`;
+  const { status, payload } = await dispatchToBackendJson(null, {
+    method: "POST",
+    path: "/enquiries/contact",
+    body: {
+      topic,
+      name,
+      contact,
+      orderReference,
+      message,
+    },
+  });
+
+  if (status < 200 || status >= 300) {
+    const errMsg =
+      (payload as { error?: { message?: string } } | null)?.error?.message ??
+      "Could not send your enquiry right now. Please try again.";
+    return {
+      status: "error",
+      submissionCount,
+      message: errMsg,
+      fieldErrors: {},
+      values,
+    };
+  }
+
+  const referenceId =
+    (payload as { data?: { referenceId?: string } } | null)?.data?.referenceId ??
+    "ENQ-RECEIVED";
 
   return {
     status: "accepted",
     submissionCount,
     referenceId,
     message:
-      "Thank you — your enquiry has been recorded. Our Varanasi team will reply using the contact details you provided once launch support channels open.",
+      "Thank you — your enquiry has been sent to our Varanasi team. We will reply using the contact details you provided.",
     fieldErrors: {},
     values: {
       topic: "general",

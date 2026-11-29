@@ -1,7 +1,7 @@
 "use server";
 
-import crypto from "node:crypto";
 import { z } from "zod";
+import { dispatchToBackendJson } from "../../lib/server-bff";
 
 const CustomCakeEnquirySchema = z.object({
   occasion: z.enum(["wedding", "birthday", "anniversary", "corporate", "other"]),
@@ -115,14 +115,49 @@ export async function submitCustomCakeEnquiry(
     };
   }
 
-  const referenceCode = `CCQ-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+  const { status, payload } = await dispatchToBackendJson(null, {
+    method: "POST",
+    path: "/quotes/custom",
+    body: {
+      occasion: parsed.data.occasion,
+      tiersOrWeight: parsed.data.tiersOrWeight,
+      eventDate: parsed.data.eventDate,
+      customerName: parsed.data.name,
+      contact: parsed.data.contact,
+      brief: parsed.data.brief,
+    },
+  });
+
+  if (status < 200 || status >= 300) {
+    const errMsg =
+      (payload as { error?: { message?: string } } | null)?.error?.message ??
+      "Could not save your custom cake enquiry right now. Please try again.";
+    return {
+      status: "error",
+      submissionCount: prevState.submissionCount + 1,
+      message: errMsg,
+      fieldErrors: {},
+      values: {
+        occasion: raw.occasion,
+        tiersOrWeight: raw.tiersOrWeight,
+        eventDate: raw.eventDate,
+        name: raw.name,
+        contact: raw.contact,
+        brief: raw.brief,
+      },
+    };
+  }
+
+  const referenceCode =
+    (payload as { data?: { quote?: { referenceCode?: string } } } | null)?.data
+      ?.quote?.referenceCode ?? "CCQ-RECEIVED";
 
   return {
     status: "submitted",
     submissionCount: prevState.submissionCount + 1,
     referenceCode,
     message:
-      "Thank you. Your custom 100% eggless cake brief has been logged for quotation review by our Varanasi pastry team.",
+      "Thank you. Your custom 100% eggless cake brief has been saved for quotation review by our Varanasi pastry team.",
     fieldErrors: {},
     values: {
       occasion: "wedding",

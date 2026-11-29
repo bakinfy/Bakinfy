@@ -237,6 +237,29 @@ const UpdateQuoteSchema = z.object({
   adminNote: z.string().trim().max(500).nullable().optional(),
 });
 
+const CreateCustomQuoteSchema = z.object({
+  occasion: z.enum(["wedding", "birthday", "anniversary", "corporate", "other"]),
+  tiersOrWeight: z.string().trim().min(2).max(80),
+  eventDate: z.string().trim().min(4).max(40),
+  customerName: z.string().trim().min(2).max(120),
+  contact: z.string().trim().min(5).max(254),
+  brief: z.string().trim().min(12).max(2000),
+});
+
+const ContactEnquirySchema = z.object({
+  topic: z.enum([
+    "general",
+    "custom-cake",
+    "wholesale",
+    "order-help",
+    "feedback",
+  ]),
+  name: z.string().trim().min(2).max(120),
+  contact: z.string().trim().min(5).max(254),
+  orderReference: z.string().trim().max(64).optional().default(""),
+  message: z.string().trim().min(10).max(2000),
+});
+
 export class AdminService {
   private readonly products: ServerCatalogueProduct[] =
     SERVER_CATALOGUE_PRODUCTS.map((product, index) => ({
@@ -1058,6 +1081,85 @@ export class AdminService {
 
   listQuotes() {
     return this.quotes;
+  }
+
+  private getOwnerAlertEmails(): string[] {
+    const allowlist = (process.env.BAKINFY_ADMIN_ALLOWLIST ?? "")
+      .split(",")
+      .map((entry) => entry.trim().toLowerCase())
+      .filter((entry) => entry.includes("@"));
+    const ownerEmails = this.controlService
+      .listStaffAccounts()
+      .filter((member) => member.isActive && member.staffRole === "owner")
+      .map((member) => member.email);
+    return [...new Set([...allowlist, ...ownerEmails])];
+  }
+
+  async submitCustomQuote(rawInput: unknown) {
+    const parsed = CreateCustomQuoteSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid custom cake enquiry",
+      );
+    }
+
+    const referenceCode = `CCQ-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+    const record: AdminQuoteRecord = {
+      referenceCode,
+      customerName: parsed.data.customerName,
+      contact: parsed.data.contact,
+      occasion: parsed.data.occasion,
+      tiersOrWeight: parsed.data.tiersOrWeight,
+      eventDate: parsed.data.eventDate,
+      brief: parsed.data.brief,
+      status: "submitted",
+      quotedAmountPaise: null,
+      adminNote: null,
+      createdAt: new Date().toISOString(),
+    };
+
+    this.quotes.unshift(record);
+    this.persistStore();
+
+    await this.notificationService?.sendCustomQuoteSubmittedNotifications({
+      referenceCode: record.referenceCode,
+      customerName: record.customerName,
+      contact: record.contact,
+      occasion: record.occasion,
+      tiersOrWeight: record.tiersOrWeight,
+      eventDate: record.eventDate,
+      brief: record.brief,
+      notifyAdminEmails: this.getOwnerAlertEmails(),
+    });
+
+    return { quote: record };
+  }
+
+  async submitContactEnquiry(rawInput: unknown) {
+    const parsed = ContactEnquirySchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid contact enquiry",
+      );
+    }
+
+    const referenceId = `ENQ-${randomUUID().slice(0, 8).toUpperCase()}`;
+
+    await this.notificationService?.sendContactEnquiryNotifications({
+      referenceId,
+      topic: parsed.data.topic,
+      name: parsed.data.name,
+      contact: parsed.data.contact,
+      orderReference: parsed.data.orderReference || undefined,
+      message: parsed.data.message,
+      notifyAdminEmails: this.getOwnerAlertEmails(),
+    });
+
+    return { referenceId };
   }
 
   listQuotesForCustomer(customer: { email?: string; phone?: string }) {
