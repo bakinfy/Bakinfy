@@ -6,6 +6,36 @@
     "Palatino Linotype", "Book Antiqua", Georgia, serif;
 }
 
+/* Native mobile touch, scroll & tap polish (mobile-native skill) */
+html {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+body {
+  overscroll-behavior-y: none;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
 /* Tactile pointer-down & hover grammar (emil-design-eng & apple-design) */
 .bakinfy-pressable {
   transition:
@@ -34,12 +64,12 @@
   }
 }
 
-/* Liquid Glass materials (apple-design §12 + reduced-transparency §14) */
+/* Deep editorial navy matching footer #182D71 (no washed-out skyblue tint) */
 .bakinfy-glass-header-navy {
-  background-color: rgb(24 45 113 / 0.86);
-  -webkit-backdrop-filter: blur(20px) saturate(165%);
-  backdrop-filter: blur(20px) saturate(165%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+  background-color: rgb(24 45 113 / 0.98);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.12);
 }
 
 .bakinfy-glass-bar {

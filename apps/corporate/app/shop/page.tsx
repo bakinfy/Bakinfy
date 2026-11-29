@@ -107,12 +107,12 @@ async function ShopCatalogueContent({
 
   return (
     <>
-      {/* Sleek Dark Navy Category Tab Bar */}
+      {/* Sleek Dark Navy Category Tab Bar (horizontally scrollable on mobile) */}
       <nav
         aria-label="Menu categories"
-        className="mt-8 rounded-2xl bg-navy px-4 py-1 text-ivory"
+        className="mt-5 overflow-x-auto rounded-2xl bg-navy px-4 py-1 text-ivory sm:mt-8"
       >
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+        <div className="flex min-w-max items-center gap-5 sm:gap-6">
           <Link
             href="/shop"
             className={`relative inline-flex min-h-13 items-center text-xs font-semibold tracking-[0.12em] uppercase transition-colors ${
@@ -154,9 +154,9 @@ async function ShopCatalogueContent({
       </nav>
 
       {/* Collection Filters + Sort Bar */}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-4 flex flex-col gap-3 sm:mt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div
-          className="flex flex-wrap items-center gap-2"
+          className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
           aria-label="Collection filters"
         >
           {QUICK_FILTERS.map((chip) => {
@@ -172,7 +172,7 @@ async function ShopCatalogueContent({
                   sort: activeSort,
                   q: activeQuery,
                 })}
-                className={`inline-flex min-h-9 items-center rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-xs font-semibold transition-colors ${
                   isSelected
                     ? "bg-navy text-ivory"
                     : "border border-border bg-surface text-navy hover:border-gold"
@@ -260,12 +260,12 @@ export default function ShopPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-16">
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-16">
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Shop" }]} />
 
-      <header className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <header className="mt-4 flex flex-col gap-3 sm:mt-6 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div>
-          <h1 className="font-display text-4xl font-medium tracking-[-0.03em] text-navy sm:text-6xl">
+          <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-navy sm:text-5xl lg:text-6xl">
             BAKINFY Menu
           </h1>
           <p className="mt-2 max-w-xl text-sm text-cocoa sm:text-base">

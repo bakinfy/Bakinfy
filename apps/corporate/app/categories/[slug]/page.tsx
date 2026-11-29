@@ -50,7 +50,7 @@ async function LiveCategoryContent({
   const products = allProducts.filter((p) => p.categorySlug === category.slug);
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-16">
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-16">
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },
@@ -59,8 +59,8 @@ async function LiveCategoryContent({
         ]}
       />
 
-      <header className="mt-6">
-        <h1 className="font-display text-4xl font-medium tracking-[-0.03em] text-navy sm:text-6xl">
+      <header className="mt-4 sm:mt-6">
+        <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-navy sm:text-5xl lg:text-6xl">
           {category.title}
         </h1>
         <p className="mt-2 max-w-xl text-sm text-cocoa sm:text-base">

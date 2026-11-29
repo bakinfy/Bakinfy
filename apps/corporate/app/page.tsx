@@ -68,7 +68,7 @@ async function LiveHomeContent() {
       {/* 2. Clean Portrait Category Showcase */}
       <section
         aria-labelledby="collections-heading"
-        className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24"
+        className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-24"
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -94,7 +94,7 @@ async function LiveHomeContent() {
           </Link>
         </div>
 
-        <ul className="mt-10 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="mt-6 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-5 lg:grid-cols-5">
           {collectionCards.map((category) => {
             const isDynamicCatImg =
               category.imageSrc.startsWith("/api/media/") ||
@@ -135,7 +135,7 @@ async function LiveHomeContent() {
       {/* 3. Signature Creations Grid */}
       <section
         aria-labelledby="featured-creations-heading"
-        className="border-t border-border bg-surface py-16 sm:py-20 lg:py-24"
+        className="border-t border-border bg-surface py-10 sm:py-16 lg:py-24"
       >
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -154,7 +154,7 @@ async function LiveHomeContent() {
             </Link>
           </div>
 
-          <ul className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-6 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-5 lg:grid-cols-4 lg:gap-6">
             {featuredProducts.map((product) => (
               <li key={product.slug}>
                 <ProductCard product={product} />

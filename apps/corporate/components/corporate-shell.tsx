@@ -90,29 +90,31 @@ export function CorporateShell({ children }: { children: ReactNode }) {
           <div className="flex min-h-dvh flex-col bg-background text-foreground">
       <SkipLink />
 
-      {/* Sleek Single-Row Liquid Glass Header */}
-      <header className="bakinfy-glass-header-navy sticky top-0 z-30 border-b border-white/15 text-ivory">
-        <div className="mx-auto flex h-[68px] w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      {/* Deep Navy Header Matching Footer */}
+      <header className="bakinfy-glass-header-navy sticky top-0 z-30 border-b border-white/15 pt-[env(safe-area-inset-top)] text-ivory">
+        <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:h-[68px] sm:gap-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="inline-flex min-h-11 shrink-0 items-center rounded-md px-1 py-1 text-ivory"
+            className="inline-flex min-h-10 shrink-0 items-center rounded-md px-1 py-1 text-ivory"
           >
-            <span className="font-display text-2xl font-semibold tracking-[0.06em] text-ivory sm:text-3xl">
+            <span className="font-display text-xl font-semibold tracking-[0.06em] text-ivory sm:text-3xl">
               BAKINFY
             </span>
           </Link>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-2 sm:gap-5 lg:gap-6">
             <Suspense fallback={<div className="hidden h-11 w-96 lg:block" />}>
               <DesktopNavLinks items={headerNav} />
             </Suspense>
 
-            <div className="flex shrink-0 items-center gap-2">
-              <HeaderLocationButton compact />
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <div className="hidden sm:block">
+                <HeaderLocationButton compact />
+              </div>
               <Link
                 href="/search"
                 aria-label="Search bakery menu"
-                className="inline-flex size-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-ivory transition-colors hover:border-gold hover:text-gold"
+                className="inline-flex size-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-ivory transition-colors hover:border-gold hover:text-gold sm:size-10"
               >
                 <SearchIcon className="size-4" />
               </Link>
@@ -120,7 +122,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                 href="/account"
                 aria-label="My account and orders"
                 title="My Account & Orders"
-                className="inline-flex size-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-ivory transition-colors hover:border-gold hover:text-gold"
+                className="hidden size-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-ivory transition-colors hover:border-gold hover:text-gold sm:inline-flex"
               >
                 <UserIcon className="size-4" />
               </Link>
@@ -130,6 +132,11 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               </Suspense>
             </div>
           </div>
+        </div>
+
+        {/* Clean Mobile Location Sub-Bar (keeps main brand bar uncrowded on phones) */}
+        <div className="border-t border-white/10 bg-[#122359] px-4 sm:hidden">
+          <HeaderLocationButton fullWidth />
         </div>
       </header>
 

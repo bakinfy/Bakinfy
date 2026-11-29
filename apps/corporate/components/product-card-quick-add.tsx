@@ -30,23 +30,23 @@ export function ProductCardQuickAdd({
   if (quantity > 0 && matchingItem) {
     return (
       <div
-        className="inline-flex min-h-10 items-center rounded-full border border-navy bg-navy text-xs font-semibold text-ivory shadow-soft"
+        className="inline-flex h-8 items-center rounded-full border border-navy bg-navy text-[11px] font-semibold text-ivory shadow-soft sm:min-h-10 sm:text-xs"
         aria-label={`Quantity in bag for ${title}`}
       >
         <button
           type="button"
           onClick={() => updateBagQuantity(matchingItem.key, -1)}
           aria-label={`Decrease quantity of ${title}`}
-          className="inline-flex size-10 items-center justify-center rounded-l-full text-sm font-bold hover:bg-white/10"
+          className="inline-flex size-8 items-center justify-center rounded-l-full text-xs font-bold hover:bg-white/10 sm:size-10 sm:text-sm"
         >
           −
         </button>
-        <span className="min-w-5 text-center font-mono text-xs">{quantity}</span>
+        <span className="min-w-4 text-center font-mono text-[11px] sm:min-w-5 sm:text-xs">{quantity}</span>
         <button
           type="button"
           onClick={() => updateBagQuantity(matchingItem.key, 1)}
           aria-label={`Increase quantity of ${title}`}
-          className="inline-flex size-10 items-center justify-center rounded-r-full text-sm font-bold hover:bg-white/10"
+          className="inline-flex size-8 items-center justify-center rounded-r-full text-xs font-bold hover:bg-white/10 sm:size-10 sm:text-sm"
         >
           +
         </button>
@@ -73,7 +73,7 @@ export function ProductCardQuickAdd({
         )
       }
       aria-label={`Quick add ${title} (${variantLabel}) to bag`}
-      className="bakinfy-pressable inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-navy bg-primary px-4 py-2 text-xs font-semibold tracking-[0.08em] text-primary-foreground uppercase shadow-soft"
+      className="bakinfy-pressable inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-navy bg-primary px-2.5 text-[11px] font-semibold tracking-[0.06em] text-primary-foreground uppercase shadow-soft sm:min-h-10 sm:px-4 sm:text-xs sm:tracking-[0.08em]"
     >
       <span>+ Add</span>
     </button>

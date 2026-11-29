@@ -5,9 +5,10 @@ import type { CatalogueProduct } from "../lib/catalogue-data";
 import { ProductCardQuickAdd } from "./product-card-quick-add";
 
 /**
- * Clean luxury product card with 1-tap quick-add:
- * - Image & title link to `/products/[slug]` for weight/flavour/message customisation
- * - Bottom bar shows starting price + pack weight on left and instant `+ Add` / `- qty +` on right
+ * Bakingo-inspired luxury product card:
+ * - Compact 2-column density on phones (`aspect-[4/3]`, tight padding, veg eggless indicator)
+ * - Generous editorial breathing room on tablet/desktop (`sm:aspect-square`, `sm:p-4 lg:p-5`)
+ * - 1-tap quick-add bottom bar with starting INR price & pack weight
  */
 export function ProductCard({
   product,
@@ -25,9 +26,9 @@ export function ProductCard({
     mediaUrl.startsWith("/api/media/") || mediaUrl.startsWith("http");
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-colors hover:border-gold">
+    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-gold sm:rounded-2xl">
       <Link href={`/products/${product.slug}`} className="block">
-        <div className="relative aspect-square w-full overflow-hidden bg-background">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-background sm:aspect-square">
           {isVideo ? (
             <video
               src={mediaUrl}
@@ -52,34 +53,51 @@ export function ProductCard({
               alt={primaryMedia?.alt || product.imageAlt}
               fill
               loading={eager ? "eager" : "lazy"}
-              sizes="(min-width: 1024px) 340px, (min-width: 640px) 46vw, 92vw"
+              sizes="(min-width: 1024px) 340px, (min-width: 640px) 46vw, 46vw"
               className="bakinfy-card-media object-cover"
             />
           )}
+
+          {/* 100% Eggless (Veg) badge + optional Bestseller tag */}
+          <span
+            title="100% Eggless"
+            aria-label="100% Eggless"
+            className="absolute right-2 top-2 inline-flex size-4 items-center justify-center rounded-[3px] border border-emerald-700 bg-white/95 shadow-xs sm:right-2.5 sm:top-2.5 sm:size-4.5"
+          >
+            <span className="size-2 rounded-full bg-emerald-600" />
+          </span>
+
           {product.isFeatured ? (
-            <span className="absolute left-3 top-3 rounded-full bg-navy/90 px-2.5 py-1 text-[10px] font-semibold tracking-[0.08em] text-gold uppercase backdrop-blur-xs">
+            <span className="absolute left-2 top-2 rounded-full bg-navy/95 px-2 py-0.5 text-[9px] font-semibold tracking-[0.06em] text-gold uppercase sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[10px]">
               Bestseller
             </span>
           ) : null}
         </div>
       </Link>
 
-      <div className="flex flex-1 flex-col justify-between p-5">
+      <div className="flex flex-1 flex-col justify-between p-2.5 sm:p-4 lg:p-5">
         <Link href={`/products/${product.slug}`} className="block">
-          <h3 className="line-clamp-2 min-h-[3.25rem] font-display text-xl font-medium leading-snug text-navy group-hover:text-caramel">
+          <h3 className="line-clamp-2 min-h-[2.25rem] font-display text-[15px] leading-[1.2] font-medium text-navy group-hover:text-caramel sm:min-h-[3.1rem] sm:text-xl sm:leading-snug">
             {product.title}
           </h3>
         </Link>
 
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3.5">
+        <div className="mt-2 flex items-center justify-between gap-1.5 border-t border-border pt-2 sm:mt-4 sm:gap-3 sm:pt-3.5">
           <Link href={`/products/${product.slug}`} className="min-w-0">
-            <p className="font-display text-xl font-semibold text-navy">
+            <p className="font-display text-base font-semibold leading-tight text-navy sm:text-xl">
               {defaultVariant
                 ? formatInrFromPaise(defaultVariant.amountPaise)
                 : ""}
             </p>
-            <p className="truncate text-xs text-cocoa">
-              {defaultVariant ? `${defaultVariant.label} · 100% Eggless` : "Inc. of all taxes"}
+            <p className="truncate text-[10px] text-cocoa sm:text-xs">
+              {defaultVariant ? (
+                <>
+                  <span>{defaultVariant.label}</span>
+                  <span className="hidden sm:inline"> · 100% Eggless</span>
+                </>
+              ) : (
+                "Incl. taxes"
+              )}
             </p>
           </Link>
 

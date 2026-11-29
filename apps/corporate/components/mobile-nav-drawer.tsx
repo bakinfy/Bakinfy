@@ -73,7 +73,7 @@ export function MobileNavDrawer({
         aria-controls="corporate-mobile-drawer"
         aria-label={open ? "Close navigation menu" : "Open navigation menu"}
         onClick={() => setOpen((prev) => !prev)}
-        className="bakinfy-pressable inline-flex size-11 items-center justify-center rounded-lg border border-ivory/25 bg-white/10 text-ivory"
+        className="bakinfy-pressable inline-flex size-9 items-center justify-center rounded-lg border border-ivory/25 bg-white/10 text-ivory sm:size-11"
       >
         {open ? <CloseIcon /> : <MenuIcon />}
       </button>

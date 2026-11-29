@@ -46,7 +46,7 @@ export function RecentlyViewedStrip({ currentSlug }: { currentSlug: string }) {
       >
         Recently Viewed
       </h2>
-      <ul className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-5 lg:grid-cols-4 lg:gap-6">
         {items.map((product) => (
           <li key={product.slug}>
             <ProductCard product={product} />
