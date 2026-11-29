@@ -323,6 +323,135 @@ export class AdminControlService {
     return account;
   }
 
+  private resolveStaffAccountByEmail(normalizedEmail: string): StaffAccountRecord | null {
+    const existing = this.staffAccounts.find(
+      (s) => s.email.toLowerCase() === normalizedEmail,
+    );
+    if (existing) return existing;
+
+    const configuredOwnerEmail = (
+      process.env.ADMIN_OWNER_EMAIL ??
+      process.env.ADMIN_DEMO_EMAIL ??
+      "admin@bakinfy.com"
+    )
+      .trim()
+      .toLowerCase();
+
+    if (configuredOwnerEmail && normalizedEmail === configuredOwnerEmail) {
+      const ownerAccount: StaffAccountRecord = {
+        id: "staff-owner-env",
+        name: "Owner (Primary Admin)",
+        email: configuredOwnerEmail,
+        staffRole: "owner",
+        passcode: hashPasscode(
+          process.env.ADMIN_DEMO_PASSCODE ?? "BakinfyAdmin#2026",
+        ),
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        lastLoginAt: null,
+      };
+      this.staffAccounts.unshift(ownerAccount);
+      this.persistStore();
+      return ownerAccount;
+    }
+
+    return null;
+  }
+
+  assertStaffOtpAllowed(emailInput: string): StaffAccountRecord {
+    const normalizedEmail = emailInput.trim().toLowerCase();
+    const lock = this.loginGuard.assertNotLocked(normalizedEmail);
+    if (lock.locked) {
+      throw new CheckoutDomainError(
+        "RATE_LIMITED",
+        429,
+        `Account temporarily locked due to repeated failed attempts. Retry in ${lock.retryAfterMinutes} minute(s).`,
+      );
+    }
+
+    const account = this.resolveStaffAccountByEmail(normalizedEmail);
+    if (!account) {
+      this.recordAudit({
+        actorEmail: normalizedEmail,
+        actorRole: "unknown",
+        action: "UNAUTHORIZED_ADMIN_OTP_BLOCKED",
+        targetType: "auth",
+        targetId: normalizedEmail,
+        severity: "warning",
+        summary: `Blocked unauthorized Admin OTP attempt for ${normalizedEmail}`,
+      });
+      throw new CheckoutDomainError(
+        "FORBIDDEN",
+        403,
+        "This email is not registered as an active BAKINFY staff account.",
+      );
+    }
+
+    if (!account.isActive) {
+      this.recordAudit({
+        actorEmail: account.email,
+        actorRole: account.staffRole,
+        action: "SUSPENDED_STAFF_LOGIN_BLOCKED",
+        targetType: "auth",
+        targetId: account.id,
+        severity: "critical",
+        summary: `Blocked suspended staff account ${account.email} from Admin OTP sign-in.`,
+      });
+      throw new CheckoutDomainError(
+        "FORBIDDEN",
+        403,
+        "This staff login has been suspended by the Founder (Owner).",
+      );
+    }
+
+    return account;
+  }
+
+  recordOtpFailure(emailInput: string, account?: StaffAccountRecord): never {
+    const normalizedEmail = emailInput.trim().toLowerCase();
+    const failState = this.loginGuard.recordFailure(normalizedEmail);
+    this.recordAudit({
+      actorEmail: normalizedEmail,
+      actorRole: account?.staffRole ?? "unknown",
+      action: failState.lockedNow
+        ? "BRUTE_FORCE_LOCKOUT"
+        : "ADMIN_OTP_FAILED",
+      targetType: "auth",
+      targetId: normalizedEmail,
+      severity: failState.lockedNow ? "critical" : "warning",
+      summary: failState.lockedNow
+        ? `Locked admin OTP login for ${normalizedEmail} after ${failState.failures} consecutive failures.`
+        : `Failed admin Email OTP verification (${failState.failures}/5) for ${normalizedEmail}`,
+    });
+    if (failState.lockedNow) {
+      throw new CheckoutDomainError(
+        "RATE_LIMITED",
+        429,
+        "Too many failed verification attempts. Account locked for 15 minutes.",
+      );
+    }
+    throw new CheckoutDomainError(
+      "UNAUTHENTICATED",
+      401,
+      "Invalid or expired 6-digit Email OTP code.",
+    );
+  }
+
+  completeStaffOtpLogin(account: StaffAccountRecord): StaffAccountRecord {
+    this.loginGuard.clear(account.email.toLowerCase());
+    account.lastLoginAt = new Date().toISOString();
+    this.recordAudit({
+      actorEmail: account.email,
+      actorRole: account.staffRole,
+      action: "STAFF_OTP_LOGIN",
+      targetType: "auth",
+      targetId: account.id,
+      severity: "info",
+      summary: `${account.name} signed in via Email OTP (${account.staffRole.toUpperCase()})`,
+    });
+    return account;
+  }
+
   recordAudit(input: {
     actorEmail: string;
     actorRole: string;

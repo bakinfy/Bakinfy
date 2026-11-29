@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME } from "../../../../../lib/admin-session";
+import { attachAdminSessionCookie } from "../../../../../lib/admin-session";
 import { isSameOriginMutation } from "../../../../../lib/request-security";
 import { dispatchToBackendJson } from "../../../../../lib/server-bff";
 
@@ -45,15 +45,7 @@ export async function POST(request: Request) {
       },
     });
 
-    response.cookies.set({
-      name: ADMIN_COOKIE_NAME,
-      value: typed.data.token,
-      httpOnly: true,
-      sameSite: "strict",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 8,
-    });
+    attachAdminSessionCookie(response, typed.data.token);
 
     return response;
   } catch {

@@ -352,6 +352,16 @@ export class BakinfyEngine {
         return ok(this.adminService.authenticateStaff(input.body), 201);
       }
 
+      if (method === "POST" && cleanPath === "/admin/auth/otp/send") {
+        this.enforceThrottle("admin/auth/otp/send", clientKey, 10, 60_000);
+        return ok(await this.adminService.sendStaffEmailOtp(input.body));
+      }
+
+      if (method === "POST" && cleanPath === "/admin/auth/otp/verify") {
+        this.enforceThrottle("admin/auth/otp/verify", clientKey, 15, 60_000);
+        return ok(await this.adminService.verifyStaffEmailOtp(input.body), 201);
+      }
+
       const adminToken = getBearerOrHeaderToken(input.headers, "x-admin-session");
 
       if (method === "GET" && cleanPath === "/admin/session") {

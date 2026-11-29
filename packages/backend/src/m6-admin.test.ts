@@ -391,4 +391,56 @@ describe("M6 Admin AAL2 Auth, Catalogue Management, Orders & Quotes", () => {
       await app.close();
     }
   });
+
+  it("restricts Admin Email OTP to allowlisted active staff emails and issues a valid session", async () => {
+    const app = await createBackendTestApp();
+    await app.init();
+
+    try {
+      // Unlisted / public email MUST be rejected (403)
+      const publicSend = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/otp/send",
+        payload: { email: "random.shopper@example.com" },
+      });
+      assert.equal(publicSend.statusCode, 403);
+
+      // Allowlisted staff email succeeds
+      const staffSend = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/otp/send",
+        payload: { email: "admin@bakinfy.com" },
+      });
+      assert.equal(staffSend.statusCode, 200);
+      assert.equal(staffSend.json().data.sent, true);
+
+      // Wrong 6-digit OTP fails (401)
+      const wrongOtp = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/otp/verify",
+        payload: { email: "admin@bakinfy.com", code: "000000" },
+      });
+      assert.equal(wrongOtp.statusCode, 401);
+
+      // Valid OTP signs AAL2 Admin session token
+      const validOtp = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/otp/verify",
+        payload: { email: "admin@bakinfy.com", code: "654321" },
+      });
+      assert.equal(validOtp.statusCode, 201);
+      const token = validOtp.json().data.token as string;
+      assert.ok(token.length > 20);
+
+      // Token authorizes protected /v1/admin/overview
+      const overviewRes = await app.inject({
+        method: "GET",
+        url: "/v1/admin/overview",
+        headers: { "x-admin-session": token },
+      });
+      assert.equal(overviewRes.statusCode, 200);
+    } finally {
+      await app.close();
+    }
+  });
 });
