@@ -8,13 +8,14 @@ import {
   CAKE_FLAVOUR_OPTIONS,
   type CatalogueProduct,
 } from "../lib/catalogue-data";
-import { ArrowRightIcon, MapPinIcon } from "./icons";
+import { ArrowRightIcon } from "./icons";
+import { LocationSearchBox } from "./location-search-box";
 import { useStorefront } from "./storefront-provider";
 import { WishlistButton } from "./wishlist-button";
 
 export function ProductDetailClient({ product }: { product: CatalogueProduct }) {
   const router = useRouter();
-  const { deliveryArea, setLocationModalOpen, addToBag } = useStorefront();
+  const { addToBag } = useStorefront();
   const [selectedVariantId, setSelectedVariantId] = useState(
     product.variants[0]?.id ?? "",
   );
@@ -176,32 +177,19 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
           </div>
         ) : null}
 
-        {/* Delivery Pincode / Shop Pickup Assurance */}
+        {/* Bakingo-style Inline Delivery Location Selector */}
         <div className="rounded-xl border border-border bg-surface p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm text-navy">
-              <MapPinIcon className="size-4 shrink-0 text-gold" />
-              <span>
-                {deliveryArea ? (
-                  <>
-                    Selected area:{" "}
-                    <span className="font-semibold">{deliveryArea}</span>
-                  </>
-                ) : (
-                  <span>Home Delivery or ₹0 Shop Pickup in Varanasi</span>
-                )}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setLocationModalOpen(true)}
-              className="text-xs font-semibold text-navy underline"
-            >
-              {deliveryArea ? "Change area" : "Check pincode"}
-            </button>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-navy">
+              Delivery Location
+            </span>
+            <span className="text-[11px] font-medium text-cocoa">
+              100% Eggless · Varanasi &amp; Expanding
+            </span>
           </div>
-          <p className="mt-2 text-xs text-cocoa">
-            Select your preferred delivery date, time slot, or ₹0 shop pickup cleanly in 1 step at checkout.
+          <LocationSearchBox variant="inline" />
+          <p className="mt-2.5 text-xs text-cocoa">
+            Select your preferred delivery date, time slot, or ₹0 shop pickup at checkout.
           </p>
         </div>
 

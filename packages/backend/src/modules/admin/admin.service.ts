@@ -1286,12 +1286,22 @@ export class AdminService {
     );
 
     const matchingAreas = q
-      ? activeAreas.filter(
-          (a) =>
-            a.pincodePrefix.toLowerCase().includes(q) ||
-            a.label.toLowerCase().includes(q) ||
-            (a.city ?? "").toLowerCase().includes(q),
-        )
+      ? activeAreas
+          .map((area) => {
+            const pinExact = area.pincodePrefix.toLowerCase() === q;
+            const pinPrefix =
+              !pinExact && area.pincodePrefix.toLowerCase().startsWith(q);
+            const pinMatch =
+              !pinExact && !pinPrefix && area.pincodePrefix.toLowerCase().includes(q);
+            const textMatch =
+              area.label.toLowerCase().includes(q) ||
+              (area.city ?? "").toLowerCase().includes(q);
+            const score = pinExact ? 4 : pinPrefix ? 3 : pinMatch || textMatch ? 2 : 0;
+            return { area, score };
+          })
+          .filter((entry) => entry.score > 0)
+          .sort((a, b) => b.score - a.score)
+          .map((entry) => entry.area)
       : activeAreas;
 
     const matchedCities = new Set(
@@ -1340,6 +1350,33 @@ export class AdminService {
         matchReason: entry.matchReason,
       }));
 
+    // Unified ranked location suggestions (single clean list matching Bakingo search UX)
+    const suggestions = [
+      ...matchingAreas.map((area) => ({
+        id: `area:${area.id}`,
+        mode: "delivery" as const,
+        primaryLabel: area.label,
+        secondaryLabel: `${area.city ? `${area.city} · ` : ""}Pincode ${area.pincodePrefix}`,
+        pincode: area.pincodePrefix,
+        areaId: area.id,
+        deliveryFeePaise: area.deliveryFeePaise,
+      })),
+      ...nearbyOutlets.map((outlet) => ({
+        id: `outlet:${outlet.id}`,
+        mode: "pickup" as const,
+        primaryLabel: outlet.name,
+        secondaryLabel: `${outlet.locality}, ${outlet.city} · Pincode ${outlet.pincode}`,
+        pincode: outlet.pincode,
+        outletId: outlet.id,
+        outletName: outlet.name,
+        outletAddress: `${outlet.addressLine}, ${outlet.locality}`,
+        hoursLabel: outlet.hoursLabel,
+        mapsUrl: outlet.mapsUrl,
+        outletType: outlet.outletType,
+        deliveryFeePaise: 0,
+      })),
+    ];
+
     return {
       query: rawQuery.trim(),
       expansion: {
@@ -1347,6 +1384,7 @@ export class AdminService {
         citiesCount: uniqueCities.size,
         publishedOutletsCount: publishedOutlets.length,
       },
+      suggestions,
       matchingAreas,
       nearbyOutlets,
       slots: this.deliverySlots,

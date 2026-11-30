@@ -122,7 +122,9 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
           const parsed = JSON.parse(savedBag) as PreviewBagItem[];
           if (Array.isArray(parsed)) setBagItems(parsed);
         }
-        const savedLoc = window.sessionStorage.getItem("bakinfy_location_v2");
+        const savedLoc =
+          window.localStorage.getItem("bakinfy_location_v2") ??
+          window.sessionStorage.getItem("bakinfy_location_v2");
         if (savedLoc) {
           const parsedLoc = JSON.parse(savedLoc) as SelectedServiceLocation;
           if (parsedLoc?.label) setSelectedLocation(parsedLoc);
@@ -142,11 +144,11 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
     try {
       window.sessionStorage.setItem("bakinfy_bag_v1", JSON.stringify(bagItems));
       if (selectedLocation) {
-        window.sessionStorage.setItem(
-          "bakinfy_location_v2",
-          JSON.stringify(selectedLocation),
-        );
+        const serialized = JSON.stringify(selectedLocation);
+        window.localStorage.setItem("bakinfy_location_v2", serialized);
+        window.sessionStorage.setItem("bakinfy_location_v2", serialized);
       } else {
+        window.localStorage.removeItem("bakinfy_location_v2");
         window.sessionStorage.removeItem("bakinfy_location_v2");
       }
     } catch {

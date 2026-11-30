@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { BagIcon, MapPinIcon, SearchIcon } from "./icons";
+import { BagIcon, ChevronDownIcon, MapPinIcon, SearchIcon } from "./icons";
 import { useStorefront } from "./storefront-provider";
 
 const noopSubscribe = () => () => {};
@@ -25,10 +25,10 @@ export function HeaderLocationButton({
   const hydrated = useIsHydrated();
   const loc = hydrated ? selectedLocation : null;
   const displayLabel = loc
-    ? `${loc.pincode || loc.label.split(",")[0]}`
-    : fullWidth
-      ? "Check Delivery Pincode or Shop Pickup"
-      : "Delivery Pincode";
+    ? loc.pincode
+      ? `${loc.label.split(",")[0]}, ${loc.pincode}`
+      : loc.label
+    : "Delivering To";
 
   if (fullWidth) {
     return (
@@ -39,7 +39,7 @@ export function HeaderLocationButton({
         aria-label={
           loc
             ? `Change location, currently ${loc.label}`
-            : "Select delivery pincode or nearby shop"
+            : "Enter delivery location"
         }
       >
         <span className="flex min-w-0 items-center gap-1.5">
@@ -48,17 +48,18 @@ export function HeaderLocationButton({
             {loc ? (
               <>
                 <span className="text-ivory/75">
-                  {loc.mode === "pickup" ? "Pickup: " : "Deliver to: "}
+                  {loc.mode === "pickup" ? "Pickup: " : "Delivering To: "}
                 </span>
-                <span className="font-semibold text-white">{loc.label}</span>
+                <span className="font-semibold text-white">{displayLabel}</span>
               </>
             ) : (
-              displayLabel
+              "Delivering To"
             )}
           </span>
         </span>
-        <span className="shrink-0 text-[11px] font-semibold text-gold uppercase">
-          {loc ? "Change" : "Set"}
+        <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-gold uppercase">
+          <span>{loc ? "Change" : "Select"}</span>
+          <ChevronDownIcon className="size-3.5" />
         </span>
       </button>
     );
@@ -68,20 +69,25 @@ export function HeaderLocationButton({
     <button
       type="button"
       onClick={() => setLocationModalOpen(true)}
-      className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-ivory transition-colors hover:border-gold hover:text-gold"
+      className="inline-flex min-h-10 max-w-[200px] items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-ivory transition-colors hover:border-gold hover:text-gold"
       aria-label={
         loc
           ? `Change location, currently ${loc.label}`
-          : "Select delivery pincode or nearby shop"
+          : "Enter delivery location"
       }
       title={
         loc
-          ? `${loc.mode === "pickup" ? "Pickup: " : "Delivering: "}${loc.label}`
-          : "Search by pincode or find nearby shops"
+          ? `${loc.mode === "pickup" ? "Pickup: " : "Delivering To: "}${loc.label}`
+          : "Enter delivery location"
       }
     >
       <MapPinIcon className="size-3.5 shrink-0 text-gold" />
-      <span className={compact ? "hidden sm:inline" : "inline"}>{displayLabel}</span>
+      <span
+        className={`truncate ${compact ? "hidden sm:inline" : "inline"}`}
+      >
+        {displayLabel}
+      </span>
+      <ChevronDownIcon className="hidden size-3.5 shrink-0 opacity-80 sm:inline" />
     </button>
   );
 }
