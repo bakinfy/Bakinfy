@@ -371,7 +371,32 @@ export class AdminService {
 
     if (!parsed) return;
     if (Array.isArray(parsed.products) && parsed.products.length > 0) {
-      this.products.splice(0, this.products.length, ...parsed.products);
+      const legacyStockUrls = new Set([
+        "/images/hero-showcase.jpg",
+        "/images/cat-cakes.jpg",
+        "/images/cat-pastries.jpg",
+        "/images/cat-tiramisu.jpg",
+        "/images/cat-brownies.jpg",
+        "/images/cat-custom-cakes.jpg",
+      ]);
+      const seedBySlug = new Map(
+        SERVER_CATALOGUE_PRODUCTS.map((seed) => [seed.slug, seed]),
+      );
+      const mergedProducts = parsed.products.map((saved) => {
+        const seed = seedBySlug.get(saved.slug);
+        const seedHasStudioSet = Boolean(
+          seed?.media?.[0]?.url.startsWith("/images/products/"),
+        );
+        const savedOnlyLegacy =
+          !saved.media ||
+          saved.media.length === 0 ||
+          saved.media.every((m) => legacyStockUrls.has(m.url));
+        if (seed && seedHasStudioSet && savedOnlyLegacy) {
+          return { ...saved, media: seed.media };
+        }
+        return saved;
+      });
+      this.products.splice(0, this.products.length, ...mergedProducts);
     }
     if (Array.isArray(parsed.categories) && parsed.categories.length > 0) {
       this.categories.splice(0, this.categories.length, ...parsed.categories);

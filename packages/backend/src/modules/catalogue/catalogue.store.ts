@@ -219,6 +219,40 @@ function makeSkuCode(slug: string): string {
     .slice(0, 8);
 }
 
+function studioGallery(slug: string, title: string): readonly ServerCatalogueMediaItem[] {
+  const base = `/images/products/${slug}`;
+  return [
+    {
+      id: `m-${slug}-1`,
+      type: "image",
+      url: `${base}/1-hero.jpg`,
+      alt: `${title} — 100% eggless Bakinfy 500 g celebration cake`,
+      isPrimary: true,
+    },
+    {
+      id: `m-${slug}-2`,
+      type: "image",
+      url: `${base}/2-top.jpg`,
+      alt: `${title} — overhead studio view`,
+      isPrimary: false,
+    },
+    {
+      id: `m-${slug}-3`,
+      type: "image",
+      url: `${base}/3-slice.jpg`,
+      alt: `${title} — cut slice showing moist 100% eggless layers`,
+      isPrimary: false,
+    },
+    {
+      id: `m-${slug}-4`,
+      type: "image",
+      url: `${base}/4-detail.jpg`,
+      alt: `${title} — macro frosting & garnish detail`,
+      isPrimary: false,
+    },
+  ];
+}
+
 function cake(
   slug: string,
   title: string,
@@ -228,6 +262,7 @@ function cake(
   imageSrc: string,
   rank: number,
   featured = false,
+  mediaOverride?: readonly ServerCatalogueMediaItem[],
 ): ServerCatalogueProduct {
   const code = makeSkuCode(slug);
   return {
@@ -244,7 +279,7 @@ function cake(
     featuredRank: rank,
     isActive: true,
     isFeatured: featured,
-    media: [
+    media: mediaOverride ?? [
       {
         id: `m-${slug}-1`,
         type: "image",
@@ -389,7 +424,17 @@ export const SERVER_CATALOGUE_PRODUCTS: readonly ServerCatalogueProduct[] = [
   cake("choco-chips-cake", "Choco Chips Cake", "Signature", "Rich chocolate cake loaded with crunchy choco chips.", PREMIUM_CAKE, "/images/hero-showcase.jpg", 8),
   cake("kitkat-cake", "KitKat Cake", "Signature", "Chocolate cake with a crunchy KitKat wafer layer.", PREMIUM_CAKE, "/images/cat-brownies.jpg", 9),
   cake("belgian-chocolate-cake", "Belgian Chocolate Cake", "Signature", "Decadent cake crafted with premium Belgian chocolate.", PREMIUM_CAKE, "/images/hero-showcase.jpg", 10, true),
-  cake("red-velvet-cake", "Red Velvet Cake", "Signature", "Classic red velvet with smooth cream cheese frosting.", PREMIUM_CAKE, "/images/cat-cakes.jpg", 11),
+  cake(
+    "red-velvet-cake",
+    "Red Velvet Cake",
+    "Signature",
+    "Classic red velvet with smooth cream cheese frosting.",
+    PREMIUM_CAKE,
+    "/images/products/red-velvet-cake/1-hero.jpg",
+    11,
+    false,
+    studioGallery("red-velvet-cake", "Red Velvet Cake"),
+  ),
   cake("lotus-biscoff-cake", "Lotus Biscoff Cake", "Signature", "Creamy cake with signature Lotus Biscoff flavour.", PREMIUM_CAKE, "/images/cat-custom-cakes.jpg", 12, true),
 
   // Whole Cakes — Exotic (₹249 / ₹499 / ₹999)
