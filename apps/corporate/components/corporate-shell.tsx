@@ -13,6 +13,7 @@ import { BagDrawer } from "./bag-drawer";
 import { DeliveryPlatformBadges } from "./delivery-platform-badges";
 import { DesktopNavLinks } from "./desktop-nav";
 import { FloatingCheckoutBar } from "./floating-checkout-bar";
+import { FloatingWhatsAppDongle } from "./floating-whatsapp-dongle";
 import { FooterLegalMeta } from "./footer-legal-meta";
 import {
   HeaderBagButton,
@@ -142,6 +143,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
 
       <BagDrawer />
       <FloatingCheckoutBar />
+      <FloatingWhatsAppDongle />
       <LocationModal />
       <Suspense fallback={null}>
         <SearchModalServer />
