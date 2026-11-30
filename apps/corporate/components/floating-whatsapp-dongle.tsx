@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { BAKINFY_CONTACT } from "../lib/corporate-data";
 import { useStorefront } from "./storefront-provider";
 
 const noopSubscribe = () => () => {};
+const BUBBLE_FADE_MS = 3700;
+const BUBBLE_REMOVE_MS = 4000;
 
 const HIDDEN_PREFIXES = [
   "/admin",
@@ -79,12 +81,27 @@ export function FloatingWhatsAppDongle() {
   const { bagItems, totalBagCount, selectedLocation, isBagOpen, isSearchOpen, isLocationModalOpen } =
     useStorefront();
   const [bubbleDismissed, setBubbleDismissed] = useState(false);
+  const [bubbleFading, setBubbleFading] = useState(false);
 
   const hydrated = useSyncExternalStore(
     noopSubscribe,
     () => true,
     () => false,
   );
+
+  useEffect(() => {
+    if (!hydrated || bubbleDismissed) return;
+    const fadeTimer = window.setTimeout(() => {
+      setBubbleFading(true);
+    }, BUBBLE_FADE_MS);
+    const hideTimer = window.setTimeout(() => {
+      setBubbleDismissed(true);
+    }, BUBBLE_REMOVE_MS);
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, [hydrated, bubbleDismissed]);
 
   if (!hydrated) {
     return null;
@@ -129,7 +146,13 @@ export function FloatingWhatsAppDongle() {
       }`}
     >
       {!bubbleDismissed ? (
-        <div className="bakinfy-glass-enter flex items-center gap-1.5 rounded-full border border-gold/65 bg-surface/95 py-1.5 pl-3.5 pr-2 text-navy shadow-elevated backdrop-blur-md">
+        <div
+          className={`flex items-center gap-1.5 rounded-full border border-gold/65 bg-surface/95 py-1.5 pl-3.5 pr-2 text-navy shadow-elevated backdrop-blur-md transition-all duration-300 ${
+            bubbleFading
+              ? "pointer-events-none translate-x-2 opacity-0"
+              : "bakinfy-glass-enter opacity-100"
+          }`}
+        >
           <a
             href={whatsappUrl}
             target="_blank"
