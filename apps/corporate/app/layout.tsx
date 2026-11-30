@@ -95,9 +95,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en-IN"
-      className={`${cormorantGaramond.variable} ${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
+      className={`${cormorantGaramond.variable} ${GeistSans.variable} ${GeistMono.variable} min-h-full antialiased`}
     >
-      <body className="h-full bg-background text-foreground">
+      <body className="min-h-full bg-background text-foreground">
         <JsonLd data={buildOrganizationAndWebsiteJsonLd()} />
         <StorefrontProvider>
           <CorporateShell>{children}</CorporateShell>

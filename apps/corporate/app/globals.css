@@ -6,10 +6,11 @@
     "Palatino Linotype", "Book Antiqua", Georgia, serif;
 }
 
-/* Native mobile touch, scroll & tap polish (mobile-native skill) */
+/* Native mobile touch, scroll & tap polish */
 html {
   -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: none;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: auto;
 }
 
 .bakinfy-no-scrollbar {
@@ -22,7 +23,8 @@ html {
 }
 
 body {
-  overscroll-behavior-y: none;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: auto;
 }
 
 button,
