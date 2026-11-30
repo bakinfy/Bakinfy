@@ -8,6 +8,7 @@ import { ProductGallery } from "../../../components/product-gallery";
 import { RecentlyViewedStrip } from "../../../components/recently-viewed-strip";
 import {
   getProductBySlug,
+  resolveOrderedGalleryMedia,
   SAMPLE_CATALOGUE_PRODUCTS,
 } from "../../../lib/catalogue-data";
 import { fetchLiveCatalogue } from "../../../lib/live-catalogue";
@@ -49,10 +50,11 @@ async function LiveProductDetailContent({
     notFound();
   }
 
-  const gallery =
-    product.media && product.media.length > 0
-      ? product.media.map((m) => m.url)
-      : [product.imageSrc];
+  const galleryMedia = resolveOrderedGalleryMedia(
+    product.media,
+    product.imageSrc,
+    product.imageAlt,
+  );
   const related = products
     .filter(
       (item) =>
@@ -75,7 +77,7 @@ async function LiveProductDetailContent({
         <div className="lg:sticky lg:top-24 lg:col-span-6">
           <ProductGallery
             title={product.title}
-            images={gallery}
+            media={galleryMedia}
             alt={product.imageAlt}
           />
         </div>

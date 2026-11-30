@@ -499,6 +499,62 @@ describe("M6 Admin AAL2 Auth, Catalogue Management, Orders & Quotes", () => {
       });
       assert.equal(enquiryRes.statusCode, 201);
       assert.ok((enquiryRes.json().data.referenceId as string).startsWith("ENQ-"));
+
+      const catMediaRes = await app.inject({
+        method: "PATCH",
+        url: "/v1/admin/categories/cakes",
+        headers: { "x-admin-session": token },
+        payload: {
+          media: [
+            {
+              id: "m-stock",
+              type: "image",
+              url: "/images/cat-cakes.jpg",
+              alt: "Old stock cover",
+              isPrimary: false,
+            },
+            {
+              id: "m-new-cover",
+              type: "image",
+              url: "https://cdn.example.com/cakes/custom-cover.webp",
+              alt: "Fresh custom cake box",
+              isPrimary: true,
+            },
+            {
+              id: "m-reel",
+              type: "video",
+              url: "https://cdn.example.com/cakes/frosting-reel.mp4",
+              alt: "Eggless sponge decorating video",
+              isPrimary: false,
+            },
+          ],
+        },
+      });
+      assert.equal(catMediaRes.statusCode, 200);
+      assert.equal(
+        catMediaRes.json().data.category.imageSrc,
+        "https://cdn.example.com/cakes/custom-cover.webp",
+      );
+      assert.equal(catMediaRes.json().data.category.media.length, 3);
+
+      const pubCatRes = await app.inject({
+        method: "GET",
+        url: "/v1/catalogue",
+      });
+      assert.equal(pubCatRes.statusCode, 200);
+      const pubCakes = (
+        pubCatRes.json().data.categories as {
+          slug: string;
+          imageSrc: string;
+          media?: { type: string; url: string }[];
+        }[]
+      ).find((c) => c.slug === "cakes");
+      assert.equal(
+        pubCakes?.imageSrc,
+        "https://cdn.example.com/cakes/custom-cover.webp",
+      );
+      assert.equal(pubCakes?.media?.length, 3);
+      assert.equal(pubCakes?.media?.[2]?.type, "video");
     } finally {
       await app.close();
     }

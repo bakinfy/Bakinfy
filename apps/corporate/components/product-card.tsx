@@ -21,7 +21,8 @@ export function ProductCard({
   const primaryMedia =
     product.media?.find((m) => m.isPrimary) ?? product.media?.[0] ?? null;
   const mediaUrl = primaryMedia?.url ?? product.imageSrc;
-  const isVideo = primaryMedia?.type === "video";
+  const isVideo =
+    primaryMedia?.type === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(mediaUrl);
   const isDynamicMedia =
     mediaUrl.startsWith("/api/media/") || mediaUrl.startsWith("http");
 

@@ -39,6 +39,7 @@ export interface ServerCatalogueCategory {
   heroNote: string;
   imageSrc: string;
   imageAlt: string;
+  media?: readonly ServerCatalogueMediaItem[];
   isActive: boolean;
   sortOrder: number;
 }

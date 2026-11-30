@@ -123,6 +123,7 @@ const CreateCategorySchema = z.object({
   heroNote: z.string().trim().min(4).max(300).optional(),
   imageSrc: z.string().trim().min(1).max(500).default("/images/cat-cakes.jpg"),
   imageAlt: z.string().trim().max(200).optional(),
+  media: z.array(MediaItemSchema).max(15).optional(),
   isActive: z.boolean().optional(),
   sortOrder: z.number().int().min(1).max(100).optional(),
 });
@@ -134,6 +135,7 @@ const UpdateCategorySchema = z.object({
   heroNote: z.string().trim().min(4).max(300).optional(),
   imageSrc: z.string().trim().min(1).max(500).optional(),
   imageAlt: z.string().trim().max(200).optional(),
+  media: z.array(MediaItemSchema).max(15).optional(),
   isActive: z.boolean().optional(),
   sortOrder: z.number().int().min(1).max(100).optional(),
 });
@@ -1532,14 +1534,27 @@ export class AdminService {
       );
     }
 
+    const normalizedMedia = parsed.data.media?.map((m) => ({
+      id: m.id,
+      type: m.type,
+      url: m.url,
+      alt: m.alt,
+      isPrimary: Boolean(m.isPrimary),
+    }));
+    const primaryMedia =
+      normalizedMedia?.find((m) => m.isPrimary) ?? normalizedMedia?.[0] ?? null;
+
     const created: ServerCatalogueCategory = {
       slug,
       title: parsed.data.title,
       badge: parsed.data.badge,
       summary: parsed.data.summary,
       heroNote: parsed.data.heroNote ?? parsed.data.summary,
-      imageSrc: parsed.data.imageSrc,
-      imageAlt: parsed.data.imageAlt ?? parsed.data.title,
+      imageSrc: primaryMedia?.url ?? parsed.data.imageSrc,
+      imageAlt: primaryMedia?.alt || parsed.data.imageAlt || parsed.data.title,
+      ...(normalizedMedia && normalizedMedia.length > 0
+        ? { media: normalizedMedia }
+        : {}),
       isActive: parsed.data.isActive ?? true,
       sortOrder: parsed.data.sortOrder ?? this.categories.length + 1,
     };
@@ -1564,6 +1579,21 @@ export class AdminService {
       throw new CheckoutDomainError("NOT_FOUND", 404, "Category not found");
     }
 
+    const normalizedMedia =
+      parsed.data.media !== undefined
+        ? parsed.data.media.map((m) => ({
+            id: m.id,
+            type: m.type,
+            url: m.url,
+            alt: m.alt,
+            isPrimary: Boolean(m.isPrimary),
+          }))
+        : undefined;
+    const primaryMedia =
+      normalizedMedia !== undefined
+        ? (normalizedMedia.find((m) => m.isPrimary) ?? normalizedMedia[0] ?? null)
+        : null;
+
     const updated: ServerCatalogueCategory = {
       ...existing,
       ...(parsed.data.title !== undefined ? { title: parsed.data.title } : {}),
@@ -1574,12 +1604,21 @@ export class AdminService {
       ...(parsed.data.heroNote !== undefined
         ? { heroNote: parsed.data.heroNote }
         : {}),
-      ...(parsed.data.imageSrc !== undefined
-        ? { imageSrc: parsed.data.imageSrc }
-        : {}),
-      ...(parsed.data.imageAlt !== undefined
-        ? { imageAlt: parsed.data.imageAlt }
-        : {}),
+      ...(normalizedMedia !== undefined ? { media: normalizedMedia } : {}),
+      ...(primaryMedia
+        ? {
+            imageSrc: primaryMedia.url,
+            imageAlt:
+              primaryMedia.alt || parsed.data.imageAlt || existing.imageAlt,
+          }
+        : {
+            ...(parsed.data.imageSrc !== undefined
+              ? { imageSrc: parsed.data.imageSrc }
+              : {}),
+            ...(parsed.data.imageAlt !== undefined
+              ? { imageAlt: parsed.data.imageAlt }
+              : {}),
+          }),
       ...(parsed.data.isActive !== undefined
         ? { isActive: parsed.data.isActive }
         : {}),

@@ -65,6 +65,7 @@ interface ApiCategoryRecord {
   heroNote: string;
   imageSrc: string;
   imageAlt: string;
+  media?: CatalogueMediaItem[];
   isActive: boolean;
   sortOrder: number;
 }
@@ -191,15 +192,21 @@ export async function fetchLiveCatalogue(): Promise<{
     };
     const categories: CatalogueCategoryMeta[] = (
       json.data?.categories ?? []
-    ).map((c) => ({
-      slug: c.slug,
-      title: c.title,
-      badge: c.badge,
-      summary: c.summary,
-      heroNote: c.heroNote,
-      imageSrc: c.imageSrc,
-      imageAlt: c.imageAlt,
-    }));
+    ).map((c) => {
+      const catMedia = c.media ?? [];
+      const primaryCatMedia =
+        catMedia.find((m) => m.isPrimary) ?? catMedia[0] ?? null;
+      return {
+        slug: c.slug,
+        title: c.title,
+        badge: c.badge,
+        summary: c.summary,
+        heroNote: c.heroNote,
+        imageSrc: primaryCatMedia?.url ?? c.imageSrc,
+        imageAlt: primaryCatMedia?.alt || c.imageAlt,
+        ...(catMedia.length > 0 ? { media: catMedia } : {}),
+      };
+    });
 
     const resolvedCategories =
       categories.length > 0 ? categories : [...CATALOGUE_CATEGORIES];

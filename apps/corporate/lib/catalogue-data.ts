@@ -45,6 +45,40 @@ export interface CatalogueCategoryMeta {
   heroNote: string;
   imageSrc: string;
   imageAlt: string;
+  media?: readonly CatalogueMediaItem[];
+}
+
+/**
+ * Orders a media list with the primary cover first, falling back cleanly to a single cover image.
+ */
+export function resolveOrderedGalleryMedia(
+  media: readonly CatalogueMediaItem[] | undefined,
+  fallbackUrl: string,
+  fallbackAlt: string,
+): CatalogueMediaItem[] {
+  if (!media || media.length === 0) {
+    const cleanUrl = fallbackUrl || "/images/hero-showcase.jpg";
+    return [
+      {
+        id: "cover-fallback",
+        type: /\.(mp4|webm|mov)(\?|$)/i.test(cleanUrl) ? "video" : "image",
+        url: cleanUrl,
+        alt: fallbackAlt,
+        isPrimary: true,
+      },
+    ];
+  }
+
+  const primaryIndex = media.findIndex((m) => m.isPrimary);
+  if (primaryIndex <= 0) {
+    return [...media];
+  }
+
+  return [
+    media[primaryIndex]!,
+    ...media.slice(0, primaryIndex),
+    ...media.slice(primaryIndex + 1),
+  ];
 }
 
 export const CATALOGUE_CATEGORIES: readonly CatalogueCategoryMeta[] = [

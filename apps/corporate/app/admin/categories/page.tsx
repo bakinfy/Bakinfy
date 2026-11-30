@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  AdminMediaGalleryEditor,
+  type AdminMediaItem,
+} from "../../../components/admin-media-gallery-editor";
 import { AdminShell } from "../../../components/admin-shell";
-import { uploadAdminMediaFile } from "../../../lib/client-media-upload";
 import {
   executeOwnerDeleteOrRequest,
   useAdminSession,
@@ -16,13 +19,24 @@ interface AdminCategory {
   heroNote: string;
   imageSrc: string;
   imageAlt: string;
+  media?: AdminMediaItem[];
   isActive: boolean;
   sortOrder: number;
 }
 
-async function uploadImageFile(file: File): Promise<string> {
-  const media = await uploadAdminMediaFile(file);
-  return media.url;
+function getCategoryEditorMedia(cat: AdminCategory): AdminMediaItem[] {
+  if (cat.media && cat.media.length > 0) {
+    return cat.media.map((m) => ({ ...m }));
+  }
+  return [
+    {
+      id: `cat-cover-${cat.slug}`,
+      type: /\.(mp4|webm|mov)(\?|$)/i.test(cat.imageSrc) ? "video" : "image",
+      url: cat.imageSrc,
+      alt: cat.imageAlt || cat.title,
+      isPrimary: true,
+    },
+  ];
 }
 
 export default function AdminCategoriesPage() {
@@ -35,7 +49,7 @@ export default function AdminCategoriesPage() {
   const [newTitle, setNewTitle] = useState("");
   const [newBadge, setNewBadge] = useState("Collection");
   const [newSummary, setNewSummary] = useState("");
-  const [newImageSrc, setNewImageSrc] = useState("/images/cat-cakes.jpg");
+  const [newMedia, setNewMedia] = useState<AdminMediaItem[]>([]);
 
   const loadCategories = async () => {
     const res = await fetch("/api/admin/categories", { cache: "no-store" });
@@ -63,6 +77,8 @@ export default function AdminCategoriesPage() {
   const handleCreate = async (event: React.FormEvent) => {
     event.preventDefault();
     setStatusMsg("");
+    const primaryNewMedia =
+      newMedia.find((m) => m.isPrimary) ?? newMedia[0] ?? null;
     const res = await fetch("/api/admin/categories", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -70,12 +86,14 @@ export default function AdminCategoriesPage() {
         title: newTitle,
         badge: newBadge,
         summary: newSummary,
-        imageSrc: newImageSrc,
+        imageSrc: primaryNewMedia?.url ?? "/images/cat-cakes.jpg",
+        ...(newMedia.length > 0 ? { media: newMedia } : {}),
       }),
     });
     if (res.ok) {
       setNewTitle("");
       setNewSummary("");
+      setNewMedia([]);
       setStatusMsg("Category added and live on www.bakinfy.com.");
       await loadCategories();
     } else {
@@ -88,6 +106,8 @@ export default function AdminCategoriesPage() {
     event.preventDefault();
     if (!editing) return;
     setStatusMsg("");
+    const mediaList = editing.media ?? [];
+    const primary = mediaList.find((m) => m.isPrimary) ?? mediaList[0] ?? null;
     const res = await fetch(
       `/api/admin/categories/${encodeURIComponent(editing.slug)}`,
       {
@@ -98,8 +118,9 @@ export default function AdminCategoriesPage() {
           badge: editing.badge,
           summary: editing.summary,
           heroNote: editing.heroNote,
-          imageSrc: editing.imageSrc,
-          imageAlt: editing.imageAlt,
+          imageSrc: primary?.url ?? editing.imageSrc,
+          imageAlt: primary?.alt || editing.imageAlt,
+          media: mediaList,
           isActive: editing.isActive,
           sortOrder: editing.sortOrder,
         }),
@@ -193,44 +214,20 @@ export default function AdminCategoriesPage() {
               className="mt-1 min-h-11 w-full rounded-md border border-border bg-background px-3 text-sm text-navy"
             />
           </div>
-          <div className="sm:col-span-2 lg:col-span-3">
-            <label htmlFor="cat-img" className="block text-xs font-semibold text-navy">
-              Cover Photo URL or Upload
-            </label>
-            <div className="mt-1 flex flex-wrap gap-2">
-              <input
-                id="cat-img"
-                type="text"
-                required
-                value={newImageSrc}
-                onChange={(e) => setNewImageSrc(e.target.value)}
-                className="min-h-11 flex-1 rounded-md border border-border bg-background px-3 text-xs text-navy"
-              />
-              <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border bg-background px-3 text-xs font-semibold text-navy">
-                Upload Photo
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/avif"
-                  className="sr-only"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    try {
-                      const url = await uploadImageFile(file);
-                      setNewImageSrc(url);
-                      setStatusMsg("Uploaded cover photo.");
-                    } catch (err) {
-                      setStatusMsg(err instanceof Error ? err.message : "Upload failed");
-                    }
-                  }}
-                />
-              </label>
-            </div>
+          <div className="sm:col-span-2 lg:col-span-4">
+            <AdminMediaGalleryEditor
+              title="Category Cover, Gallery & Video"
+              subtitle="Upload multiple photos or an MP4/WebM video showcase for this collection."
+              defaultAlt={newTitle || "BAKINFY collection"}
+              items={newMedia}
+              onChange={setNewMedia}
+              onStatus={setStatusMsg}
+            />
           </div>
-          <div className="flex items-end">
+          <div className="flex items-end sm:col-span-2 lg:col-span-4">
             <button
               type="submit"
-              className="bakinfy-pressable inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-5 text-xs font-semibold text-primary-foreground"
+              className="bakinfy-pressable inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-6 text-xs font-semibold text-primary-foreground"
             >
               Add Category
             </button>
@@ -315,45 +312,22 @@ export default function AdminCategoriesPage() {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-navy">
-                  Cover Photo
-                </label>
-                <div className="mt-2 flex flex-wrap items-center gap-4">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={editing.imageSrc}
-                    alt={editing.imageAlt || editing.title}
-                    className="h-20 w-20 rounded-lg border border-border object-cover"
-                  />
-                  <div className="flex flex-1 flex-col gap-2">
-                    <input
-                      type="text"
-                      value={editing.imageSrc}
-                      onChange={(e) => setEditing({ ...editing, imageSrc: e.target.value })}
-                      className="min-h-10 w-full rounded-md border border-border bg-background px-3 text-xs text-navy"
-                    />
-                    <label className="inline-flex min-h-10 w-fit cursor-pointer items-center rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground">
-                      Upload New Cover Photo
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/avif"
-                        className="sr-only"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          try {
-                            const url = await uploadImageFile(file);
-                            setEditing({ ...editing, imageSrc: url });
-                          } catch (err) {
-                            setStatusMsg(err instanceof Error ? err.message : "Upload failed");
-                          }
-                        }}
-                      />
-                    </label>
-                  </div>
-                </div>
-              </div>
+              <AdminMediaGalleryEditor
+                title="Cover & Showcase Photos / Videos"
+                subtitle="Cover photo/video appears on Homepage cards; extra photos and videos showcase inside this collection page."
+                defaultAlt={editing.imageAlt || editing.title}
+                items={editing.media ?? []}
+                onChange={(nextMedia) => {
+                  const primary =
+                    nextMedia.find((m) => m.isPrimary) ?? nextMedia[0] ?? null;
+                  setEditing({
+                    ...editing,
+                    media: nextMedia,
+                    ...(primary ? { imageSrc: primary.url, imageAlt: primary.alt || editing.title } : {}),
+                  });
+                }}
+                onStatus={setStatusMsg}
+              />
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                 <button
@@ -385,12 +359,22 @@ export default function AdminCategoriesPage() {
               className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-surface p-5"
             >
               <div className="flex items-start gap-4">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={cat.imageSrc}
-                  alt={cat.imageAlt || cat.title}
-                  className="h-20 w-20 shrink-0 rounded-lg border border-border object-cover"
-                />
+                {/\.(mp4|webm|mov)(\?|$)/i.test(cat.imageSrc) ? (
+                  <video
+                    src={cat.imageSrc}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="h-20 w-20 shrink-0 rounded-lg border border-border object-cover"
+                  />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={cat.imageSrc}
+                    alt={cat.imageAlt || cat.title}
+                    className="h-20 w-20 shrink-0 rounded-lg border border-border object-cover"
+                  />
+                )}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-display text-2xl font-medium text-navy">
@@ -403,6 +387,9 @@ export default function AdminCategoriesPage() {
                   <p className="mt-1 text-xs text-cocoa">{cat.summary}</p>
                   <p className="mt-1 text-[11px] text-cocoa">
                     Order #{cat.sortOrder} · {cat.isActive ? "Visible" : "Hidden"}
+                    {cat.media && cat.media.length > 1
+                      ? ` · ${cat.media.length} media files`
+                      : ""}
                   </p>
                 </div>
               </div>
@@ -410,10 +397,15 @@ export default function AdminCategoriesPage() {
               <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={() => setEditing({ ...cat })}
+                  onClick={() =>
+                    setEditing({
+                      ...cat,
+                      media: getCategoryEditorMedia(cat),
+                    })
+                  }
                   className="bakinfy-pressable inline-flex min-h-10 items-center rounded-md bg-primary px-4 text-xs font-semibold text-primary-foreground"
                 >
-                  Edit Category &amp; Photo
+                  Edit Category, Photos &amp; Video
                 </button>
               </div>
             </article>

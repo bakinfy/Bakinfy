@@ -96,6 +96,9 @@ async function LiveHomeContent() {
 
         <ul className="mt-6 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-5 lg:grid-cols-5">
           {collectionCards.map((category) => {
+            const isVideoCatImg = /\.(mp4|webm|mov)(\?|$)/i.test(
+              category.imageSrc,
+            );
             const isDynamicCatImg =
               category.imageSrc.startsWith("/api/media/") ||
               category.imageSrc.startsWith("http");
@@ -103,7 +106,16 @@ async function LiveHomeContent() {
               <li key={category.slug}>
                 <Link href={category.href} className="group block">
                   <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-border bg-surface">
-                    {isDynamicCatImg ? (
+                    {isVideoCatImg ? (
+                      <video
+                        src={category.imageSrc}
+                        muted
+                        loop
+                        autoPlay
+                        playsInline
+                        className="bakinfy-card-media h-full w-full object-cover"
+                      />
+                    ) : isDynamicCatImg ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={category.imageSrc}

@@ -4,9 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "../../../components/breadcrumbs";
 import { MenuSectionsGrid } from "../../../components/menu-sections-grid";
+import { ProductGallery } from "../../../components/product-gallery";
 import {
   CATALOGUE_CATEGORIES,
   getCategoryBySlug,
+  resolveOrderedGalleryMedia,
 } from "../../../lib/catalogue-data";
 import { fetchLiveCatalogue } from "../../../lib/live-catalogue";
 
@@ -48,6 +50,16 @@ async function LiveCategoryContent({
   }
 
   const products = allProducts.filter((p) => p.categorySlug === category.slug);
+  const categoryMedia = resolveOrderedGalleryMedia(
+    category.media,
+    category.imageSrc,
+    category.imageAlt,
+  );
+  const hasCustomCategoryMedia =
+    categoryMedia.length > 1 ||
+    categoryMedia.some(
+      (m) => m.type === "video" || !m.url.startsWith("/images/"),
+    );
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-16">
@@ -59,13 +71,32 @@ async function LiveCategoryContent({
         ]}
       />
 
-      <header className="mt-4 sm:mt-6">
-        <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-navy sm:text-5xl lg:text-6xl">
-          {category.title}
-        </h1>
-        <p className="mt-2 max-w-xl text-sm text-cocoa sm:text-base">
-          {category.heroNote}
-        </p>
+      <header
+        className={`mt-4 sm:mt-6 ${
+          hasCustomCategoryMedia
+            ? "grid grid-cols-1 items-center gap-6 lg:grid-cols-12"
+            : ""
+        }`}
+      >
+        <div className={hasCustomCategoryMedia ? "lg:col-span-7" : ""}>
+          <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-navy sm:text-5xl lg:text-6xl">
+            {category.title}
+          </h1>
+          <p className="mt-2 max-w-xl text-sm text-cocoa sm:text-base">
+            {category.heroNote}
+          </p>
+        </div>
+
+        {hasCustomCategoryMedia ? (
+          <div className="lg:col-span-5">
+            <ProductGallery
+              title={category.title}
+              media={categoryMedia}
+              alt={category.imageAlt}
+              badgeLabel="100% Eggless"
+            />
+          </div>
+        ) : null}
       </header>
 
       {/* Sleek Dark Navy Category Tab Bar */}

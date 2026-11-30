@@ -2,8 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { formatInrFromPaise } from "@bakinfy/utilities";
+import {
+  AdminMediaGalleryEditor,
+  type AdminMediaItem,
+} from "../../../components/admin-media-gallery-editor";
 import { AdminShell } from "../../../components/admin-shell";
-import { uploadAdminMediaFile } from "../../../lib/client-media-upload";
 import {
   executeOwnerDeleteOrRequest,
   useAdminSession,
@@ -16,14 +19,6 @@ interface AdminVariant {
   sku: string;
   amountPaise: number;
   isAvailable?: boolean;
-}
-
-interface AdminMediaItem {
-  id: string;
-  type: "image" | "video";
-  url: string;
-  alt: string;
-  isPrimary?: boolean;
 }
 
 interface AdminCategory {
@@ -59,17 +54,6 @@ const CRAFT_ATTRIBUTES: readonly ("Daily Bake" | "Chilled Craft" | "Gift-Ready")
   "Gift-Ready",
 ];
 
-async function uploadMediaFile(file: File): Promise<AdminMediaItem> {
-  const uploaded = await uploadAdminMediaFile(file);
-  return {
-    id: uploaded.id,
-    type: uploaded.type,
-    url: uploaded.url,
-    alt: file.name.replace(/\.[^.]+$/, ""),
-    isPrimary: false,
-  };
-}
-
 export default function AdminProductsPage() {
   const { isOwner } = useAdminSession();
   const [products, setProducts] = useState<AdminProduct[]>([]);
@@ -88,15 +72,10 @@ export default function AdminProductsPage() {
   const [priceRupees, setPriceRupees] = useState("699");
   const [createShortDesc, setCreateShortDesc] = useState("");
   const [createMedia, setCreateMedia] = useState<AdminMediaItem[]>([]);
-  const [uploadingCreateMedia, setUploadingCreateMedia] = useState(false);
 
   // Full Editor state
   const [editingProduct, setEditingProduct] = useState<AdminProduct | null>(null);
   const [flavourNotesInput, setFlavourNotesInput] = useState("");
-  const [uploadingEditMedia, setUploadingEditMedia] = useState(false);
-  const [manualMediaUrl, setManualMediaUrl] = useState("");
-  const [manualMediaType, setManualMediaType] = useState<"image" | "video">("image");
-  const [manualMediaAlt, setManualMediaAlt] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
 
   const loadProducts = async () => {
@@ -170,41 +149,7 @@ export default function AdminProductsPage() {
     };
     setEditingProduct(cloned);
     setFlavourNotesInput((cloned.flavourNotes ?? []).join(", "));
-    setManualMediaUrl("");
-    setManualMediaAlt("");
     setStatusMsg("");
-  };
-
-  const handleCreateMediaUpload = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    const files = event.target.files;
-    if (!files || files.length === 0) return;
-    setUploadingCreateMedia(true);
-    setStatusMsg("");
-    try {
-      const uploaded: AdminMediaItem[] = [];
-      for (const file of Array.from(files)) {
-        const item = await uploadMediaFile(file);
-        uploaded.push(item);
-      }
-      setCreateMedia((prev) => {
-        const merged = [...prev, ...uploaded];
-        const first = merged[0];
-        if (first && !merged.some((m) => m.isPrimary)) {
-          merged[0] = { ...first, isPrimary: true };
-        }
-        return merged;
-      });
-      setStatusMsg(`Uploaded ${uploaded.length} media file(s) ready for new item.`);
-    } catch (err) {
-      setStatusMsg(
-        err instanceof Error ? err.message : "Unable to upload media file.",
-      );
-    } finally {
-      setUploadingCreateMedia(false);
-      event.target.value = "";
-    }
   };
 
   const handleCreateProduct = async (event: React.FormEvent) => {
@@ -277,57 +222,6 @@ export default function AdminProductsPage() {
       );
       await loadProducts();
     }
-  };
-
-  const handleEditMediaUpload = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    if (!editingProduct) return;
-    const files = event.target.files;
-    if (!files || files.length === 0) return;
-    setUploadingEditMedia(true);
-    setStatusMsg("");
-    try {
-      const uploaded: AdminMediaItem[] = [];
-      for (const file of Array.from(files)) {
-        const item = await uploadMediaFile(file);
-        uploaded.push(item);
-      }
-      setEditingProduct((prev) => {
-        if (!prev) return null;
-        const merged = [...(prev.media ?? []), ...uploaded];
-        const first = merged[0];
-        if (first && !merged.some((m) => m.isPrimary)) {
-          merged[0] = { ...first, isPrimary: true };
-        }
-        return { ...prev, media: merged };
-      });
-      setStatusMsg(`Uploaded ${uploaded.length} file(s). Click Save All Changes to publish.`);
-    } catch (err) {
-      setStatusMsg(
-        err instanceof Error ? err.message : "Unable to upload media file.",
-      );
-    } finally {
-      setUploadingEditMedia(false);
-      event.target.value = "";
-    }
-  };
-
-  const handleAddManualMediaUrl = () => {
-    if (!editingProduct || !manualMediaUrl.trim()) return;
-    const newItem: AdminMediaItem = {
-      id: `media-${Date.now()}`,
-      type: manualMediaType,
-      url: manualMediaUrl.trim(),
-      alt: manualMediaAlt.trim() || editingProduct.title,
-      isPrimary: (editingProduct.media ?? []).length === 0,
-    };
-    setEditingProduct({
-      ...editingProduct,
-      media: [...(editingProduct.media ?? []), newItem],
-    });
-    setManualMediaUrl("");
-    setManualMediaAlt("");
   };
 
   const handleSaveEditor = async (event: React.FormEvent) => {
@@ -513,24 +407,14 @@ export default function AdminProductsPage() {
               />
             </div>
 
-            <div className="sm:col-span-2 lg:col-span-2">
-              <label htmlFor="create-media-upload" className="block text-xs font-semibold text-navy">
-                Upload Photos / Videos (JPG, PNG, WebP, MP4, WebM)
-              </label>
-              <input
-                id="create-media-upload"
-                type="file"
-                multiple
-                accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"
-                onChange={handleCreateMediaUpload}
-                disabled={uploadingCreateMedia}
-                className="mt-1 block w-full rounded-md border border-border bg-background px-2.5 py-2 text-xs text-navy"
+            <div className="sm:col-span-2 lg:col-span-5">
+              <AdminMediaGalleryEditor
+                title="Photos & Videos"
+                defaultAlt={title || "BAKINFY cake"}
+                items={createMedia}
+                onChange={setCreateMedia}
+                onStatus={setStatusMsg}
               />
-              {createMedia.length > 0 ? (
-                <p className="mt-1 text-xs text-cocoa">
-                  {createMedia.length} file(s) attached.
-                </p>
-              ) : null}
             </div>
           </form>
         </section>
@@ -728,143 +612,16 @@ export default function AdminProductsPage() {
               </div>
 
               {/* Photos & Videos Gallery */}
-              <div className="rounded-xl border border-border bg-background p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="font-display text-xl font-medium text-navy">
-                      Photos &amp; Videos
-                    </h3>
-                    <p className="text-xs text-cocoa">
-                      Upload photos (JPG, PNG, WebP) &amp; videos (MP4, WebM, MOV up to 25 MB) or replace existing ones.
-                    </p>
-                  </div>
-                  <label className="bakinfy-pressable inline-flex min-h-11 cursor-pointer items-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground">
-                    {uploadingEditMedia ? "Uploading…" : "Upload Photo / Video"}
-                    <input
-                      type="file"
-                      multiple
-                      accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"
-                      onChange={handleEditMediaUpload}
-                      disabled={uploadingEditMedia}
-                      className="sr-only"
-                    />
-                  </label>
-                </div>
-
-                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-4">
-                  <select
-                    aria-label="Media type"
-                    value={manualMediaType}
-                    onChange={(e) =>
-                      setManualMediaType(e.target.value as "image" | "video")
-                    }
-                    className="min-h-10 rounded-md border border-border bg-surface px-2.5 text-xs text-navy"
-                  >
-                    <option value="image">Photo URL</option>
-                    <option value="video">Video URL</option>
-                  </select>
-                  <input
-                    type="text"
-                    value={manualMediaUrl}
-                    onChange={(e) => setManualMediaUrl(e.target.value)}
-                    placeholder="/images/hero-showcase.jpg or https://..."
-                    className="min-h-10 rounded-md border border-border bg-surface px-3 text-xs text-navy sm:col-span-2"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddManualMediaUrl}
-                    className="inline-flex min-h-10 items-center justify-center rounded-md border border-border bg-surface px-3 text-xs font-semibold text-navy hover:border-gold"
-                  >
-                    + Attach URL
-                  </button>
-                </div>
-
-                {(editingProduct.media ?? []).length === 0 ? (
-                  <p className="mt-4 text-xs text-cocoa">
-                    No photos or videos attached yet. Upload files above to showcase this item.
-                  </p>
-                ) : (
-                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {(editingProduct.media ?? []).map((item, idx) => (
-                      <div
-                        key={item.id}
-                        className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3"
-                      >
-                        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-md bg-background">
-                          {item.type === "video" ? (
-                            <video
-                              src={item.url}
-                              controls
-                              muted
-                              playsInline
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={item.url}
-                              alt={item.alt || editingProduct.title}
-                              className="h-full w-full object-cover"
-                            />
-                          )}
-                          <span className="absolute left-2 top-2 rounded-sm bg-navy/90 px-2 py-0.5 text-[10px] font-semibold text-ivory uppercase">
-                            {item.type} {item.isPrimary ? "· Cover" : ""}
-                          </span>
-                        </div>
-
-                        <input
-                          type="text"
-                          value={item.alt}
-                          aria-label="Media alt description"
-                          placeholder="Describe photo/video..."
-                          onChange={(e) => {
-                            const nextMedia = [...(editingProduct.media ?? [])];
-                            nextMedia[idx] = { ...item, alt: e.target.value };
-                            setEditingProduct({ ...editingProduct, media: nextMedia });
-                          }}
-                          className="min-h-9 rounded-md border border-border bg-background px-2.5 text-xs text-navy"
-                        />
-
-                        <div className="flex flex-wrap gap-1.5">
-                          {!item.isPrimary ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const nextMedia = (editingProduct.media ?? []).map(
-                                  (m, mIdx) => ({ ...m, isPrimary: mIdx === idx }),
-                                );
-                                setEditingProduct({ ...editingProduct, media: nextMedia });
-                              }}
-                              className="inline-flex min-h-8 items-center rounded border border-border bg-background px-2 text-[11px] font-semibold text-navy"
-                            >
-                              Set Cover
-                            </button>
-                          ) : null}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const nextMedia = (editingProduct.media ?? []).filter(
-                                (_, mIdx) => mIdx !== idx,
-                              );
-                              const firstMedia = nextMedia[0];
-                              if (
-                                firstMedia &&
-                                !nextMedia.some((m) => m.isPrimary)
-                              ) {
-                                nextMedia[0] = { ...firstMedia, isPrimary: true };
-                              }
-                              setEditingProduct({ ...editingProduct, media: nextMedia });
-                            }}
-                            className="inline-flex min-h-8 items-center rounded border border-border bg-background px-2 text-[11px] font-semibold text-cocoa hover:text-navy"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <AdminMediaGalleryEditor
+                title="Photos & Videos"
+                subtitle="Upload multiple photos (JPG, PNG, WebP) and videos (MP4, WebM, MOV up to 25 MB). New uploads automatically become Cover when replacing a stock photo."
+                defaultAlt={editingProduct.title}
+                items={editingProduct.media ?? []}
+                onChange={(nextMedia) =>
+                  setEditingProduct({ ...editingProduct, media: nextMedia })
+                }
+                onStatus={setStatusMsg}
+              />
 
               {/* Variants & Exact INR Prices */}
               <div className="rounded-xl border border-border bg-background p-4">
