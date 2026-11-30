@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { formatInrFromPaise } from "@bakinfy/utilities";
 import type { CatalogueProduct } from "../lib/catalogue-data";
 import { ProductCardQuickAdd } from "./product-card-quick-add";
 
@@ -8,7 +7,7 @@ import { ProductCardQuickAdd } from "./product-card-quick-add";
  * Bakingo-inspired luxury product card:
  * - Compact 2-column density on phones (`aspect-[4/3]`, tight padding, veg eggless indicator)
  * - Generous editorial breathing room on tablet/desktop (`sm:aspect-square`, `sm:p-4 lg:p-5`)
- * - 1-tap quick-add bottom bar with starting INR price & pack weight
+ * - Interactive size pills (`250g / 500g / 1kg`) + live INR price + 1-tap quick-add confirmation
  */
 export function ProductCard({
   product,
@@ -17,7 +16,6 @@ export function ProductCard({
   product: CatalogueProduct;
   eager?: boolean;
 }) {
-  const defaultVariant = product.variants[0];
   const primaryMedia =
     product.media?.find((m) => m.isPrimary) ?? product.media?.[0] ?? null;
   const mediaUrl = primaryMedia?.url ?? product.imageSrc;
@@ -28,7 +26,12 @@ export function ProductCard({
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-gold sm:rounded-2xl">
-      <Link href={`/products/${product.slug}`} className="block">
+      <Link
+        href={`/products/${product.slug}`}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="block"
+      >
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-background sm:aspect-square">
           {isVideo ? (
             <video
@@ -83,61 +86,12 @@ export function ProductCard({
           </h3>
         </Link>
 
-        <div className="mt-2 flex items-center justify-between gap-1.5 border-t border-border pt-2 sm:mt-4 sm:gap-3 sm:pt-3.5">
-          <Link
-            href={`/products/${product.slug}`}
-            aria-label={`${product.title} — ${
-              defaultVariant
-                ? `${product.variants.length > 1 ? "From " : ""}${formatInrFromPaise(defaultVariant.amountPaise)} for ${defaultVariant.label}`
-                : "View sizes and pricing"
-            }`}
-            className="min-w-0"
-          >
-            <p className="font-display text-base font-semibold leading-tight text-navy sm:text-xl">
-              {defaultVariant ? (
-                <>
-                  {product.variants.length > 1 ? (
-                    <span className="mr-1 font-sans text-[10px] font-medium text-cocoa uppercase sm:text-[11px]">
-                      From
-                    </span>
-                  ) : null}
-                  {formatInrFromPaise(defaultVariant.amountPaise)}
-                </>
-              ) : (
-                ""
-              )}
-            </p>
-            <p className="truncate text-[10px] text-cocoa sm:text-xs">
-              {defaultVariant ? (
-                <>
-                  <span>{defaultVariant.label}</span>
-                  {product.variants.length > 1 ? (
-                    <span className="text-caramel">
-                      {" "}
-                      · {product.variants.length} sizes
-                    </span>
-                  ) : (
-                    <span className="hidden sm:inline"> · 100% Eggless</span>
-                  )}
-                </>
-              ) : (
-                "Incl. taxes"
-              )}
-            </p>
-          </Link>
-
-          {defaultVariant ? (
-            <ProductCardQuickAdd
-              slug={product.slug}
-              title={product.title}
-              imageSrc={mediaUrl}
-              variantId={defaultVariant.id}
-              variantLabel={defaultVariant.label}
-              packDetail={defaultVariant.packDetail}
-              unitPricePaise={defaultVariant.amountPaise}
-            />
-          ) : null}
-        </div>
+        <ProductCardQuickAdd
+          slug={product.slug}
+          title={product.title}
+          imageSrc={mediaUrl}
+          variants={product.variants}
+        />
       </div>
     </article>
   );

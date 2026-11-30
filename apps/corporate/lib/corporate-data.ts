@@ -185,9 +185,17 @@ export const VERIFIED_FAQ_TOPICS: readonly FaqTopicGroup[] = [
       },
       {
         id: "custom-cake-quotations",
-        question: "How do I order a custom celebration or wedding cake?",
+        question: "How do I order a custom celebration or wedding cake, and what is the lead time?",
         answer:
-          "Submit your event date, weight or tier requirement, and flavour brief at www.bakinfy.com/custom-cakes. Our pastry team reviews your request and sends an itemised INR quotation before confirmation.",
+          "Submit your event date, weight or tier requirement, and flavour brief at www.bakinfy.com/custom-cakes. Lead time and custom INR pricing are confirmed in your written quotation before acceptance, based on cake complexity and kitchen schedule.",
+      },
+      {
+        id: "cancellation-and-refunds",
+        question: "What is BAKINFY's cancellation and refund policy?",
+        answer:
+          "Exact notice windows reflect fresh kitchen preparation schedules, and approved Razorpay refunds settle back to the original payment method after verification.",
+        relatedHref: "/policies/cancellation-refund",
+        relatedLabel: "Read Cancellation & Refund Policy",
       },
       {
         id: "delivery-dates-and-fees",

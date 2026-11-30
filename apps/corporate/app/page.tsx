@@ -127,10 +127,11 @@ async function LiveHomeContent() {
               id="collections-heading"
               className="font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl"
             >
-              BAKINFY, <span className="italic text-caramel">The Way You Want It</span>
+              100% Eggless Cakes,{" "}
+              <span className="italic text-caramel">Crafted Fresh Daily</span>
             </h2>
             <p className="mt-2 text-sm text-cocoa sm:text-base">
-              100% Eggless · Premium Cakes • Cheesecakes • Pastries — handpicked daily.
+              Whole Cakes (250 g / 500 g / 1 kg), Cheesecakes, Cheesecake Slices (₹79), and Pastries (from ₹39).
             </p>
             <div className="mt-3">
               <DeliveryPlatformBadges variant="light" prefix="Order on:" />
@@ -138,9 +139,10 @@ async function LiveHomeContent() {
           </div>
           <Link
             href={links.shop}
+            aria-label="Browse all BAKINFY eggless cake and pastry collections"
             className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold tracking-[0.12em] text-navy uppercase hover:text-caramel hover:underline"
           >
-            <span>View All</span>
+            <span>Explore Full Menu</span>
             <ArrowRightIcon className="size-3.5" />
           </Link>
         </div>
