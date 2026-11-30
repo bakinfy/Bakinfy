@@ -12,6 +12,15 @@ html {
   overscroll-behavior-y: none;
 }
 
+.bakinfy-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.bakinfy-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 body {
   overscroll-behavior-y: none;
 }

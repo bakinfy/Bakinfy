@@ -1,66 +1,148 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import type { CatalogueMediaItem } from "../lib/catalogue-data";
 
-export function ProductCardMedia({
+function isVideoUrl(url: string): boolean {
+  return /\.(mp4|webm|mov)(\?|$)/i.test(url);
+}
+
+function isDynamicUrl(url: string): boolean {
+  return url.startsWith("/api/media/") || url.startsWith("http");
+}
+
+export function ProductCardMediaCarousel({
   slug,
   title,
-  images,
-  alt,
+  media,
   eager = false,
 }: {
   slug: string;
   title: string;
-  images: readonly string[];
-  alt: string;
+  media: readonly CatalogueMediaItem[];
   eager?: boolean;
 }) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const currentSrc = images[activeIndex] ?? images[0] ?? "/images/hero-showcase.jpg";
+
+  const handleScroll = () => {
+    const track = trackRef.current;
+    if (!track || track.clientWidth <= 0) return;
+    const nextIdx = Math.round(track.scrollLeft / track.clientWidth);
+    if (nextIdx !== activeIndex && nextIdx >= 0 && nextIdx < media.length) {
+      setActiveIndex(nextIdx);
+    }
+  };
+
+  const scrollTo = (index: number) => {
+    const clamped = Math.max(0, Math.min(media.length - 1, index));
+    setActiveIndex(clamped);
+    const track = trackRef.current;
+    if (track && track.clientWidth > 0) {
+      track.scrollTo({
+        left: clamped * track.clientWidth,
+        behavior: "smooth",
+      });
+    }
+  };
 
   return (
-    <div className="relative aspect-square w-full overflow-hidden bg-background">
-      <Link href={`/products/${slug}`} className="block size-full">
-        <Image
-          src={currentSrc}
-          alt={alt}
-          fill
-          loading={eager ? "eager" : "lazy"}
-          sizes="(min-width: 1024px) 280px, (min-width: 640px) 46vw, 92vw"
-          className="bakinfy-card-media object-cover"
-        />
-      </Link>
-
-      {images.length > 1 ? (
-        <div
-          className="bakinfy-glass-dark absolute bottom-2.5 right-2.5 z-10 flex items-center rounded-full border border-white/25 px-1.5"
-          role="group"
-          aria-label={`Photos for ${title}`}
-        >
-          {images.map((src, index) => (
-            <button
-              key={`${slug}-dot-${src}`}
-              type="button"
-              aria-label={`View photo ${index + 1} of ${title}`}
-              aria-pressed={index === activeIndex}
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                setActiveIndex(index);
-              }}
-              className="inline-flex size-7 items-center justify-center"
+    <div className="relative h-full w-full">
+      <div
+        ref={trackRef}
+        onScroll={handleScroll}
+        className="bakinfy-no-scrollbar flex h-full w-full snap-x snap-mandatory overflow-x-auto scroll-smooth overscroll-x-contain touch-pan-y"
+      >
+        {media.map((item, idx) => {
+          const isVideo = item.type === "video" || isVideoUrl(item.url);
+          const dynamic = isDynamicUrl(item.url);
+          return (
+            <Link
+              key={`${slug}-card-media-${item.id}-${idx}`}
+              href={`/products/${slug}`}
+              tabIndex={-1}
+              aria-hidden="true"
+              className="relative block h-full w-full shrink-0 snap-center snap-always"
             >
-              <span
-                className={`h-2 rounded-full transition-all ${
-                  index === activeIndex ? "w-4 bg-gold" : "w-2 bg-white/70"
-                }`}
-              />
-            </button>
-          ))}
-        </div>
-      ) : null}
+              {isVideo ? (
+                <video
+                  src={item.url}
+                  muted
+                  loop
+                  autoPlay
+                  playsInline
+                  preload="metadata"
+                  className="bakinfy-card-media h-full w-full object-cover"
+                />
+              ) : dynamic ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={item.url}
+                  alt={item.alt || title}
+                  loading={eager && idx === 0 ? "eager" : "lazy"}
+                  decoding="async"
+                  className="bakinfy-card-media h-full w-full object-cover"
+                />
+              ) : (
+                <Image
+                  src={item.url}
+                  alt={item.alt || title}
+                  fill
+                  loading={eager && idx === 0 ? "eager" : "lazy"}
+                  sizes="(min-width: 1024px) 340px, (min-width: 640px) 46vw, 46vw"
+                  className="bakinfy-card-media object-cover"
+                />
+              )}
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Swipe / scroll dots + desktop arrow controls */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          scrollTo(activeIndex > 0 ? activeIndex - 1 : media.length - 1);
+        }}
+        aria-label={`Previous photo of ${title}`}
+        className="hidden sm:group-hover:inline-flex absolute left-2 top-1/2 z-10 size-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-sm font-bold text-navy shadow-soft hover:bg-surface"
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          scrollTo(activeIndex < media.length - 1 ? activeIndex + 1 : 0);
+        }}
+        aria-label={`Next photo of ${title}`}
+        className="hidden sm:group-hover:inline-flex absolute right-2 top-1/2 z-10 size-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-sm font-bold text-navy shadow-soft hover:bg-surface"
+      >
+        ›
+      </button>
+
+      <div className="pointer-events-auto absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-navy/65 px-2 py-1 backdrop-blur-xs">
+        {media.map((item, idx) => (
+          <button
+            key={`${slug}-card-dot-${item.id}-${idx}`}
+            type="button"
+            aria-label={`View photo ${idx + 1} of ${media.length} for ${title}`}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              scrollTo(idx);
+            }}
+            className={`h-1.5 rounded-full transition-all ${
+              idx === activeIndex ? "w-3 bg-gold" : "w-1.5 bg-white/60"
+            }`}
+          />
+        ))}
+      </div>
     </div>
   );
 }
