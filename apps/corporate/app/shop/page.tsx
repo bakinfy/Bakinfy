@@ -6,6 +6,7 @@ import {
   getProductTier,
   MenuSectionsGrid,
 } from "../../components/menu-sections-grid";
+import { ShopFilterBar } from "../../components/shop-filter-bar";
 import { fetchLiveCatalogue } from "../../lib/live-catalogue";
 
 export const metadata: Metadata = {
@@ -16,38 +17,6 @@ export const metadata: Metadata = {
     canonical: "/shop",
   },
 };
-
-const QUICK_FILTERS = [
-  { id: "all", label: "All Collections" },
-  { id: "classic", label: "Classic Range" },
-  { id: "signature", label: "Signature Range" },
-  { id: "exotic", label: "Exotic & Fusion" },
-  { id: "single-serve", label: "Single-Serve (₹39–₹79)" },
-  { id: "bestsellers", label: "Bestsellers" },
-] as const;
-
-const SORT_OPTIONS = [
-  { id: "featured", label: "Organised by Menu" },
-  { id: "price-asc", label: "Price: Low to High" },
-  { id: "price-desc", label: "Price: High to Low" },
-] as const;
-
-function buildShopHref(params: {
-  category: string;
-  tag: string;
-  sort: string;
-  q: string;
-}) {
-  const sp = new URLSearchParams();
-  if (params.category && params.category !== "all") {
-    sp.set("category", params.category);
-  }
-  if (params.tag && params.tag !== "all") sp.set("tag", params.tag);
-  if (params.sort && params.sort !== "featured") sp.set("sort", params.sort);
-  if (params.q) sp.set("q", params.q);
-  const qs = sp.toString();
-  return qs ? `/shop?${qs}` : "/shop";
-}
 
 async function ShopCatalogueContent({
   searchParams,
@@ -107,114 +76,17 @@ async function ShopCatalogueContent({
 
   return (
     <>
-      {/* Sleek Dark Navy Category Tab Bar (horizontally scrollable on mobile) */}
-      <nav
-        aria-label="Menu categories"
-        className="mt-5 overflow-x-auto rounded-2xl bg-navy px-4 py-1 text-ivory sm:mt-8"
-      >
-        <div className="flex min-w-max items-center gap-5 sm:gap-6">
-          <Link
-            href="/shop"
-            className={`relative inline-flex min-h-13 items-center text-xs font-semibold tracking-[0.12em] uppercase transition-colors ${
-              activeCategory === "all"
-                ? "text-gold"
-                : "text-ivory/85 hover:text-gold"
-            }`}
-          >
-            <span>All Menu</span>
-            {activeCategory === "all" ? (
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-0.5 bg-gold"
-              />
-            ) : null}
-          </Link>
-
-          {categories.map((category) => {
-            const isSelected = activeCategory === category.slug;
-            return (
-              <Link
-                key={category.slug}
-                href={`/shop?category=${category.slug}`}
-                className={`relative inline-flex min-h-13 items-center text-xs font-semibold tracking-[0.12em] uppercase transition-colors ${
-                  isSelected ? "text-gold" : "text-ivory/85 hover:text-gold"
-                }`}
-              >
-                <span>{category.title}</span>
-                {isSelected ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-0.5 bg-gold"
-                  />
-                ) : null}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-
-      {/* Collection Filters + Sort Bar */}
-      <div className="mt-4 flex flex-col gap-3 sm:mt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div
-          className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
-          aria-label="Collection filters"
-        >
-          {QUICK_FILTERS.map((chip) => {
-            const isSelected =
-              activeTag === chip.id ||
-              (chip.id === "single-serve" && activeTag === "under-100");
-            return (
-              <Link
-                key={chip.id}
-                href={buildShopHref({
-                  category: activeCategory,
-                  tag: chip.id,
-                  sort: activeSort,
-                  q: activeQuery,
-                })}
-                className={`inline-flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-xs font-semibold transition-colors ${
-                  isSelected
-                    ? "bg-navy text-ivory"
-                    : "border border-border bg-surface text-navy hover:border-gold"
-                }`}
-              >
-                {chip.label}
-              </Link>
-            );
-          })}
-        </div>
-
-        <div
-          className="flex flex-wrap items-center gap-1.5"
-          aria-label="Sort menu"
-        >
-          <span className="text-xs font-medium text-cocoa">View:</span>
-          {SORT_OPTIONS.map((opt) => {
-            const isSelected = activeSort === opt.id;
-            return (
-              <Link
-                key={opt.id}
-                href={buildShopHref({
-                  category: activeCategory,
-                  tag: activeTag,
-                  sort: opt.id,
-                  q: activeQuery,
-                })}
-                className={`inline-flex min-h-9 items-center rounded-md px-2.5 text-xs font-semibold ${
-                  isSelected
-                    ? "bg-gold/25 text-navy"
-                    : "text-cocoa hover:text-navy"
-                }`}
-              >
-                {opt.label}
-              </Link>
-            );
-          })}
-        </div>
-      </div>
+      <ShopFilterBar
+        categories={categories}
+        activeCategory={activeCategory}
+        activeTag={activeTag}
+        activeSort={activeSort}
+        activeQuery={activeQuery}
+        routeMode="shop"
+      />
 
       {activeQuery ? (
-        <div className="mt-6 flex items-center justify-between text-sm text-cocoa">
+        <div className="mt-4 flex items-center justify-between text-xs text-cocoa sm:text-sm">
           <p>
             Filtered by &ldquo;
             <span className="font-semibold text-navy">{activeQuery}</span>&rdquo;
@@ -234,7 +106,7 @@ async function ShopCatalogueContent({
           grouped={activeSort === "featured"}
         />
       ) : (
-        <div className="mt-10 rounded-2xl border border-border bg-surface p-10 text-center">
+        <div className="mt-8 rounded-2xl border border-border bg-surface p-8 text-center sm:p-10">
           <h2 className="font-display text-2xl font-medium text-navy">
             No matching creations
           </h2>
@@ -260,22 +132,22 @@ export default function ShopPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-16">
+    <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-8 lg:px-8 lg:py-12">
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Shop" }]} />
 
-      <header className="mt-4 flex flex-col gap-3 sm:mt-6 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-medium tracking-[-0.03em] text-navy sm:text-5xl lg:text-6xl">
+      <header className="mt-2.5 flex items-center justify-between gap-3 sm:mt-4 sm:items-end">
+        <div className="min-w-0">
+          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-navy sm:text-4xl lg:text-5xl">
             BAKINFY Menu
           </h1>
-          <p className="mt-2 max-w-xl text-sm text-cocoa sm:text-base">
+          <p className="mt-1 hidden max-w-xl text-sm text-cocoa sm:block">
             100% Eggless Whole Cakes, Fresh Pastries, Whole Cheesecakes &amp; Cheesecake Slices crafted fresh daily.
           </p>
         </div>
 
         <Link
           href="/custom-cakes"
-          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-navy px-5 py-2 text-xs font-semibold tracking-[0.1em] text-navy uppercase hover:bg-navy hover:text-ivory"
+          className="inline-flex h-8.5 shrink-0 items-center justify-center rounded-full border border-navy px-3.5 text-[11px] font-semibold tracking-[0.08em] text-navy uppercase hover:bg-navy hover:text-ivory sm:min-h-10 sm:px-5 sm:text-xs"
         >
           Custom Cakes
         </Link>
@@ -283,7 +155,7 @@ export default function ShopPage({
 
       <Suspense
         fallback={
-          <div className="mt-8 rounded-2xl border border-border bg-surface p-8 text-sm text-cocoa">
+          <div className="mt-6 rounded-2xl border border-border bg-surface p-8 text-sm text-cocoa">
             Loading menu…
           </div>
         }

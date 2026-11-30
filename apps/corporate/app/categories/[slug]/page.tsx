@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "../../../components/breadcrumbs";
 import { JsonLd } from "../../../components/json-ld";
 import { MenuSectionsGrid } from "../../../components/menu-sections-grid";
 import { ProductGallery } from "../../../components/product-gallery";
+import { ShopFilterBar } from "../../../components/shop-filter-bar";
 import {
   CATALOGUE_CATEGORIES,
   getCategoryBySlug,
@@ -108,40 +108,11 @@ async function LiveCategoryContent({
         ) : null}
       </header>
 
-      {/* Sleek Dark Navy Category Tab Bar */}
-      <nav
-        aria-label="Browse collections"
-        className="mt-8 overflow-x-auto rounded-2xl bg-navy px-4 text-ivory"
-      >
-        <div className="flex min-w-max items-center gap-6">
-          <Link
-            href="/shop"
-            className="inline-flex min-h-13 items-center text-xs font-semibold tracking-[0.12em] text-ivory/85 uppercase hover:text-gold"
-          >
-            All Menu
-          </Link>
-          {categories.map((item) => {
-            const isSelected = item.slug === category.slug;
-            return (
-              <Link
-                key={item.slug}
-                href={`/categories/${item.slug}`}
-                className={`relative inline-flex min-h-13 items-center text-xs font-semibold tracking-[0.12em] uppercase transition-colors ${
-                  isSelected ? "text-gold" : "text-ivory/85 hover:text-gold"
-                }`}
-              >
-                <span>{item.title}</span>
-                {isSelected ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-0.5 bg-gold"
-                  />
-                ) : null}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      <ShopFilterBar
+        categories={categories}
+        activeCategory={category.slug}
+        routeMode="category-page"
+      />
 
       <MenuSectionsGrid
         products={products}

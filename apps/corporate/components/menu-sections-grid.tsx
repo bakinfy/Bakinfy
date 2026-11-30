@@ -102,7 +102,7 @@ export function MenuSectionsGrid({
   if (activeCategory !== "all") {
     const activeCatMeta = categories.find((c) => c.slug === activeCategory);
     return (
-      <div className="mt-8">
+      <div className="mt-5 sm:mt-8">
         {renderTierSubgroups(
           products,
           activeCatMeta?.title ?? "Collection",
@@ -137,17 +137,17 @@ export function MenuSectionsGrid({
     .filter((section) => section.items.length > 0);
 
   return (
-    <div className="mt-10 flex flex-col gap-14">
+    <div className="mt-5 flex flex-col gap-10 sm:mt-8 sm:gap-14">
       {sections.map((section, sectionIdx) => (
         <section key={section.slug} aria-labelledby={`section-${section.slug}`}>
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
+          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border pb-2.5 sm:gap-3 sm:pb-4">
             <div>
               <p className="text-[11px] font-semibold tracking-[0.14em] text-caramel uppercase">
                 {section.badge}
               </p>
               <h2
                 id={`section-${section.slug}`}
-                className="mt-1 font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-4xl"
+                className="mt-0.5 font-display text-2xl font-medium tracking-[-0.02em] text-navy sm:mt-1 sm:text-4xl"
               >
                 {section.title}
               </h2>
