@@ -1,10 +1,15 @@
 import type { MetadataRoute } from "next";
+import { cacheLife, cacheTag } from "next/cache";
 import { CANONICAL_APP_ORIGINS } from "@bakinfy/utilities";
 import { fetchLiveCatalogue } from "../lib/live-catalogue";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("catalogue");
+
   const baseUrl = CANONICAL_APP_ORIGINS.corporate;
-  const now = new Date();
+  const generatedAt = new Date();
   const { categories, products } = await fetchLiveCatalogue();
 
   const corePaths = [
@@ -33,14 +38,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const categoryEntries: MetadataRoute.Sitemap = categories.map((c) => ({
     url: `${baseUrl}/categories/${c.slug}`,
-    lastModified: now,
+    lastModified: generatedAt,
     changeFrequency: "daily",
     priority: 0.9,
   }));
 
   const productEntries: MetadataRoute.Sitemap = products.map((p) => ({
     url: `${baseUrl}/products/${p.slug}`,
-    lastModified: now,
+    lastModified: generatedAt,
     changeFrequency: "weekly",
     priority: 0.8,
   }));
@@ -48,7 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...corePaths.map((entry) => ({
       url: `${baseUrl}${entry.path || "/"}`,
-      lastModified: now,
+      lastModified: generatedAt,
       changeFrequency: entry.changeFrequency,
       priority: entry.priority,
     })),
