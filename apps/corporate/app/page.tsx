@@ -7,7 +7,7 @@ import { HeroCarousel } from "../components/hero-carousel";
 import { ArrowRightIcon } from "../components/icons";
 import { JsonLd } from "../components/json-ld";
 import { ProductCard } from "../components/product-card";
-import { BAKINFY_CONTACT, getEcosystemLinks } from "../lib/corporate-data";
+import { getEcosystemLinks } from "../lib/corporate-data";
 import {
   fetchLiveCatalogue,
   fetchLiveDeliverySummary,
@@ -88,33 +88,6 @@ async function LiveHomeContent() {
 
       {/* 1. Full-Bleed Editorial Hero */}
       <HeroCarousel slides={siteContent.heroSlides} />
-
-      {/* Direct-Order Brand Trust Bar */}
-      <section
-        aria-label="Why choose BAKINFY"
-        className="border-b border-border bg-surface/80"
-      >
-        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-medium text-navy">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block size-2 rounded-full bg-emerald-600" aria-hidden="true" />
-              100% Dedicated Eggless Kitchen
-            </span>
-            <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
-            <span>Fresh Small-Batch Bakes Daily</span>
-            <span className="hidden text-border md:inline" aria-hidden="true">|</span>
-            <span className="hidden md:inline">Varanasi Launch · Expanding Pan-India</span>
-          </div>
-          <a
-            href={`${BAKINFY_CONTACT.whatsappHref}?text=${encodeURIComponent("Hello BAKINFY, I would like to order fresh eggless cakes.")}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-8 items-center rounded-full border border-navy px-3.5 py-1 text-[11px] font-semibold text-navy hover:bg-navy hover:text-ivory"
-          >
-            Order on WhatsApp
-          </a>
-        </div>
-      </section>
 
       {/* 2. Clean Portrait Category Showcase */}
       <section

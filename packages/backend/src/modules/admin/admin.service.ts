@@ -154,7 +154,7 @@ const HeroSlideSchema = z.object({
 });
 
 const UpdateSiteContentSchema = z.object({
-  heroSlides: z.array(HeroSlideSchema).min(1).max(6).optional(),
+  heroSlides: z.array(HeroSlideSchema).min(1).max(10).optional(),
   kitchenSection: z
     .object({
       heading: z.string().trim().min(2).max(120),

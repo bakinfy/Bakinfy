@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRightIcon } from "./icons";
@@ -52,7 +52,7 @@ const DEFAULT_HERO_SLIDES: readonly HeroSlide[] = [
   },
 ];
 
-const AUTO_ADVANCE_MS = 4500;
+const AUTO_ADVANCE_MS = 2000;
 
 export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
   const activeSlides = slides && slides.length > 0 ? slides : DEFAULT_HERO_SLIDES;
@@ -62,14 +62,6 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
   const slideCount = activeSlides.length;
   const safeIndex = activeIndex % slideCount;
   const slide = activeSlides[safeIndex] ?? activeSlides[0];
-
-  const goToNext = useCallback(() => {
-    setActiveIndex((prev) => (prev + 1) % slideCount);
-  }, [slideCount]);
-
-  const goToPrev = useCallback(() => {
-    setActiveIndex((prev) => (prev - 1 + slideCount) % slideCount);
-  }, [slideCount]);
 
   useEffect(() => {
     if (slideCount <= 1 || isPaused) return;
@@ -145,27 +137,6 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
             </div>
           );
         })}
-
-        {slideCount > 1 ? (
-          <>
-            <button
-              type="button"
-              onClick={goToPrev}
-              aria-label="Previous hero slide"
-              className="absolute left-3 top-1/2 z-20 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/35 text-lg text-white backdrop-blur-xs transition-opacity hover:bg-black/55 sm:left-5 sm:size-11 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              onClick={goToNext}
-              aria-label="Next hero slide"
-              className="absolute right-3 top-1/2 z-20 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/35 text-lg text-white backdrop-blur-xs transition-opacity hover:bg-black/55 sm:right-5 sm:size-11 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
-            >
-              ›
-            </button>
-          </>
-        ) : null}
 
         {slide.showTextOverlay === false ? (
           <>
