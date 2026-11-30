@@ -5,18 +5,22 @@ import Link from "next/link";
 import { DeliveryPlatformBadges } from "../components/delivery-platform-badges";
 import { HeroCarousel } from "../components/hero-carousel";
 import { ArrowRightIcon } from "../components/icons";
+import { JsonLd } from "../components/json-ld";
 import { ProductCard } from "../components/product-card";
-import { getEcosystemLinks } from "../lib/corporate-data";
+import { BAKINFY_CONTACT, getEcosystemLinks } from "../lib/corporate-data";
 import {
   fetchLiveCatalogue,
+  fetchLiveDeliverySummary,
+  fetchLiveInvoiceProfile,
   fetchLivePartnerProgram,
   fetchLiveSiteContent,
 } from "../lib/live-catalogue";
+import { buildBakeryLocalBusinessJsonLd } from "../lib/seo-schema";
 
 export const metadata: Metadata = {
-  title: "BAKINFY — Artisan Cakes, Pastries & Desserts",
+  title: "BAKINFY — 100% Eggless Bakery in India | Cakes, Cheesecakes & Pastries",
   description:
-    "Handcrafted celebration cakes, artisan pastries, chilled tiramisu, and fudge brownies baked fresh daily in Varanasi, India.",
+    "BAKINFY is India's 100% eggless artisan bakery brand, handcrafted fresh daily in Varanasi and expanding across India. Order Whole Cakes from ₹249, Cheesecakes, Cheesecake Slices (₹79), and Pastries (₹39).",
   alternates: {
     canonical: "/",
   },
@@ -24,12 +28,19 @@ export const metadata: Metadata = {
 
 async function LiveHomeContent() {
   const links = getEcosystemLinks();
-  const [{ categories, products }, siteContent, partnerProgram] =
-    await Promise.all([
-      fetchLiveCatalogue(),
-      fetchLiveSiteContent(),
-      fetchLivePartnerProgram(),
-    ]);
+  const [
+    { categories, products },
+    siteContent,
+    partnerProgram,
+    invoiceProfile,
+    deliverySummary,
+  ] = await Promise.all([
+    fetchLiveCatalogue(),
+    fetchLiveSiteContent(),
+    fetchLivePartnerProgram(),
+    fetchLiveInvoiceProfile(),
+    fetchLiveDeliverySummary(),
+  ]);
 
   const featuredProducts = [
     ...products.filter((p) => p.isFeatured),
@@ -60,10 +71,50 @@ async function LiveHomeContent() {
   const isDynamicKitchenImg =
     kitchenImgSrc.startsWith("/api/media/") || kitchenImgSrc.startsWith("http");
 
+  const kitchenHeading =
+    siteContent.kitchenSection.heading === "Baked Fresh. Made With Love."
+      ? "Handcrafted 100% Eggless — Varanasi Central Kitchen to India"
+      : siteContent.kitchenSection.heading;
+
   return (
     <>
+      <JsonLd
+        data={buildBakeryLocalBusinessJsonLd({
+          profile: invoiceProfile,
+          areas: deliverySummary.areas,
+          outlets: deliverySummary.outlets,
+        })}
+      />
+
       {/* 1. Full-Bleed Editorial Hero */}
       <HeroCarousel slides={siteContent.heroSlides} />
+
+      {/* Direct-Order Brand Trust Bar */}
+      <section
+        aria-label="Why choose BAKINFY"
+        className="border-b border-border bg-surface/80"
+      >
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-medium text-navy">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block size-2 rounded-full bg-emerald-600" aria-hidden="true" />
+              100% Dedicated Eggless Kitchen
+            </span>
+            <span className="hidden text-border sm:inline" aria-hidden="true">|</span>
+            <span>Fresh Small-Batch Bakes Daily</span>
+            <span className="hidden text-border md:inline" aria-hidden="true">|</span>
+            <span className="hidden md:inline">Varanasi Launch · Expanding Pan-India</span>
+          </div>
+          <a
+            href={`${BAKINFY_CONTACT.whatsappHref}?text=${encodeURIComponent("Hello BAKINFY, I would like to order fresh eggless cakes.")}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-8 items-center rounded-full border border-navy px-3.5 py-1 text-[11px] font-semibold text-navy hover:bg-navy hover:text-ivory"
+          >
+            Order on WhatsApp
+          </a>
+        </div>
+      </section>
 
       {/* 2. Clean Portrait Category Showcase */}
       <section
@@ -201,7 +252,7 @@ async function LiveHomeContent() {
               Our Central Kitchen
             </p>
             <h2 className="mt-3 text-balance font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl">
-              {siteContent.kitchenSection.heading}
+              {kitchenHeading}
             </h2>
             <p className="mt-3 text-sm leading-6 text-cocoa sm:text-base">
               {siteContent.kitchenSection.description}

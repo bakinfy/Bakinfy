@@ -2,20 +2,45 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumbs } from "../../components/breadcrumbs";
+import { JsonLd } from "../../components/json-ld";
 import { LocationsFinderClient } from "../../components/locations-finder-client";
+import {
+  fetchLiveDeliverySummary,
+  fetchLiveInvoiceProfile,
+} from "../../lib/live-catalogue";
+import { buildBakeryLocalBusinessJsonLd } from "../../lib/seo-schema";
 
 export const metadata: Metadata = {
-  title: "Our Locations & Serviceable Pincodes",
+  title: "Locations, Serviceable Pincodes & Nearby Bakery Outlets | BAKINFY India",
   description:
-    "Search BAKINFY serviceable delivery pincodes and nearby 100% eggless bakery outlets.",
+    "Check BAKINFY cake delivery pincodes, delivery slots, and published 100% eggless bakery outlets in Varanasi and expanding cities across India.",
   alternates: {
     canonical: "/locations",
   },
 };
 
+async function LocationsJsonLd() {
+  const [profile, delivery] = await Promise.all([
+    fetchLiveInvoiceProfile(),
+    fetchLiveDeliverySummary(),
+  ]);
+  return (
+    <JsonLd
+      data={buildBakeryLocalBusinessJsonLd({
+        profile,
+        areas: delivery.areas,
+        outlets: delivery.outlets,
+      })}
+    />
+  );
+}
+
 export default function LocationsPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-16">
+      <Suspense fallback={null}>
+        <LocationsJsonLd />
+      </Suspense>
       <Breadcrumbs
         items={[{ label: "Home", href: "/" }, { label: "Locations" }]}
       />

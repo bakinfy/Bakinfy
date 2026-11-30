@@ -6,9 +6,9 @@ import { ArrowRightIcon, ArrowUpRightIcon } from "../../components/icons";
 import { getEcosystemLinks } from "../../lib/corporate-data";
 
 export const metadata: Metadata = {
-  title: "About BAKINFY",
+  title: "About BAKINFY — India's 100% Eggless Bakery Brand",
   description:
-    "How BAKINFY approaches 100% eggless central-kitchen baking in Varanasi, clear commerce boundaries, and honest food communication.",
+    "Discover BAKINFY, a 100% eggless artisan bakery brand crafted fresh in our Varanasi central kitchen and expanding across India with celebration cakes, cheesecakes, and daily pastries.",
   alternates: {
     canonical: "/about",
   },
@@ -24,12 +24,13 @@ export default function AboutPage() {
       <header className="mt-6 grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="min-w-0 lg:col-span-6">
           <h1 className="text-balance font-display text-4xl font-medium tracking-[-0.03em] text-navy sm:text-5xl lg:text-6xl">
-            Built around one clear bakery discipline in Varanasi.
+            Built as India&apos;s dedicated 100% eggless bakery brand.
           </h1>
           <p className="mt-5 text-lg leading-8 text-cocoa">
-            BAKINFY is a 100% eggless bakery launching in Varanasi, India. Every retail
-            pastry, celebration cake, and wholesale batch originates from a single central
-            kitchen so quality never splinters across channels.
+            BAKINFY is a 100% eggless artisan bakery launching in Varanasi, Uttar Pradesh
+            with a clear vision to expand across India. Every retail pastry, cheesecake,
+            celebration cake, and café supply batch originates from one kitchen craft
+            discipline so quality never splinters as we grow.
           </p>
         </div>
 
@@ -67,13 +68,13 @@ export default function AboutPage() {
           </h2>
           <p className="mt-4 text-base leading-7 text-cocoa">
             You can browse live assortments and place orders on{" "}
-            <a href={links.shop} className="font-semibold text-navy underline">
-              shop.bakinfy.com
-            </a>{" "}
-            and discover verified outlets on{" "}
-            <a href={links.locations} className="font-semibold text-navy underline">
-              locations.bakinfy.com
-            </a>
+            <Link href={links.shop} className="font-semibold text-navy underline">
+              www.bakinfy.com/shop
+            </Link>{" "}
+            and discover verified outlets and delivery pincodes on{" "}
+            <Link href={links.locations} className="font-semibold text-navy underline">
+              www.bakinfy.com/locations
+            </Link>
             . Where delivery zones, hours, or legal terms are still under launch review, we
             mark them transparently rather than inventing placeholder promises.
           </p>

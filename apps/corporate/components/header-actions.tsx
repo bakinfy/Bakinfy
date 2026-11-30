@@ -27,8 +27,8 @@ export function HeaderLocationButton({
   const displayLabel = loc
     ? `${loc.pincode || loc.label.split(",")[0]}`
     : fullWidth
-      ? "Select Varanasi Pincode or Shop Pickup"
-      : "Select Pincode";
+      ? "Check Delivery Pincode or Shop Pickup"
+      : "Delivery Pincode";
 
   if (fullWidth) {
     return (

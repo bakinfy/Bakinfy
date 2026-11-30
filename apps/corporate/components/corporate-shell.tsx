@@ -13,6 +13,7 @@ import { BagDrawer } from "./bag-drawer";
 import { DeliveryPlatformBadges } from "./delivery-platform-badges";
 import { DesktopNavLinks } from "./desktop-nav";
 import { FloatingCheckoutBar } from "./floating-checkout-bar";
+import { FooterLegalMeta } from "./footer-legal-meta";
 import { HeaderBagButton, HeaderLocationButton } from "./header-actions";
 import { SearchIcon, UserIcon } from "./icons";
 import { LocationModal } from "./location-modal";
@@ -189,14 +190,15 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                   </a>
                 ))}
                 <a
-                  href={BAKINFY_CONTACT.whatsappHref}
+                  href={`${BAKINFY_CONTACT.whatsappHref}?text=${encodeURIComponent("Hello BAKINFY, I would like to place an order.")}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`Chat with BAKINFY on WhatsApp (${BAKINFY_CONTACT.phoneDisplay})`}
-                  title={`WhatsApp (${BAKINFY_CONTACT.phoneDisplay})`}
-                  className="inline-flex size-10 items-center justify-center rounded-full border border-gold/50 bg-gold/15 text-gold transition-colors hover:bg-gold hover:text-navy"
+                  aria-label={`Order on WhatsApp with BAKINFY (${BAKINFY_CONTACT.phoneDisplay})`}
+                  title={`Order on WhatsApp (${BAKINFY_CONTACT.phoneDisplay})`}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-full border border-gold bg-gold px-4 py-1.5 text-xs font-semibold text-navy transition-colors hover:bg-ivory"
                 >
                   <SocialBrandIcon label="WhatsApp" />
+                  <span>Order on WhatsApp</span>
                 </a>
               </div>
             </div>
@@ -310,9 +312,15 @@ export function CorporateShell({ children }: { children: ReactNode }) {
             >
               BAKINFY
             </p>
-            <p className="mt-3 text-sm text-ivory/75">
-              BAKINFY · Varanasi, India · Handcrafted Daily
-            </p>
+            <Suspense
+              fallback={
+                <p className="mt-3 text-sm text-ivory/75">
+                  © 2026 BAKINFY · 100% Eggless Artisan Bakery · Varanasi, India
+                </p>
+              }
+            >
+              <FooterLegalMeta />
+            </Suspense>
           </div>
         </div>
       </footer>

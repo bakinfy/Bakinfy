@@ -4,7 +4,9 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import { CANONICAL_APP_ORIGINS } from "@bakinfy/utilities";
 import { CorporateShell } from "../components/corporate-shell";
+import { JsonLd } from "../components/json-ld";
 import { StorefrontProvider } from "../components/storefront-provider";
+import { buildOrganizationAndWebsiteJsonLd } from "../lib/seo-schema";
 import "./globals.css";
 
 const cormorantGaramond = localFont({
@@ -54,12 +56,39 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(CANONICAL_APP_ORIGINS.corporate),
   title: {
-    default: "BAKINFY — Artisan Cakes, Pastries & Desserts",
+    default: "BAKINFY — 100% Eggless Bakery in India | Cakes, Cheesecakes & Pastries",
     template: "%s | BAKINFY",
   },
   description:
-    "Handcrafted celebration cakes, artisan pastries, mascarpone tiramisu, and fudge brownies baked fresh daily in Varanasi, India.",
+    "BAKINFY is India's 100% eggless artisan bakery brand, handcrafted fresh daily in Varanasi and expanding across India. Order Whole Cakes from ₹249, Cheesecakes, Cheesecake Slices (₹79), Fresh Pastries (from ₹39), and Custom Celebration Cakes.",
   applicationName: "BAKINFY",
+  keywords: [
+    "BAKINFY",
+    "Bakinfy Bakery",
+    "Bakinfy India",
+    "100% eggless bakery India",
+    "best bakery near me",
+    "best eggless cake shop Varanasi",
+    "order eggless cakes online India",
+    "cheesecakes Varanasi",
+    "custom celebration cakes India",
+  ],
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: CANONICAL_APP_ORIGINS.corporate,
+    siteName: "BAKINFY",
+    title: "BAKINFY — 100% Eggless Bakery in India | Cakes, Cheesecakes & Pastries",
+    description:
+      "Handcrafted 100% eggless celebration cakes, cheesecakes, cheesecake slices, and daily pastries baked fresh in Varanasi and expanding pan-India.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    site: "@bakinfy",
+    title: "BAKINFY — 100% Eggless Bakery in India",
+    description:
+      "100% eggless Whole Cakes from ₹249, Cheesecakes, Slices (₹79) & Pastries (₹39). Launching Varanasi, expanding across India.",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -69,6 +98,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${cormorantGaramond.variable} ${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
     >
       <body className="h-full bg-background text-foreground">
+        <JsonLd data={buildOrganizationAndWebsiteJsonLd()} />
         <StorefrontProvider>
           <CorporateShell>{children}</CorporateShell>
         </StorefrontProvider>

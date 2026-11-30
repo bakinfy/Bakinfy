@@ -145,64 +145,70 @@ export const VERIFIED_FAQ_TOPICS: readonly FaqTopicGroup[] = [
     summary: "How BAKINFY formulates and bakes in Varanasi.",
     items: [
       {
-        id: "are-all-products-eggless",
-        question: "Are all BAKINFY products 100% eggless?",
+        id: "who-is-bakinfy",
+        question: "What is BAKINFY and where does BAKINFY operate in India?",
         answer:
-          "Yes. Every recipe at BAKINFY — from celebration sponges to tiramisu and brownies — is crafted 100% eggless as our core culinary standard.",
+          "BAKINFY (www.bakinfy.com) is an independent 100% eggless Indian artisan bakery brand headquartered in Varanasi, Uttar Pradesh and expanding across India for retail cakes, cheesecakes, pastries, and B2B café/franchise supply.",
+      },
+      {
+        id: "are-all-products-eggless",
+        question: "Are all BAKINFY cakes, cheesecakes, and pastries 100% eggless?",
+        answer:
+          "Yes. Every recipe at BAKINFY — across Whole Cakes, Fresh Pastries, Whole Cheesecakes, Cheesecake Slices, and Custom Celebration Cakes — is crafted 100% eggless in a dedicated eggless kitchen.",
       },
       {
         id: "central-kitchen-production",
         question: "Where are BAKINFY products baked?",
         answer:
-          "Everything is prepared in our central kitchen in Varanasi, India so every retail box, custom celebration cake, and café supply batch shares one consistent standard.",
+          "All BAKINFY orders currently originate from our Varanasi Central Kitchen so every retail celebration cake, single-serve pastry box, and wholesale dispatch maintains one fresh daily standard as we expand to more Indian cities.",
         relatedHref: "/our-kitchen",
         relatedLabel: "Explore Our Kitchen",
       },
       {
         id: "ingredients-and-allergens",
-        question: "Where can I check ingredient and allergen notes?",
+        question: "Where can I check weight options, ingredient details, and allergen notes?",
         answer:
-          "Verified ingredient, dietary, and allergen details are published individually on each product page at shop.bakinfy.com.",
+          "Each cake page on www.bakinfy.com/shop lists available pack weights (such as 250 g, 500 g, and 1 kg), servings, flavour notes, and storage guidance before checkout.",
       },
     ],
   },
   {
     id: "ordering-and-custom-cakes",
     title: "Ordering & Custom Cakes",
-    summary: "How online storefront orders and custom cake quotes work.",
+    summary: "How online storefront orders, sizes, and custom cake quotes work.",
     items: [
       {
         id: "guest-checkout",
         question: "Can I order without creating an account?",
         answer:
-          "Yes. You can check out as a guest on shop.bakinfy.com with private order-tracking access, or sign in optionally to view your order history.",
+          "Yes. You can check out as a guest on www.bakinfy.com/checkout with private order tracking on www.bakinfy.com/track-order, or sign in via Google or email OTP to view all your orders and quotes.",
       },
       {
         id: "custom-cake-quotations",
-        question: "How do I order a custom celebration cake?",
+        question: "How do I order a custom celebration or wedding cake?",
         answer:
-          "Custom cakes start with a short enquiry on shop.bakinfy.com/custom-cakes. Our team reviews your event date, flavours, and sizing, then sends a written INR quote to accept before payment.",
+          "Submit your event date, weight or tier requirement, and flavour brief at www.bakinfy.com/custom-cakes. Our pastry team reviews your request and sends an itemised INR quotation before confirmation.",
       },
       {
         id: "delivery-dates-and-fees",
-        question: "When will Varanasi delivery areas, slots, and fees be published?",
+        question: "How do I check delivery pincodes, time slots, and outlet locations?",
         answer:
-          "Our Varanasi delivery zones, scheduled date/time windows, and delivery charges are being finalised for launch and will appear clearly at checkout on shop.bakinfy.com.",
-        relatedHref: "/policies/shipping-delivery",
-        relatedLabel: "View Shipping & Delivery updates",
+          "Use Check Delivery Pincode in the header or visit www.bakinfy.com/locations to search active delivery pincodes, scheduled delivery windows, and published outlets.",
+        relatedHref: "/locations",
+        relatedLabel: "Check Delivery Pincodes & Locations",
       },
     ],
   },
   {
     id: "wholesale-and-b2b",
-    title: "Wholesale & Hospitality Supply",
-    summary: "Supplying cafés, hotels, retailers, and corporate events.",
+    title: "Wholesale & Franchise Across India",
+    summary: "Supplying cafés, hotels, retailers, and franchise outlets.",
     items: [
       {
         id: "who-can-apply-b2b",
-        question: "Which businesses can partner with BAKINFY for wholesale?",
+        question: "Which businesses can partner with BAKINFY for franchise or wholesale supply?",
         answer:
-          "Cafés, restaurants, hotels, retailers, event planners, and corporate buyers in Varanasi can apply for a wholesale account on www.bakinfy.com/partners.",
+          "Franchise partners, cafés, restaurants, hotels, retail chiller stockists, and corporate buyers in Varanasi and upcoming Indian cities can apply online at www.bakinfy.com/partners.",
       },
       {
         id: "how-wholesale-pricing-works",

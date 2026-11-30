@@ -6,7 +6,7 @@ const FONT_FILENAME = "cormorant-garamond-latin-600-normal.woff";
 
 let cachedFontData: ArrayBuffer | null = null;
 
-function loadCormorantSemibold(): ArrayBuffer {
+export function loadCormorantSemibold(): ArrayBuffer {
   if (cachedFontData) {
     return cachedFontData;
   }

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { JsonLd } from "../../../components/json-ld";
 import { ProductCard } from "../../../components/product-card";
 import { ProductDetailClient } from "../../../components/product-detail-client";
 import { ProductGallery } from "../../../components/product-gallery";
@@ -12,6 +13,10 @@ import {
   SAMPLE_CATALOGUE_PRODUCTS,
 } from "../../../lib/catalogue-data";
 import { fetchLiveCatalogue } from "../../../lib/live-catalogue";
+import {
+  buildBreadcrumbJsonLd,
+  buildProductJsonLd,
+} from "../../../lib/seo-schema";
 
 export function generateStaticParams() {
   return SAMPLE_CATALOGUE_PRODUCTS.map((product) => ({ slug: product.slug }));
@@ -29,8 +34,8 @@ export async function generateMetadata({
   }
 
   return {
-    title: product.title,
-    description: product.shortDescription,
+    title: `${product.title} — 100% Eggless`,
+    description: `${product.shortDescription} Order 100% eggless ${product.title} from BAKINFY in multiple sizes with fresh daily delivery.`,
     alternates: {
       canonical: `/products/${product.slug}`,
     },
@@ -64,6 +69,20 @@ async function LiveProductDetailContent({
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-28 pt-10 sm:px-6 lg:px-8 lg:py-16">
+      <JsonLd
+        data={[
+          buildProductJsonLd(product),
+          buildBreadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Shop", path: "/shop" },
+            {
+              name: product.categoryTitle,
+              path: `/categories/${product.categorySlug}`,
+            },
+            { name: product.title, path: `/products/${product.slug}` },
+          ]),
+        ]}
+      />
       <div className="flex items-center justify-between gap-4">
         <Link
           href={`/categories/${product.categorySlug}`}

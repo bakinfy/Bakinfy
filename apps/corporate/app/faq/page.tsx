@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumbs } from "../../components/breadcrumbs";
 import { FaqAccordion } from "../../components/faq-accordion";
+import { JsonLd } from "../../components/json-ld";
 import { VERIFIED_FAQ_TOPICS } from "../../lib/corporate-data";
+import { buildFaqJsonLd } from "../../lib/seo-schema";
 
 export const metadata: Metadata = {
-  title: "Frequently Asked Questions",
+  title: "Frequently Asked Questions — BAKINFY India",
   description:
-    "Verified answers on BAKINFY's 100% eggless craft, Varanasi central kitchen, custom-cake quotes, and B2B wholesale supply.",
+    "Verified answers on BAKINFY's 100% eggless kitchen in Varanasi, pan-India expansion, cake weights, custom celebration cake quotes, and franchise / wholesale supply.",
   alternates: {
     canonical: "/faq",
   },
@@ -16,6 +18,7 @@ export const metadata: Metadata = {
 export default function FaqPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-16">
+      <JsonLd data={buildFaqJsonLd(VERIFIED_FAQ_TOPICS)} />
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "FAQ" }]} />
 
       <header className="mt-6 max-w-3xl border-b border-border pb-8">

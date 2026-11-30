@@ -84,17 +84,41 @@ export function ProductCard({
         </Link>
 
         <div className="mt-2 flex items-center justify-between gap-1.5 border-t border-border pt-2 sm:mt-4 sm:gap-3 sm:pt-3.5">
-          <Link href={`/products/${product.slug}`} className="min-w-0">
+          <Link
+            href={`/products/${product.slug}`}
+            aria-label={`${product.title} — ${
+              defaultVariant
+                ? `${product.variants.length > 1 ? "From " : ""}${formatInrFromPaise(defaultVariant.amountPaise)} for ${defaultVariant.label}`
+                : "View sizes and pricing"
+            }`}
+            className="min-w-0"
+          >
             <p className="font-display text-base font-semibold leading-tight text-navy sm:text-xl">
-              {defaultVariant
-                ? formatInrFromPaise(defaultVariant.amountPaise)
-                : ""}
+              {defaultVariant ? (
+                <>
+                  {product.variants.length > 1 ? (
+                    <span className="mr-1 font-sans text-[10px] font-medium text-cocoa uppercase sm:text-[11px]">
+                      From
+                    </span>
+                  ) : null}
+                  {formatInrFromPaise(defaultVariant.amountPaise)}
+                </>
+              ) : (
+                ""
+              )}
             </p>
             <p className="truncate text-[10px] text-cocoa sm:text-xs">
               {defaultVariant ? (
                 <>
                   <span>{defaultVariant.label}</span>
-                  <span className="hidden sm:inline"> · 100% Eggless</span>
+                  {product.variants.length > 1 ? (
+                    <span className="text-caramel">
+                      {" "}
+                      · {product.variants.length} sizes
+                    </span>
+                  ) : (
+                    <span className="hidden sm:inline"> · 100% Eggless</span>
+                  )}
                 </>
               ) : (
                 "Incl. taxes"

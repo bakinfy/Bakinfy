@@ -107,16 +107,16 @@ const DEFAULT_SITE_CONTENT: LiveSiteContent = {
     },
   ],
   kitchenSection: {
-    heading: "Baked Fresh. Made With Love.",
+    heading: "Handcrafted 100% Eggless — Launching in Varanasi, Expanding Across India.",
     description:
       "Every Bakinfy creation is handcrafted 100% eggless using fine couverture chocolate, fresh seasonal fruit and velvety cream.",
     imageSrc: "/images/kitchen-craft.jpg",
     imageAlt:
       "BAKINFY pastry chef finishing a handcrafted 100% eggless cake in our kitchen",
     points: [
-      "100% eggless sponges crafted fresh daily with couverture chocolate & fresh fruit",
-      "Premium Cakes, Cheesecakes (250 g / 500 g / 1 kg) & Fresh Pastries",
-      "Order direct at www.bakinfy.com or find us on Zomato & Swiggy",
+      "100% dedicated eggless sponges crafted fresh daily with couverture chocolate & fresh fruit",
+      "Whole Cakes (250 g / 500 g / 1 kg), Cheesecakes, Cheesecake Slices (₹79) & Pastries (from ₹39)",
+      "Order direct at www.bakinfy.com, on Zomato & Swiggy, or partner with us across India",
     ],
   },
   announcementBanner:
@@ -340,5 +340,83 @@ export async function fetchLivePartnerProgram(): Promise<LivePartnerProgram> {
     return json.data ?? DEFAULT_PARTNER_PROGRAM;
   } catch {
     return DEFAULT_PARTNER_PROGRAM;
+  }
+}
+
+export interface LiveInvoiceProfile {
+  tradeName: string;
+  legalName: string;
+  addressLine: string;
+  phone: string;
+  email: string;
+  gstin: string;
+  fssai: string;
+}
+
+const DEFAULT_INVOICE_PROFILE: LiveInvoiceProfile = {
+  tradeName: "BAKINFY",
+  legalName: "BAKINFY Artisan Bakery",
+  addressLine: "Varanasi, Uttar Pradesh, India",
+  phone: "+91 83180 00757",
+  email: "hello@bakinfy.com",
+  gstin: "TBD",
+  fssai: "TBD",
+};
+
+export async function fetchLiveInvoiceProfile(): Promise<LiveInvoiceProfile> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("catalogue");
+  try {
+    const { status, payload } = await dispatchCachedBackendJson({
+      method: "GET",
+      path: "/invoice-profile",
+    });
+    if (status < 200 || status >= 300) {
+      return DEFAULT_INVOICE_PROFILE;
+    }
+    const json = payload as {
+      data?: { invoiceProfile?: LiveInvoiceProfile };
+    };
+    return json.data?.invoiceProfile ?? DEFAULT_INVOICE_PROFILE;
+  } catch {
+    return DEFAULT_INVOICE_PROFILE;
+  }
+}
+
+export interface LiveDeliveryAreaSummary {
+  id: string;
+  label: string;
+  city?: string;
+  pincodePrefix: string;
+}
+
+export async function fetchLiveDeliverySummary(): Promise<{
+  areas: LiveDeliveryAreaSummary[];
+  outlets: LiveOutletRecord[];
+}> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("outlets");
+  try {
+    const { status, payload } = await dispatchCachedBackendJson({
+      method: "GET",
+      path: "/delivery/options",
+    });
+    if (status < 200 || status >= 300) {
+      return { areas: [], outlets: [] };
+    }
+    const json = payload as {
+      data?: {
+        areas?: LiveDeliveryAreaSummary[];
+        outlets?: LiveOutletRecord[];
+      };
+    };
+    return {
+      areas: json.data?.areas ?? [],
+      outlets: json.data?.outlets ?? [],
+    };
+  } catch {
+    return { areas: [], outlets: [] };
   }
 }

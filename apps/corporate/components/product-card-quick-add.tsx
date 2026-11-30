@@ -39,27 +39,35 @@ export function ProductCardQuickAdd({
 
   if (quantity > 0 && matchingItem) {
     return (
-      <div
-        className="inline-flex h-8 items-center rounded-full border border-navy bg-navy text-[11px] font-semibold text-ivory shadow-soft sm:min-h-10 sm:text-xs"
-        aria-label={`Quantity in bag for ${title}`}
-      >
-        <button
-          type="button"
-          onClick={() => updateBagQuantity(matchingItem.key, -1)}
-          aria-label={`Decrease quantity of ${title}`}
-          className="inline-flex size-8 items-center justify-center rounded-l-full text-xs font-bold hover:bg-white/10 sm:size-10 sm:text-sm"
+      <div className="flex flex-col items-end gap-0.5">
+        <div
+          className="inline-flex h-8 items-center rounded-full border border-navy bg-navy text-[11px] font-semibold text-ivory shadow-soft sm:min-h-10 sm:text-xs"
+          aria-label={`Quantity in bag for ${title}`}
         >
-          −
-        </button>
-        <span className="min-w-4 text-center font-mono text-[11px] sm:min-w-5 sm:text-xs">{quantity}</span>
-        <button
-          type="button"
-          onClick={() => updateBagQuantity(matchingItem.key, 1)}
-          aria-label={`Increase quantity of ${title}`}
-          className="inline-flex size-8 items-center justify-center rounded-r-full text-xs font-bold hover:bg-white/10 sm:size-10 sm:text-sm"
+          <button
+            type="button"
+            onClick={() => updateBagQuantity(matchingItem.key, -1)}
+            aria-label={`Decrease quantity of ${title}`}
+            className="inline-flex size-8 items-center justify-center rounded-l-full text-xs font-bold hover:bg-white/10 sm:size-10 sm:text-sm"
+          >
+            −
+          </button>
+          <span className="min-w-4 text-center font-mono text-[11px] sm:min-w-5 sm:text-xs">{quantity}</span>
+          <button
+            type="button"
+            onClick={() => updateBagQuantity(matchingItem.key, 1)}
+            aria-label={`Increase quantity of ${title}`}
+            className="inline-flex size-8 items-center justify-center rounded-r-full text-xs font-bold hover:bg-white/10 sm:size-10 sm:text-sm"
+          >
+            +
+          </button>
+        </div>
+        <span
+          aria-live="polite"
+          className="text-[9px] font-semibold text-emerald-700 uppercase sm:text-[10px]"
         >
-          +
-        </button>
+          In Bag ✓
+        </span>
       </div>
     );
   }

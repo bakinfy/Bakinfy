@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "../../../components/breadcrumbs";
+import { JsonLd } from "../../../components/json-ld";
 import { MenuSectionsGrid } from "../../../components/menu-sections-grid";
 import { ProductGallery } from "../../../components/product-gallery";
 import {
@@ -11,6 +12,7 @@ import {
   resolveOrderedGalleryMedia,
 } from "../../../lib/catalogue-data";
 import { fetchLiveCatalogue } from "../../../lib/live-catalogue";
+import { buildBreadcrumbJsonLd } from "../../../lib/seo-schema";
 
 export function generateStaticParams() {
   return CATALOGUE_CATEGORIES.map((category) => ({ slug: category.slug }));
@@ -63,6 +65,13 @@ async function LiveCategoryContent({
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-16">
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Shop", path: "/shop" },
+          { name: category.title, path: `/categories/${category.slug}` },
+        ])}
+      />
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },

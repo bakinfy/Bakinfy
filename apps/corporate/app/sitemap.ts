@@ -1,28 +1,58 @@
 import type { MetadataRoute } from "next";
 import { CANONICAL_APP_ORIGINS } from "@bakinfy/utilities";
-import {
-  CATALOGUE_CATEGORIES,
-  SAMPLE_CATALOGUE_PRODUCTS,
-} from "../lib/catalogue-data";
+import { fetchLiveCatalogue } from "../lib/live-catalogue";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = CANONICAL_APP_ORIGINS.corporate;
-  const staticPaths = [
-    "",
-    "/shop",
-    "/custom-cakes",
-    "/about",
-    "/our-kitchen",
-    "/contact",
-    "/faq",
+  const now = new Date();
+  const { categories, products } = await fetchLiveCatalogue();
+
+  const corePaths = [
+    { path: "", priority: 1.0, changeFrequency: "daily" as const },
+    { path: "/shop", priority: 0.95, changeFrequency: "daily" as const },
+    { path: "/locations", priority: 0.9, changeFrequency: "daily" as const },
+    { path: "/custom-cakes", priority: 0.9, changeFrequency: "weekly" as const },
+    { path: "/partners", priority: 0.85, changeFrequency: "weekly" as const },
+    { path: "/about", priority: 0.8, changeFrequency: "weekly" as const },
+    { path: "/our-kitchen", priority: 0.8, changeFrequency: "weekly" as const },
+    { path: "/faq", priority: 0.8, changeFrequency: "weekly" as const },
+    { path: "/contact", priority: 0.75, changeFrequency: "monthly" as const },
+    {
+      path: "/policies/shipping-delivery",
+      priority: 0.5,
+      changeFrequency: "monthly" as const,
+    },
+    {
+      path: "/policies/cancellation-refund",
+      priority: 0.5,
+      changeFrequency: "monthly" as const,
+    },
+    { path: "/policies/privacy", priority: 0.5, changeFrequency: "monthly" as const },
+    { path: "/policies/terms", priority: 0.5, changeFrequency: "monthly" as const },
   ];
 
-  const categoryPaths = CATALOGUE_CATEGORIES.map((c) => `/categories/${c.slug}`);
-  const productPaths = SAMPLE_CATALOGUE_PRODUCTS.map((p) => `/products/${p.slug}`);
-
-  return [...staticPaths, ...categoryPaths, ...productPaths].map((path) => ({
-    url: `${baseUrl}${path || "/"}`,
-    changeFrequency: "weekly",
-    priority: path === "" || path === "/shop" ? 1 : 0.7,
+  const categoryEntries: MetadataRoute.Sitemap = categories.map((c) => ({
+    url: `${baseUrl}/categories/${c.slug}`,
+    lastModified: now,
+    changeFrequency: "daily",
+    priority: 0.9,
   }));
+
+  const productEntries: MetadataRoute.Sitemap = products.map((p) => ({
+    url: `${baseUrl}/products/${p.slug}`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }));
+
+  return [
+    ...corePaths.map((entry) => ({
+      url: `${baseUrl}${entry.path || "/"}`,
+      lastModified: now,
+      changeFrequency: entry.changeFrequency,
+      priority: entry.priority,
+    })),
+    ...categoryEntries,
+    ...productEntries,
+  ];
 }
