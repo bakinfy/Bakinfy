@@ -83,6 +83,30 @@ export function buildOrganizationAndWebsiteJsonLd(): Record<string, unknown> {
           "query-input": "required name=search_term_string",
         },
       },
+      {
+        "@type": "SiteNavigationElement",
+        "@id": `${SITE_URL}/#navigation`,
+        name: [
+          "Shop All Eggless Cakes & Pastries",
+          "Whole Cakes (250g · 500g · 1kg)",
+          "Fresh Pastries",
+          "Whole Cheesecakes",
+          "Custom Celebration Cakes",
+          "Locations & Delivery Pincodes",
+          "Partner & Franchise With BAKINFY",
+          "About BAKINFY",
+        ],
+        url: [
+          `${SITE_URL}/shop`,
+          `${SITE_URL}/categories/cakes`,
+          `${SITE_URL}/categories/pastries`,
+          `${SITE_URL}/categories/cheesecakes`,
+          `${SITE_URL}/custom-cakes`,
+          `${SITE_URL}/locations`,
+          `${SITE_URL}/partners`,
+          `${SITE_URL}/about`,
+        ],
+      },
     ],
   };
 }
