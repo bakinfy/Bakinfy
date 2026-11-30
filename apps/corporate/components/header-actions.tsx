@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { BagIcon, MapPinIcon } from "./icons";
+import { BagIcon, MapPinIcon, SearchIcon } from "./icons";
 import { useStorefront } from "./storefront-provider";
 
 const noopSubscribe = () => () => {};
@@ -82,6 +82,23 @@ export function HeaderLocationButton({
     >
       <MapPinIcon className="size-3.5 shrink-0 text-gold" />
       <span className={compact ? "hidden sm:inline" : "inline"}>{displayLabel}</span>
+    </button>
+  );
+}
+
+export function HeaderSearchButton() {
+  const { setSearchOpen } = useStorefront();
+
+  return (
+    <button
+      type="button"
+      onClick={() => setSearchOpen(true)}
+      aria-label="Search cakes, cheesecakes, and pastries"
+      title="Search BAKINFY menu"
+      className="inline-flex h-9 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-2.5 text-xs font-medium text-ivory transition-colors hover:border-gold hover:text-gold sm:h-10 sm:px-3.5"
+    >
+      <SearchIcon className="size-4 shrink-0" />
+      <span className="hidden lg:inline text-ivory/80">Search cakes…</span>
     </button>
   );
 }

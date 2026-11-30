@@ -14,10 +14,15 @@ import { DeliveryPlatformBadges } from "./delivery-platform-badges";
 import { DesktopNavLinks } from "./desktop-nav";
 import { FloatingCheckoutBar } from "./floating-checkout-bar";
 import { FooterLegalMeta } from "./footer-legal-meta";
-import { HeaderBagButton, HeaderLocationButton } from "./header-actions";
-import { SearchIcon, UserIcon } from "./icons";
+import {
+  HeaderBagButton,
+  HeaderLocationButton,
+  HeaderSearchButton,
+} from "./header-actions";
+import { UserIcon } from "./icons";
 import { LocationModal } from "./location-modal";
 import { MobileNavDrawer } from "./mobile-nav-drawer";
+import { SearchModalServer } from "./search-modal-server";
 
 export interface NavItem {
   label: string;
@@ -112,13 +117,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               <div className="hidden sm:block">
                 <HeaderLocationButton compact />
               </div>
-              <Link
-                href="/search"
-                aria-label="Search bakery menu"
-                className="inline-flex size-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-ivory transition-colors hover:border-gold hover:text-gold sm:size-10"
-              >
-                <SearchIcon className="size-4" />
-              </Link>
+              <HeaderSearchButton />
               <Link
                 href="/account"
                 aria-label="My account and orders"
@@ -144,6 +143,9 @@ export function CorporateShell({ children }: { children: ReactNode }) {
       <BagDrawer />
       <FloatingCheckoutBar />
       <LocationModal />
+      <Suspense fallback={null}>
+        <SearchModalServer />
+      </Suspense>
 
       <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
         {children}

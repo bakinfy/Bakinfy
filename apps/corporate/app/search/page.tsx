@@ -9,7 +9,7 @@ import { fetchLiveCatalogue } from "../../lib/live-catalogue";
 export const metadata: Metadata = {
   title: "Search Bakery Menu",
   description:
-    "Search celebration cakes, artisan pastries, mascarpone tiramisu, and fudge brownies at BAKINFY.",
+    "Search 100% eggless Whole Cakes, Cheesecakes, Cheesecake Slices, and Fresh Pastries at BAKINFY.",
   alternates: {
     canonical: "/search",
   },
@@ -51,7 +51,7 @@ async function SearchResultsContent({
             name="q"
             type="search"
             defaultValue={query}
-            placeholder="Search chocolate, tiramisu, pistachio, brownie..."
+            placeholder="Search chocolate, red velvet, biscoff, cheesecake, pastry…"
             className="block min-h-12 w-full rounded-lg border border-border bg-surface py-3 pl-10 pr-4 text-base text-navy placeholder:text-cocoa/70"
           />
         </div>
