@@ -128,12 +128,20 @@ export class BakinfyEngine {
     }
     await this.initPromise;
 
+    if (this.persistence.didLastLoadFail()) {
+      this.initPromise = null;
+      this.lastHydratedAt = 0;
+    }
+
     if (
       process.env.VERCEL === "1" &&
-      this.persistence.isPostgresActive() &&
+      this.persistence.isCloudStoreActive() &&
       Date.now() - this.lastHydratedAt > 3_000
     ) {
       await this.hydrateAll();
+      if (this.persistence.didLastLoadFail()) {
+        this.lastHydratedAt = 0;
+      }
     }
   }
 
@@ -209,7 +217,10 @@ export class BakinfyEngine {
 
       // --- Public Catalogue, Site Content, Locations, Serviceability ---
       if (method === "GET" && cleanPath === "/catalogue") {
-        return ok(this.adminService.getPublicCatalogue());
+        return ok({
+          ...this.adminService.getPublicCatalogue(),
+          storeHydrated: this.adminService.isHydratedFromStore(),
+        });
       }
 
       if (method === "GET" && cleanPath.startsWith("/catalogue/products/")) {
@@ -433,6 +444,12 @@ export class BakinfyEngine {
         requireAdminClaims(adminToken, ["owner", "catalog_content"]);
         const media = await this.adminService.uploadMedia(input.body);
         return ok({ media }, 201);
+      }
+
+      if (method === "GET" && cleanPath === "/admin/media/library") {
+        requireAdminClaims(adminToken, ["owner", "catalog_content"]);
+        const items = await this.adminService.listMediaLibrary();
+        return ok({ items });
       }
 
       if (method === "GET" && cleanPath === "/admin/orders") {

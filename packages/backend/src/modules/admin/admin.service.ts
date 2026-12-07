@@ -1,5 +1,11 @@
 import crypto, { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import {
@@ -35,7 +41,10 @@ import {
   sendSupabaseEmailOtp,
   verifySupabaseEmailOtp,
 } from "../auth/customer-auth.js";
-import { uploadToSupabaseStorageIfConfigured } from "./supabase-storage.js";
+import {
+  listSupabaseMediaLibrary,
+  uploadToSupabaseStorageIfConfigured,
+} from "./supabase-storage.js";
 
 export interface InvoiceProfile {
   tradeName: string;
@@ -335,6 +344,8 @@ export class AdminService {
     },
   ];
 
+  private hydratedFromStore = false;
+
   private readonly adminOtpChallenges = new Map<
     string,
     { codeHash: string; expiresAt: number }
@@ -370,6 +381,7 @@ export class AdminService {
     }>("live_store", "live-store.json");
 
     if (!parsed) return;
+    this.hydratedFromStore = true;
     if (Array.isArray(parsed.products) && parsed.products.length > 0) {
       const legacyStockUrls = new Set([
         "/images/hero-showcase.jpg",
@@ -388,8 +400,8 @@ export class AdminService {
           seed?.media?.[0]?.url.startsWith("/images/products/"),
         );
         const savedOnlyLegacy =
-          !saved.media ||
-          saved.media.length === 0 ||
+          Array.isArray(saved.media) &&
+          saved.media.length > 0 &&
           saved.media.every((m) => legacyStockUrls.has(m.url));
         if (seed && seedHasStudioSet && savedOnlyLegacy) {
           return { ...saved, media: seed.media };
@@ -947,6 +959,30 @@ export class AdminService {
     } catch {
       throw new CheckoutDomainError("NOT_FOUND", 404, "Media file not found");
     }
+  }
+
+  async listMediaLibrary() {
+    const cloudItems = await listSupabaseMediaLibrary();
+    if (cloudItems.length > 0) {
+      return cloudItems;
+    }
+
+    const uploadsDir = this.persistence.getUploadsDir();
+    if (!existsSync(uploadsDir)) {
+      return [];
+    }
+
+    return readdirSync(uploadsDir)
+      .filter((name) => !name.startsWith("."))
+      .sort()
+      .reverse()
+      .map((name) => ({
+        filename: name,
+        url: `/api/media/${encodeURIComponent(name)}`,
+        type: /\.(mp4|webm|mov)(\?|$)/i.test(name)
+          ? ("video" as const)
+          : ("image" as const),
+      }));
   }
 
   updateVariantPrice(
@@ -1542,6 +1578,10 @@ export class AdminService {
   }
 
   // --- Public Storefront Reads ---
+
+  isHydratedFromStore(): boolean {
+    return this.hydratedFromStore;
+  }
 
   getPublicCatalogue() {
     const activeCategories = [...this.categories]

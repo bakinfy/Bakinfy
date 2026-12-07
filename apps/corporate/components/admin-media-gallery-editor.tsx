@@ -35,6 +35,13 @@ export function mergeMediaWithSmartCover(
   return [...existing, ...added.map((item) => ({ ...item, isPrimary: false }))];
 }
 
+interface LibraryMediaEntry {
+  filename: string;
+  url: string;
+  type: "image" | "video";
+  createdAt?: string;
+}
+
 export function AdminMediaGalleryEditor({
   title = "Photos & Videos",
   subtitle = "Upload multiple photos (JPG, PNG, WebP) and videos (MP4, WebM, MOV up to 25 MB).",
@@ -54,6 +61,40 @@ export function AdminMediaGalleryEditor({
   const [manualType, setManualType] = useState<"image" | "video">("image");
   const [manualUrl, setManualUrl] = useState("");
   const [manualAlt, setManualAlt] = useState("");
+  const [showLibrary, setShowLibrary] = useState(false);
+  const [loadingLibrary, setLoadingLibrary] = useState(false);
+  const [libraryItems, setLibraryItems] = useState<LibraryMediaEntry[]>([]);
+
+  const handleToggleLibrary = async () => {
+    if (showLibrary) {
+      setShowLibrary(false);
+      return;
+    }
+    setShowLibrary(true);
+    setLoadingLibrary(true);
+    try {
+      const res = await fetch("/api/admin/media/library", { cache: "no-store" });
+      if (res.ok) {
+        const json = (await res.json()) as { data?: { items?: LibraryMediaEntry[] } };
+        setLibraryItems(json.data?.items ?? []);
+      }
+    } finally {
+      setLoadingLibrary(false);
+    }
+  };
+
+  const handleAttachLibraryItem = (entry: LibraryMediaEntry) => {
+    const cleanKey = entry.filename.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "item";
+    const newItem: AdminMediaItem = {
+      id: `media-lib-${cleanKey}-${items.length}`,
+      type: entry.type,
+      url: entry.url,
+      alt: defaultAlt || entry.filename.replace(/\.[^.]+$/, ""),
+      isPrimary: false,
+    };
+    onChange(mergeMediaWithSmartCover(items, [newItem]));
+    onStatus?.(`Attached ${entry.filename}. Click Save to publish changes.`);
+  };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
@@ -108,18 +149,82 @@ export function AdminMediaGalleryEditor({
           <h3 className="font-display text-xl font-medium text-navy">{title}</h3>
           <p className="text-xs text-cocoa">{subtitle}</p>
         </div>
-        <label className="bakinfy-pressable inline-flex min-h-10 cursor-pointer items-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground">
-          {uploading ? "Uploading…" : "+ Upload Photos / Videos"}
-          <input
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"
-            onChange={handleFileUpload}
-            disabled={uploading}
-            className="sr-only"
-          />
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleToggleLibrary}
+            className="inline-flex min-h-10 items-center rounded-md border border-navy bg-surface px-3.5 py-2 text-xs font-semibold text-navy hover:bg-navy hover:text-ivory"
+          >
+            {showLibrary ? "Hide Uploaded Library" : "Choose Uploaded Media"}
+          </button>
+          <label className="bakinfy-pressable inline-flex min-h-10 cursor-pointer items-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground">
+            {uploading ? "Uploading…" : "+ Upload Photos / Videos"}
+            <input
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"
+              onChange={handleFileUpload}
+              disabled={uploading}
+              className="sr-only"
+            />
+          </label>
+        </div>
       </div>
+
+      {showLibrary ? (
+        <div className="mt-3 rounded-lg border border-border bg-surface p-3">
+          <p className="text-xs font-semibold text-navy">
+            Uploaded Media Library ({libraryItems.length})
+          </p>
+          {loadingLibrary ? (
+            <p className="mt-2 text-xs text-cocoa">Loading uploaded files…</p>
+          ) : libraryItems.length === 0 ? (
+            <p className="mt-2 text-xs text-cocoa">No uploaded files found yet.</p>
+          ) : (
+            <div className="mt-2 grid max-h-64 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-5">
+              {libraryItems.map((entry) => {
+                const alreadyAdded = items.some((m) => m.url === entry.url);
+                return (
+                  <button
+                    key={entry.url}
+                    type="button"
+                    disabled={alreadyAdded}
+                    onClick={() => handleAttachLibraryItem(entry)}
+                    className={`group flex flex-col overflow-hidden rounded-md border text-left transition-colors ${
+                      alreadyAdded
+                        ? "border-emerald-600/50 bg-emerald-50/40 opacity-65"
+                        : "border-border bg-background hover:border-gold"
+                    }`}
+                  >
+                    <div className="relative aspect-[4/5] w-full bg-background">
+                      {entry.type === "video" ? (
+                        <video
+                          src={entry.url}
+                          muted
+                          playsInline
+                          preload="metadata"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={entry.url}
+                          alt={entry.filename}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      )}
+                    </div>
+                    <span className="truncate px-1.5 py-1 text-[10px] font-medium text-navy">
+                      {alreadyAdded ? "Added ✓" : entry.filename}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : null}
 
       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-4">
         <select

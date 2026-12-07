@@ -171,7 +171,6 @@ export async function fetchLiveCatalogue(): Promise<{
   products: CatalogueProduct[];
 }> {
   "use cache";
-  cacheLife("hours");
   cacheTag("catalogue");
   try {
     const { status, payload } = await dispatchCachedBackendJson({
@@ -179,6 +178,7 @@ export async function fetchLiveCatalogue(): Promise<{
       path: "/catalogue",
     });
     if (status < 200 || status >= 300) {
+      cacheLife("seconds");
       return {
         categories: [...CATALOGUE_CATEGORIES],
         products: [...SAMPLE_CATALOGUE_PRODUCTS],
@@ -188,8 +188,14 @@ export async function fetchLiveCatalogue(): Promise<{
       data?: {
         categories?: ApiCategoryRecord[];
         products?: ApiProductRecord[];
+        storeHydrated?: boolean;
       };
     };
+    if (json.data?.storeHydrated) {
+      cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
+    } else {
+      cacheLife("seconds");
+    }
     const categories: CatalogueCategoryMeta[] = (
       json.data?.categories ?? []
     ).map((c) => {
@@ -220,6 +226,7 @@ export async function fetchLiveCatalogue(): Promise<{
       products,
     };
   } catch {
+    cacheLife("seconds");
     return {
       categories: [...CATALOGUE_CATEGORIES],
       products: [...SAMPLE_CATALOGUE_PRODUCTS],
@@ -251,7 +258,7 @@ export interface LiveOutletRecord {
 
 export async function fetchLiveOutlets(): Promise<LiveOutletRecord[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
   cacheTag("outlets");
   try {
     const { status, payload } = await dispatchCachedBackendJson({
@@ -272,7 +279,7 @@ export async function fetchLiveOutlets(): Promise<LiveOutletRecord[]> {
 
 export async function fetchLiveSiteContent(): Promise<LiveSiteContent> {
   "use cache";
-  cacheLife("hours");
+  cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
   cacheTag("site-content");
   try {
     const { status, payload } = await dispatchCachedBackendJson({
@@ -326,7 +333,7 @@ const DEFAULT_PARTNER_PROGRAM: LivePartnerProgram = {
 
 export async function fetchLivePartnerProgram(): Promise<LivePartnerProgram> {
   "use cache";
-  cacheLife("hours");
+  cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
   cacheTag("partner-program");
   try {
     const { status, payload } = await dispatchCachedBackendJson({
@@ -365,7 +372,7 @@ const DEFAULT_INVOICE_PROFILE: LiveInvoiceProfile = {
 
 export async function fetchLiveInvoiceProfile(): Promise<LiveInvoiceProfile> {
   "use cache";
-  cacheLife("hours");
+  cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
   cacheTag("catalogue");
   try {
     const { status, payload } = await dispatchCachedBackendJson({
@@ -396,7 +403,7 @@ export async function fetchLiveDeliverySummary(): Promise<{
   outlets: LiveOutletRecord[];
 }> {
   "use cache";
-  cacheLife("hours");
+  cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
   cacheTag("outlets");
   try {
     const { status, payload } = await dispatchCachedBackendJson({

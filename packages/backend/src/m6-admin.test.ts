@@ -555,6 +555,21 @@ describe("M6 Admin AAL2 Auth, Catalogue Management, Orders & Quotes", () => {
       );
       assert.equal(pubCakes?.media?.length, 3);
       assert.equal(pubCakes?.media?.[2]?.type, "video");
+      assert.equal(typeof pubCatRes.json().data.storeHydrated, "boolean");
+
+      const unauthLib = await app.inject({
+        method: "GET",
+        url: "/v1/admin/media/library",
+      });
+      assert.equal(unauthLib.statusCode, 401);
+
+      const authLib = await app.inject({
+        method: "GET",
+        url: "/v1/admin/media/library",
+        headers: { "x-admin-session": token },
+      });
+      assert.equal(authLib.statusCode, 200);
+      assert.ok(Array.isArray(authLib.json().data.items));
     } finally {
       await app.close();
     }

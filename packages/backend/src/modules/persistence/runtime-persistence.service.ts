@@ -4,6 +4,11 @@ import {
   createRuntimeStateStoreFromEnv,
   type RuntimeStateStore,
 } from "@bakinfy/database";
+import {
+  isSupabaseStateMirrorEnabled,
+  loadSnapshotFromSupabaseStorage,
+  saveSnapshotToSupabaseStorage,
+} from "../admin/supabase-storage.js";
 
 function resolveExistingSiblingDir(folderName: "data" | "uploads"): string {
   const candidates = [
@@ -27,6 +32,7 @@ export class RuntimePersistenceService {
   private readonly dataDir: string;
   private readonly uploadsDir: string;
   private readonly pendingSaves = new Set<Promise<void>>();
+  private lastLoadFailed = false;
 
   constructor() {
     this.pgStore = createRuntimeStateStoreFromEnv(process.env);
@@ -45,6 +51,14 @@ export class RuntimePersistenceService {
     return this.pgStore.isEnabled();
   }
 
+  isCloudStoreActive(): boolean {
+    return this.pgStore.isEnabled() || isSupabaseStateMirrorEnabled();
+  }
+
+  didLastLoadFail(): boolean {
+    return this.lastLoadFailed;
+  }
+
   getUploadsDir(): string {
     return this.uploadsDir;
   }
@@ -53,12 +67,30 @@ export class RuntimePersistenceService {
     if (this.pgStore.isEnabled()) {
       try {
         const pgData = await this.pgStore.loadSnapshot<T>(namespace);
+        this.lastLoadFailed = false;
         if (pgData !== null) {
           return pgData;
         }
       } catch (err) {
+        this.lastLoadFailed = true;
         console.error(
           `[RuntimePersistence] Failed to load '${namespace}' from PostgreSQL:`,
+          err,
+        );
+      }
+    }
+
+    if (isSupabaseStateMirrorEnabled()) {
+      try {
+        const cloudData = await loadSnapshotFromSupabaseStorage<T>(namespace);
+        this.lastLoadFailed = false;
+        if (cloudData !== null) {
+          return cloudData;
+        }
+      } catch (err) {
+        this.lastLoadFailed = true;
+        console.error(
+          `[RuntimePersistence] Failed to load '${namespace}' from Supabase Storage state:`,
           err,
         );
       }
@@ -88,24 +120,43 @@ export class RuntimePersistenceService {
   save<T>(namespace: string, fileName: string, payload: T): Promise<void> {
     this.saveSyncSnapshot(fileName, payload);
 
-    if (!this.pgStore.isEnabled()) {
-      return Promise.resolve();
+    const tasks: Promise<void>[] = [];
+
+    if (this.pgStore.isEnabled()) {
+      const pgOp = this.pgStore
+        .saveSnapshot(namespace, payload)
+        .catch((err: unknown) => {
+          console.error(
+            `[RuntimePersistence] Failed to save '${namespace}' to PostgreSQL:`,
+            err,
+          );
+        })
+        .finally(() => {
+          this.pendingSaves.delete(pgOp);
+        });
+      this.pendingSaves.add(pgOp);
+      tasks.push(pgOp);
     }
 
-    const op = this.pgStore
-      .saveSnapshot(namespace, payload)
-      .catch((err: unknown) => {
-        console.error(
-          `[RuntimePersistence] Failed to save '${namespace}' to PostgreSQL:`,
-          err,
-        );
-      })
-      .finally(() => {
-        this.pendingSaves.delete(op);
-      });
+    if (isSupabaseStateMirrorEnabled()) {
+      const cloudOp = saveSnapshotToSupabaseStorage(namespace, payload)
+        .catch((err: unknown) => {
+          console.error(
+            `[RuntimePersistence] Failed to mirror '${namespace}' to Supabase Storage:`,
+            err,
+          );
+        })
+        .finally(() => {
+          this.pendingSaves.delete(cloudOp);
+        });
+      this.pendingSaves.add(cloudOp);
+      tasks.push(cloudOp);
+    }
 
-    this.pendingSaves.add(op);
-    return op;
+    if (tasks.length === 0) {
+      return Promise.resolve();
+    }
+    return Promise.allSettled(tasks).then(() => undefined);
   }
 
   /**

@@ -23,7 +23,12 @@ function invalidateStorefrontCaches(subPath: string) {
     return;
   }
 
-  if (subPath === "locations" || subPath.startsWith("locations/")) {
+  if (
+    subPath === "locations" ||
+    subPath.startsWith("locations/") ||
+    subPath === "delivery" ||
+    subPath.startsWith("delivery/")
+  ) {
     revalidateTag("outlets", { expire: 0 });
     return;
   }
