@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatInrFromPaise } from "@bakinfy/utilities";
@@ -8,6 +8,7 @@ import {
   CAKE_FLAVOUR_OPTIONS,
   type CatalogueProduct,
 } from "../lib/catalogue-data";
+import { BAKINFY_CONTACT } from "../lib/corporate-data";
 import { ArrowRightIcon } from "./icons";
 import { LocationSearchBox } from "./location-search-box";
 import { useStorefront } from "./storefront-provider";
@@ -23,7 +24,24 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
     CAKE_FLAVOUR_OPTIONS[0],
   );
   const [cakeMessage, setCakeMessage] = useState("");
-  const [showMoreCraft, setShowMoreCraft] = useState(false);
+  const primaryCtaRef = useRef<HTMLDivElement | null>(null);
+  const [isPrimaryCtaVisible, setIsPrimaryCtaVisible] = useState(true);
+
+  useEffect(() => {
+    const el = primaryCtaRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setIsPrimaryCtaVisible(entry.isIntersecting);
+        }
+      },
+      { threshold: 0.1 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const activeVariant =
     product.variants.find((variant) => variant.id === selectedVariantId) ??
@@ -98,6 +116,7 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
+                  aria-label={`${variant.label} — ${formatInrFromPaise(variant.amountPaise)} (${variant.packDetail})`}
                   onClick={() => setSelectedVariantId(variant.id)}
                   className={`flex min-h-14 flex-col items-start justify-center rounded-xl border px-4 py-3 text-left transition-colors ${
                     isSelected
@@ -132,25 +151,33 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
         {product.categorySlug === "cakes" ? (
           <div className="flex flex-col gap-4">
             <div>
-              <label
-                htmlFor="cake-flavour-select"
-                className="text-xs font-semibold tracking-[0.1em] text-cocoa uppercase"
-              >
+              <p className="text-xs font-semibold tracking-[0.1em] text-cocoa uppercase">
                 Flavour Finish
-              </label>
-              <div className="mt-2">
-                <select
-                  id="cake-flavour-select"
-                  value={selectedFlavour}
-                  onChange={(event) => setSelectedFlavour(event.target.value)}
-                  className="min-h-11 w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-sm text-navy"
-                >
-                  {CAKE_FLAVOUR_OPTIONS.map((flavour) => (
-                    <option key={flavour} value={flavour}>
+              </p>
+              <div
+                role="radiogroup"
+                aria-label="Flavour finish"
+                className="mt-2.5 flex flex-wrap gap-2"
+              >
+                {CAKE_FLAVOUR_OPTIONS.map((flavour) => {
+                  const active = selectedFlavour === flavour;
+                  return (
+                    <button
+                      key={flavour}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setSelectedFlavour(flavour)}
+                      className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                        active
+                          ? "border-navy bg-navy text-ivory"
+                          : "border-border bg-surface text-navy hover:border-gold"
+                      }`}
+                    >
                       {flavour}
-                    </option>
-                  ))}
-                </select>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -194,7 +221,7 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
         </div>
 
         {/* Express Buy Now + Add to Bag + Custom Quote */}
-        <div className="flex flex-col gap-3">
+        <div ref={primaryCtaRef} className="flex flex-col gap-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               type="button"
@@ -219,64 +246,55 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-cocoa">
             <span>UPI (GPay · PhonePe · Paytm) · Cards · Instant GST Invoice</span>
-            <Link
-              href="/custom-cakes"
-              className="font-semibold text-navy underline hover:text-caramel"
-            >
-              Customise multi-tier cake →
-            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href={`${BAKINFY_CONTACT.whatsappHref}?text=${encodeURIComponent(`Hi BAKINFY! I want to order ${product.title} (${activeVariant?.label ?? "500 g"}, 100% Eggless).`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-emerald-800 underline hover:text-navy"
+              >
+                Order on WhatsApp
+              </a>
+              <Link
+                href="/custom-cakes"
+                className="font-semibold text-navy underline hover:text-caramel"
+              >
+                Customise multi-tier cake →
+              </Link>
+            </div>
           </div>
         </div>
+      </div>
 
-        {/* Expandable Chef's Craft Note */}
-        <div className="rounded-xl border border-border bg-surface p-5">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="font-display text-xl font-medium text-navy">
-              In Our Chef&apos;s Words
-            </h2>
+      {/* Sticky Mobile Purchase Bar (visible only when primary CTA scrolls out of view) */}
+      {!isPrimaryCtaVisible ? (
+        <div className="bakinfy-glass-bar fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-2 border-t border-white/70 px-4 py-3 lg:hidden">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold text-navy">
+              {activeVariant?.label} · 100% Eggless
+            </p>
+            <p className="font-display text-lg font-semibold text-navy">
+              {activeVariant ? formatInrFromPaise(activeVariant.amountPaise) : ""}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
-              onClick={() => setShowMoreCraft((prev) => !prev)}
-              className="text-xs font-semibold text-navy underline"
+              onClick={() => handleAddItem(true)}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-navy bg-surface px-3.5 py-2 text-xs font-semibold text-navy"
             >
-              {showMoreCraft ? "Read less" : "Read more"}
+              + Bag
+            </button>
+            <button
+              type="button"
+              onClick={handleBuyNow}
+              className="bakinfy-pressable inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
+            >
+              Buy Now →
             </button>
           </div>
-          <p className="mt-2 text-sm leading-6 text-cocoa">
-            {showMoreCraft
-              ? `${product.craftStory} ${product.storageNote}`
-              : product.craftStory}
-          </p>
         </div>
-      </div>
-
-      {/* Sticky Mobile Purchase Bar (Liquid Glass frosted bottom dock) */}
-      <div className="bakinfy-glass-bar fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-2 border-t border-white/70 px-4 py-3 lg:hidden">
-        <div className="min-w-0">
-          <p className="truncate text-xs font-semibold text-navy">
-            {activeVariant?.label} · 100% Eggless
-          </p>
-          <p className="font-display text-lg font-semibold text-navy">
-            {activeVariant ? formatInrFromPaise(activeVariant.amountPaise) : ""}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => handleAddItem(true)}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-navy bg-surface px-3.5 py-2 text-xs font-semibold text-navy"
-          >
-            + Bag
-          </button>
-          <button
-            type="button"
-            onClick={handleBuyNow}
-            className="bakinfy-pressable inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
-          >
-            Buy Now →
-          </button>
-        </div>
-      </div>
+      ) : null}
     </>
   );
 }

@@ -31,7 +31,7 @@ function renderTierSubgroups(
 
   if (!hasNamedTiers) {
     return (
-      <ul className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-5 lg:grid-cols-3 lg:gap-6">
+      <ul className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4 lg:gap-6">
         {items.map((product, index) => (
           <li key={product.slug}>
             <ProductCard product={product} eager={eagerOffset + index < 4} />
@@ -60,7 +60,7 @@ function renderTierSubgroups(
               {group.list.length} {group.list.length === 1 ? "item" : "items"}
             </span>
           </div>
-          <ul className="mt-3.5 grid grid-cols-2 gap-3 sm:mt-5 sm:gap-5 lg:grid-cols-3 lg:gap-6">
+          <ul className="mt-3.5 grid grid-cols-2 gap-3 sm:mt-5 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4 lg:gap-6">
             {group.list.map((product, index) => (
               <li key={product.slug}>
                 <ProductCard
@@ -89,7 +89,7 @@ export function MenuSectionsGrid({
 }) {
   if (!grouped) {
     return (
-      <ul className="mt-6 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-5 lg:grid-cols-3 lg:gap-6">
+      <ul className="mt-6 grid grid-cols-2 gap-3 sm:mt-10 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4 lg:gap-6">
         {products.map((product, index) => (
           <li key={product.slug}>
             <ProductCard product={product} eager={index < 4} />

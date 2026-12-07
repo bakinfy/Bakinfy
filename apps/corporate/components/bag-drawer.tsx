@@ -120,33 +120,61 @@ export function BagDrawer() {
               </Link>
             </div>
           ) : (
-            <ul className="flex flex-col gap-4">
-              {bagItems.map((item) => (
-                <li
-                  key={item.key}
-                  className="flex gap-3.5 rounded-xl border border-border bg-background p-3.5"
-                >
-                  <div className="relative size-20 shrink-0 overflow-hidden rounded-lg border border-border bg-surface">
-                    <Image
-                      src={item.imageSrc}
-                      alt={item.title}
-                      fill
-                      sizes="80px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="flex min-w-0 flex-1 flex-col justify-between">
-                    <div>
-                      <Link
-                        href={`/products/${item.slug}`}
-                        onClick={() => setBagOpen(false)}
-                        className="line-clamp-1 text-sm font-semibold text-navy hover:underline"
-                      >
-                        {item.title}
-                      </Link>
-                      <p className="mt-0.5 text-xs text-cocoa">
-                        {item.variantLabel} · {item.packDetail}
-                      </p>
+            <ul className="flex flex-col gap-3.5">
+              {bagItems.map((item) => {
+                const isDynamicImage =
+                  item.imageSrc.startsWith("/api/media/") ||
+                  item.imageSrc.startsWith("http");
+                const lineTotalPaise = item.unitPricePaise * item.quantity;
+                return (
+                  <li
+                    key={item.key}
+                    className="flex gap-3 rounded-xl border border-border bg-background p-3 sm:gap-3.5 sm:p-3.5"
+                  >
+                    <div className="relative aspect-[4/5] w-16 shrink-0 self-start overflow-hidden rounded-lg border border-border bg-surface">
+                      {isDynamicImage ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.imageSrc}
+                          alt={item.title}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <Image
+                          src={item.imageSrc}
+                          alt={item.title}
+                          fill
+                          sizes="64px"
+                          className="object-cover"
+                        />
+                      )}
+                    </div>
+                    <div className="flex min-w-0 flex-1 flex-col justify-between">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <Link
+                            href={`/products/${item.slug}`}
+                            onClick={() => setBagOpen(false)}
+                            className="line-clamp-2 text-sm font-semibold leading-snug text-navy hover:underline"
+                          >
+                            {item.title}
+                          </Link>
+                          <p className="mt-0.5 text-xs text-cocoa">
+                            {item.variantLabel} · {item.packDetail}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="font-display text-base font-semibold leading-tight text-navy">
+                            {formatInrFromPaise(lineTotalPaise)}
+                          </p>
+                          {item.quantity > 1 ? (
+                            <p className="text-[10px] text-cocoa">
+                              {formatInrFromPaise(item.unitPricePaise)} each
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+
                       {item.cakeMessage ? (
                         <p className="mt-1 text-xs text-navy">
                           Message: &ldquo;{item.cakeMessage}&rdquo;
@@ -158,46 +186,46 @@ export function BagDrawer() {
                           {item.deliverySlotLabel ? ` (${item.deliverySlotLabel})` : ""}
                         </p>
                       ) : null}
-                    </div>
 
-                    <div className="mt-2.5 flex items-center justify-between gap-2">
-                      <div className="inline-flex items-center rounded-md border border-border bg-surface">
+                      <div className="mt-2.5 flex items-center justify-between gap-2">
+                        <div className="inline-flex items-center rounded-md border border-border bg-surface">
+                          <button
+                            type="button"
+                            aria-label={`Decrease quantity for ${item.title}`}
+                            onClick={() => updateBagQuantity(item.key, -1)}
+                            className="inline-flex size-8 items-center justify-center text-sm font-semibold text-navy hover:bg-background"
+                          >
+                            −
+                          </button>
+                          <span className="px-2.5 text-xs font-semibold text-navy">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Increase quantity for ${item.title}`}
+                            onClick={() => updateBagQuantity(item.key, 1)}
+                            className="inline-flex size-8 items-center justify-center text-sm font-semibold text-navy hover:bg-background"
+                          >
+                            +
+                          </button>
+                        </div>
                         <button
                           type="button"
-                          aria-label={`Decrease quantity for ${item.title}`}
-                          onClick={() => updateBagQuantity(item.key, -1)}
-                          className="inline-flex size-8 items-center justify-center text-sm font-semibold text-navy hover:bg-background"
+                          onClick={() => removeBagItem(item.key)}
+                          className="text-xs font-medium text-cocoa underline hover:text-navy"
                         >
-                          -
-                        </button>
-                        <span className="px-2.5 text-xs font-semibold text-navy">
-                          {item.quantity}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={`Increase quantity for ${item.title}`}
-                          onClick={() => updateBagQuantity(item.key, 1)}
-                          className="inline-flex size-8 items-center justify-center text-sm font-semibold text-navy hover:bg-background"
-                        >
-                          +
+                          Remove
                         </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => removeBagItem(item.key)}
-                        className="text-xs font-medium text-cocoa underline hover:text-navy"
-                      >
-                        Remove
-                      </button>
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           )}
 
           {bagItems.length > 0 ? (
-            <div className="mt-6 rounded-xl border border-border bg-surface p-3.5">
+            <div className="mt-5 rounded-xl border border-border bg-surface p-3.5">
               <p className="text-xs font-semibold tracking-wider text-navy uppercase">
                 Pair With a ₹49–₹79 Treat
               </p>
@@ -207,15 +235,26 @@ export function BagDrawer() {
                 ).map((addon) => (
                   <div
                     key={addon.slug}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2"
+                    className="flex items-center justify-between gap-2.5 rounded-lg border border-border bg-background px-2.5 py-2"
                   >
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-navy">
-                        {addon.title}
-                      </p>
-                      <p className="text-[11px] text-cocoa">
-                        {formatInrFromPaise(addon.amountPaise)}
-                      </p>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="relative aspect-[4/5] w-10 shrink-0 overflow-hidden rounded-md border border-border bg-surface">
+                        <Image
+                          src={addon.imageSrc}
+                          alt={addon.title}
+                          fill
+                          sizes="40px"
+                          className="object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="line-clamp-2 text-xs font-semibold leading-snug text-navy">
+                          {addon.title}
+                        </p>
+                        <p className="text-[11px] font-medium text-cocoa">
+                          {formatInrFromPaise(addon.amountPaise)}
+                        </p>
+                      </div>
                     </div>
                     <button
                       type="button"
@@ -230,7 +269,7 @@ export function BagDrawer() {
                           imageSrc: addon.imageSrc,
                         })
                       }
-                      className="inline-flex min-h-8 shrink-0 items-center rounded-md border border-navy bg-surface px-2.5 text-xs font-semibold text-navy hover:bg-navy hover:text-ivory"
+                      className="inline-flex min-h-8 shrink-0 items-center rounded-full border border-navy bg-surface px-3 text-xs font-semibold text-navy transition-colors hover:bg-navy hover:text-ivory"
                     >
                       + Add
                     </button>

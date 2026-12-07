@@ -135,7 +135,7 @@ export function ProductGallery({
                 aria-label={`Show ${thumbIsVideo ? "video" : "photo"} ${index + 1} of ${title}`}
                 aria-pressed={isSelected}
                 onClick={() => scrollToIndex(index)}
-                className={`relative aspect-square w-16 shrink-0 overflow-hidden rounded-xl border bg-surface transition-colors sm:w-20 ${
+                className={`relative aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-xl border bg-surface transition-colors sm:w-20 ${
                   isSelected
                     ? "border-navy ring-2 ring-gold"
                     : "border-border hover:border-gold"
@@ -179,7 +179,7 @@ export function ProductGallery({
         </div>
       ) : null}
 
-      <div className="group relative aspect-square w-full flex-1 overflow-hidden rounded-2xl border border-border bg-surface">
+      <div className="group relative aspect-[4/5] w-full flex-1 overflow-hidden rounded-2xl border border-border bg-surface">
         <div
           ref={trackRef}
           onScroll={handleTrackScroll}

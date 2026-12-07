@@ -82,21 +82,22 @@ export function ProductCardQuickAdd({
         </div>
       ) : null}
 
-      <div className="flex items-center justify-between gap-1.5 sm:gap-3">
-        <div className="min-w-0">
+      <div className="flex min-h-10 items-center justify-between gap-1.5 sm:min-h-11 sm:gap-3">
+        <div className="min-w-0 flex-1">
           <p className="font-display text-base font-semibold leading-tight text-navy sm:text-xl">
             {formatInrFromPaise(activeVariant.amountPaise)}
           </p>
           <p className="truncate text-[10px] text-cocoa sm:text-xs">
-            <span>{activeVariant.label}</span>
-            <span className="hidden sm:inline"> · {activeVariant.packDetail}</span>
+            {variants.length > 1
+              ? activeVariant.packDetail
+              : activeVariant.label}
           </p>
         </div>
 
         {quantity > 0 && matchingItem ? (
-          <div className="flex flex-col items-end gap-0.5">
+          <div className="shrink-0">
             <div
-              className="inline-flex h-8 items-center rounded-full border border-navy bg-navy text-[11px] font-semibold text-ivory shadow-soft sm:min-h-10 sm:text-xs"
+              className="inline-flex h-8 items-center rounded-full border border-navy bg-navy text-[11px] font-semibold text-ivory shadow-soft sm:h-10 sm:text-xs"
               aria-label={`Quantity in bag for ${title} (${activeVariant.label})`}
             >
               <button
@@ -119,11 +120,8 @@ export function ProductCardQuickAdd({
                 +
               </button>
             </div>
-            <span
-              aria-live="polite"
-              className="text-[9px] font-semibold text-emerald-700 uppercase sm:text-[10px]"
-            >
-              {justAdded ? "Added ✓" : "In Bag ✓"}
+            <span aria-live="polite" className="sr-only">
+              {justAdded ? `${title} added to bag` : `${quantity} in bag`}
             </span>
           </div>
         ) : (
@@ -146,7 +144,7 @@ export function ProductCardQuickAdd({
               setJustAdded(true);
             }}
             aria-label={`Add ${title} (${activeVariant.label}) to bag`}
-            className="bakinfy-pressable inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-navy bg-primary px-2.5 text-[11px] font-semibold tracking-[0.06em] text-primary-foreground uppercase shadow-soft sm:min-h-10 sm:px-4 sm:text-xs sm:tracking-[0.08em]"
+            className="bakinfy-pressable inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-navy bg-primary px-2.5 text-[11px] font-semibold tracking-[0.06em] text-primary-foreground uppercase shadow-soft sm:h-10 sm:px-4 sm:text-xs sm:tracking-[0.08em]"
           >
             <span>+ Add</span>
           </button>

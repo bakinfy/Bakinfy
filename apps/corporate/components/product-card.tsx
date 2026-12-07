@@ -9,9 +9,8 @@ import { ProductCardQuickAdd } from "./product-card-quick-add";
 
 /**
  * Bakingo-inspired luxury product card:
- * - Compact 2-column density on phones (`aspect-[4/3]`, tight padding, veg eggless indicator)
- * - Generous editorial breathing room on tablet/desktop (`sm:aspect-square`, `sm:p-4 lg:p-5`)
- * - Swipeable/scrollable image carousel when multiple photos exist + interactive size pills (`250g / 500g / 1kg`)
+ * - True 4:5 portrait photo framing across mobile 2-column & desktop grids (matches uploaded 4:5 cake photos without top/bottom cropping)
+ * - Soft editorial card elevation, swipeable image carousel, veg eggless indicator, and interactive size pills (`250g / 500g / 1kg`)
  */
 export function ProductCard({
   product,
@@ -33,8 +32,8 @@ export function ProductCard({
     mediaUrl.startsWith("/api/media/") || mediaUrl.startsWith("http");
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors hover:border-gold sm:rounded-2xl">
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-background sm:aspect-square">
+    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border/80 bg-surface shadow-[0_2px_10px_rgba(24,45,113,0.04)] transition-all duration-200 hover:border-gold hover:shadow-[0_10px_28px_rgba(24,45,113,0.10)] sm:rounded-2xl">
+      <div className="relative aspect-[4/5] w-full overflow-hidden bg-background">
         {orderedMedia.length > 1 ? (
           <ProductCardMediaCarousel
             slug={product.slug}
@@ -73,7 +72,7 @@ export function ProductCard({
                 alt={primaryMedia.alt || product.imageAlt}
                 fill
                 loading={eager ? "eager" : "lazy"}
-                sizes="(min-width: 1024px) 340px, (min-width: 640px) 46vw, 46vw"
+                sizes="(min-width: 1280px) 290px, (min-width: 1024px) 31vw, 46vw"
                 className="bakinfy-card-media object-cover"
               />
             )}
@@ -90,15 +89,15 @@ export function ProductCard({
         </span>
 
         {product.isFeatured ? (
-          <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-navy/95 px-2 py-0.5 text-[9px] font-semibold tracking-[0.06em] text-gold uppercase sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[10px]">
+          <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-navy/90 px-2 py-0.5 text-[9px] font-semibold tracking-[0.06em] text-gold uppercase shadow-xs backdrop-blur-xs sm:left-3 sm:top-3 sm:px-2.5 sm:py-0.5 sm:text-[10px]">
             Bestseller
           </span>
         ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col justify-between p-2.5 sm:p-4 lg:p-5">
+      <div className="flex flex-1 flex-col justify-between p-2.5 sm:p-4">
         <Link href={`/products/${product.slug}`} className="block">
-          <h3 className="line-clamp-2 min-h-[2.25rem] font-display text-[15px] leading-[1.2] font-medium text-navy group-hover:text-caramel sm:min-h-[3.1rem] sm:text-xl sm:leading-snug">
+          <h3 className="line-clamp-2 min-h-[2.25rem] font-display text-[15px] leading-[1.2] font-medium text-navy transition-colors group-hover:text-caramel sm:min-h-[2.95rem] sm:text-[19px] sm:leading-snug">
             {product.title}
           </h3>
         </Link>

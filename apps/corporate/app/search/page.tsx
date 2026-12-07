@@ -80,10 +80,10 @@ async function SearchResultsContent({
       </p>
 
       {results.length > 0 ? (
-        <ul className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4 lg:gap-6">
           {results.map((product, index) => (
             <li key={product.slug}>
-              <ProductCard product={product} eager={index < 3} />
+              <ProductCard product={product} eager={index < 4} />
             </li>
           ))}
         </ul>

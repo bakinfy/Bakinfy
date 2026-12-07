@@ -15,6 +15,7 @@ const HIDDEN_PREFIXES = [
   "/invoice",
   "/partners/portal",
   "/order/",
+  "/products/",
 ] as const;
 
 function formatProductSlugTitle(pathname: string): string | null {
@@ -136,13 +137,12 @@ export function FloatingWhatsAppDongle() {
   });
 
   const whatsappUrl = `${BAKINFY_CONTACT.whatsappHref}?text=${encodeURIComponent(message)}`;
-  const hasBottomMobileBar =
-    totalBagCount > 0 || pathname.startsWith("/products/");
+  const hasMobileBottomBar = totalBagCount > 0;
 
   return (
     <div
-      className={`fixed right-3 z-40 flex items-center gap-2 sm:right-5 ${
-        hasBottomMobileBar ? "bottom-24 sm:bottom-24" : "bottom-4 sm:bottom-5"
+      className={`fixed right-3 bottom-4 z-40 items-center gap-2 sm:right-5 sm:bottom-5 ${
+        hasMobileBottomBar ? "hidden sm:flex" : "flex"
       }`}
     >
       {!bubbleDismissed ? (

@@ -91,7 +91,7 @@ export function ProductCardMediaCarousel({
                   alt={item.alt || title}
                   fill
                   loading={eager && idx === 0 ? "eager" : "lazy"}
-                  sizes="(min-width: 1024px) 340px, (min-width: 640px) 46vw, 46vw"
+                  sizes="(min-width: 1280px) 290px, (min-width: 1024px) 31vw, 46vw"
                   className="bakinfy-card-media object-cover"
                 />
               )}
@@ -109,7 +109,7 @@ export function ProductCardMediaCarousel({
           scrollTo(activeIndex > 0 ? activeIndex - 1 : media.length - 1);
         }}
         aria-label={`Previous photo of ${title}`}
-        className="hidden sm:group-hover:inline-flex absolute left-2 top-1/2 z-10 size-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-sm font-bold text-navy shadow-soft hover:bg-surface"
+        className="hidden sm:inline-flex sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-150 absolute left-2 top-1/2 z-10 size-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-sm font-bold text-navy shadow-soft hover:bg-surface"
       >
         ‹
       </button>
@@ -121,12 +121,12 @@ export function ProductCardMediaCarousel({
           scrollTo(activeIndex < media.length - 1 ? activeIndex + 1 : 0);
         }}
         aria-label={`Next photo of ${title}`}
-        className="hidden sm:group-hover:inline-flex absolute right-2 top-1/2 z-10 size-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-sm font-bold text-navy shadow-soft hover:bg-surface"
+        className="hidden sm:inline-flex sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-150 absolute right-2 top-1/2 z-10 size-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-sm font-bold text-navy shadow-soft hover:bg-surface"
       >
         ›
       </button>
 
-      <div className="pointer-events-auto absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-navy/65 px-2 py-1 backdrop-blur-xs">
+      <div className="pointer-events-auto absolute bottom-1.5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-navy/50 px-1.5 py-0.5 backdrop-blur-xs sm:bottom-2 sm:px-2 sm:py-1">
         {media.map((item, idx) => (
           <button
             key={`${slug}-card-dot-${item.id}-${idx}`}
@@ -137,8 +137,8 @@ export function ProductCardMediaCarousel({
               e.stopPropagation();
               scrollTo(idx);
             }}
-            className={`h-1.5 rounded-full transition-all ${
-              idx === activeIndex ? "w-3 bg-gold" : "w-1.5 bg-white/60"
+            className={`h-1 rounded-full transition-all sm:h-1.5 ${
+              idx === activeIndex ? "w-3 bg-gold" : "w-1 bg-white/70 sm:w-1.5"
             }`}
           />
         ))}

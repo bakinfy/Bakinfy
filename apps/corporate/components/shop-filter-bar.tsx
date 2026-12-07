@@ -137,9 +137,9 @@ export function ShopFilterBar({
   return (
     <>
       {/* Single sleek horizontal rail — inspired by Bakingo mobile filter bar */}
-      <div className="mt-3 sm:mt-5">
+      <div className="relative mt-3 sm:mt-5">
         <div
-          className="bakinfy-no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto py-0.5 sm:flex-wrap sm:gap-2.5 sm:overflow-visible"
+          className="bakinfy-no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto py-0.5 pr-7 sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:pr-0"
           role="region"
           aria-label="Filter and sort menu"
         >
@@ -211,6 +211,10 @@ export function ShopFilterBar({
             );
           })}
         </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent sm:hidden"
+        />
       </div>
 
       {/* Bottom Sheet (mobile) / Clean Centered Popover (desktop) — never clipped by scroll rail */}

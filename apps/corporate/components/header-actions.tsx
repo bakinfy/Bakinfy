@@ -118,7 +118,7 @@ export function HeaderBagButton() {
     <button
       type="button"
       onClick={() => setBagOpen(true)}
-      aria-label={`Open order bag (${count} items)`}
+      aria-label={`Open order bag (${count} ${count === 1 ? "item" : "items"})`}
       className="relative inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 text-xs font-semibold text-ivory transition-colors hover:border-gold sm:min-h-10 sm:px-3"
     >
       <BagIcon className="size-4 shrink-0 text-gold" />

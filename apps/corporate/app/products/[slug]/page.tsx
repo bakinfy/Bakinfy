@@ -8,7 +8,6 @@ import { ProductDetailClient } from "../../../components/product-detail-client";
 import { ProductGallery } from "../../../components/product-gallery";
 import { RecentlyViewedStrip } from "../../../components/recently-viewed-strip";
 import {
-  getProductBySlug,
   resolveOrderedGalleryMedia,
   SAMPLE_CATALOGUE_PRODUCTS,
 } from "../../../lib/catalogue-data";
@@ -28,7 +27,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const { products } = await fetchLiveCatalogue();
+  const product = products.find((p) => p.slug === slug);
   if (!product) {
     return { title: "Bakery Creation" };
   }
@@ -65,7 +65,7 @@ async function LiveProductDetailContent({
       (item) =>
         item.categorySlug === product.categorySlug && item.slug !== product.slug,
     )
-    .slice(0, 3);
+    .slice(0, 4);
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-28 pt-10 sm:px-6 lg:px-8 lg:py-16">
@@ -160,7 +160,7 @@ async function LiveProductDetailContent({
               View collection
             </Link>
           </div>
-          <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-4 lg:gap-6">
             {related.map((item) => (
               <li key={item.slug}>
                 <ProductCard product={item} />
