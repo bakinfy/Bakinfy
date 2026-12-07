@@ -49,7 +49,8 @@ function GallerySlideContent({
         alt={item.alt || `${title} — view ${index + 1}` || alt}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
-        className="h-full w-full object-cover"
+        draggable={false}
+        className="h-full w-full select-none object-cover"
       />
     );
   }
@@ -60,8 +61,9 @@ function GallerySlideContent({
       alt={item.alt || `${title} — view ${index + 1}` || alt}
       fill
       priority={priority}
+      draggable={false}
       sizes="(min-width: 1024px) 520px, 94vw"
-      className="object-cover"
+      className="select-none object-cover"
     />
   );
 }
@@ -196,7 +198,8 @@ export function ProductGallery({
               scrollToIndex(selectedIndex - 1);
             }
           }}
-          className="bakinfy-no-scrollbar flex h-full w-full snap-x snap-mandatory overflow-x-auto scroll-smooth overscroll-x-contain touch-pan-y"
+          style={{ touchAction: "pan-x pan-y" }}
+          className="bakinfy-no-scrollbar flex h-full w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain select-none"
         >
           {items.map((item, index) => (
             <div
@@ -243,7 +246,7 @@ export function ProductGallery({
                 )
               }
               aria-label={`Previous image of ${title}`}
-              className="absolute left-3 top-1/2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface/90 text-navy shadow-soft backdrop-blur-xs transition-opacity hover:border-gold hover:bg-surface sm:size-10 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+              className="hidden lg:inline-flex lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 absolute left-3 top-1/2 size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface/90 text-navy shadow-soft backdrop-blur-xs transition-opacity hover:border-gold hover:bg-surface"
             >
               ‹
             </button>
@@ -255,7 +258,7 @@ export function ProductGallery({
                 )
               }
               aria-label={`Next image of ${title}`}
-              className="absolute right-3 top-1/2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface/90 text-navy shadow-soft backdrop-blur-xs transition-opacity hover:border-gold hover:bg-surface sm:size-10 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+              className="hidden lg:inline-flex lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 absolute right-3 top-1/2 size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface/90 text-navy shadow-soft backdrop-blur-xs transition-opacity hover:border-gold hover:bg-surface"
             >
               ›
             </button>

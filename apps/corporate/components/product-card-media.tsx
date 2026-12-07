@@ -53,7 +53,8 @@ export function ProductCardMediaCarousel({
       <div
         ref={trackRef}
         onScroll={handleScroll}
-        className="bakinfy-no-scrollbar flex h-full w-full snap-x snap-mandatory overflow-x-auto scroll-smooth overscroll-x-contain touch-pan-y"
+        style={{ touchAction: "pan-x pan-y" }}
+        className="bakinfy-no-scrollbar flex h-full w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain select-none"
       >
         {media.map((item, idx) => {
           const isVideo = item.type === "video" || isVideoUrl(item.url);
@@ -83,7 +84,8 @@ export function ProductCardMediaCarousel({
                   alt={item.alt || title}
                   loading={eager && idx === 0 ? "eager" : "lazy"}
                   decoding="async"
-                  className="bakinfy-card-media h-full w-full object-cover"
+                  draggable={false}
+                  className="bakinfy-card-media h-full w-full select-none object-cover"
                 />
               ) : (
                 <Image
@@ -91,8 +93,9 @@ export function ProductCardMediaCarousel({
                   alt={item.alt || title}
                   fill
                   loading={eager && idx === 0 ? "eager" : "lazy"}
+                  draggable={false}
                   sizes="(min-width: 1280px) 290px, (min-width: 1024px) 31vw, 46vw"
-                  className="bakinfy-card-media object-cover"
+                  className="bakinfy-card-media select-none object-cover"
                 />
               )}
             </Link>
@@ -109,7 +112,7 @@ export function ProductCardMediaCarousel({
           scrollTo(activeIndex > 0 ? activeIndex - 1 : media.length - 1);
         }}
         aria-label={`Previous photo of ${title}`}
-        className="hidden sm:inline-flex sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-150 absolute left-2 top-1/2 z-10 size-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-sm font-bold text-navy shadow-soft hover:bg-surface"
+        className="hidden lg:inline-flex lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-150 absolute left-2 top-1/2 z-10 size-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-sm font-bold text-navy shadow-soft hover:bg-surface"
       >
         ‹
       </button>
@@ -121,7 +124,7 @@ export function ProductCardMediaCarousel({
           scrollTo(activeIndex < media.length - 1 ? activeIndex + 1 : 0);
         }}
         aria-label={`Next photo of ${title}`}
-        className="hidden sm:inline-flex sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-150 absolute right-2 top-1/2 z-10 size-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-sm font-bold text-navy shadow-soft hover:bg-surface"
+        className="hidden lg:inline-flex lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-150 absolute right-2 top-1/2 z-10 size-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface/90 text-sm font-bold text-navy shadow-soft hover:bg-surface"
       >
         ›
       </button>
