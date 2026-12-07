@@ -103,7 +103,7 @@ async function LiveProductDetailContent({
 
         <div className="flex flex-col gap-6 lg:col-span-6">
           <div>
-            <h1 className="text-balance font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl">
+            <h1 className="text-balance font-display text-3xl font-semibold tracking-[-0.025em] text-navy sm:text-5xl">
               {product.title}
             </h1>
             <p className="mt-3 text-base leading-7 text-cocoa">

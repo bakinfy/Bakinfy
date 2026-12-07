@@ -43,6 +43,16 @@ const cormorantGaramond = localFont({
       weight: "600",
       style: "italic",
     },
+    {
+      path: "../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-700-normal.woff2",
+      weight: "700",
+      style: "normal",
+    },
+    {
+      path: "../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-700-italic.woff2",
+      weight: "700",
+      style: "italic",
+    },
   ],
 });
 

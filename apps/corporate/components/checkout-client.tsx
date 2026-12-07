@@ -971,27 +971,27 @@ export function CheckoutClient({
         <dl className="mt-4 flex flex-col gap-2 border-t border-border pt-4 text-sm">
           <div className="flex justify-between">
             <dt className="text-cocoa">Subtotal</dt>
-            <dd className="font-medium text-navy">
+            <dd className="font-semibold text-navy tabular-nums">
               {formatInrFromPaise(subtotalPaise)}
             </dd>
           </div>
           {discountPaise > 0 && appliedCoupon ? (
             <div className="flex justify-between text-emerald-800">
               <dt>Promo ({appliedCoupon.code})</dt>
-              <dd className="font-semibold">−{formatInrFromPaise(discountPaise)}</dd>
+              <dd className="font-semibold tabular-nums">−{formatInrFromPaise(discountPaise)}</dd>
             </div>
           ) : null}
           <div className="flex justify-between">
             <dt className="text-cocoa">
               {fulfilmentMode === "pickup" ? "Shop Pickup Fee" : "Delivery & Slot Fee"}
             </dt>
-            <dd className="font-medium text-navy">
+            <dd className="font-semibold text-navy tabular-nums">
               {formatInrFromPaise(totalDeliveryPaise)}
             </dd>
           </div>
           <div className="flex justify-between border-t border-border pt-3 text-base font-semibold text-navy">
             <dt>Total Payable</dt>
-            <dd className="font-display text-2xl">
+            <dd className="font-sans text-xl font-bold tracking-[-0.02em] tabular-nums">
               {formatInrFromPaise(grandTotalPaise)}
             </dd>
           </div>

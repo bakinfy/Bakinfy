@@ -69,10 +69,10 @@ export function ProductCardQuickAdd({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => setSelectedVariantId(variant.id)}
-                className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold transition-colors sm:px-2 sm:text-[11px] ${
+                className={`rounded-md border px-2 py-0.5 text-[10px] tracking-[-0.01em] transition-colors sm:px-2.5 sm:text-[11px] ${
                   isSelected
-                    ? "border-navy bg-navy text-ivory"
-                    : "border-border bg-background text-navy hover:border-gold"
+                    ? "border-navy bg-navy font-semibold text-ivory"
+                    : "border-border bg-background font-medium text-navy hover:border-gold"
                 }`}
               >
                 {variant.label}
@@ -84,10 +84,10 @@ export function ProductCardQuickAdd({
 
       <div className="flex min-h-10 items-center justify-between gap-1.5 sm:min-h-11 sm:gap-3">
         <div className="min-w-0 flex-1">
-          <p className="font-display text-base font-semibold leading-tight text-navy sm:text-xl">
+          <p className="font-sans text-[16px] font-bold leading-tight tracking-[-0.02em] text-navy tabular-nums sm:text-[19px]">
             {formatInrFromPaise(activeVariant.amountPaise)}
           </p>
-          <p className="truncate text-[10px] text-cocoa sm:text-xs">
+          <p className="mt-0.5 truncate text-[11px] font-medium text-cocoa sm:text-xs">
             {variants.length > 1
               ? activeVariant.packDetail
               : activeVariant.label}

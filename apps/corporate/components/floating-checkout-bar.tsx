@@ -50,9 +50,9 @@ export function FloatingCheckoutBar() {
           <p className="text-[11px] font-semibold tracking-[0.08em] text-gold uppercase">
             {totalBagCount} {totalBagCount === 1 ? "item" : "items"} in bag · View
           </p>
-          <p className="font-display text-lg font-semibold text-white">
+          <p className="font-sans text-[17px] font-bold tracking-[-0.015em] text-white tabular-nums">
             {formatInrFromPaise(subtotalPaise)}{" "}
-            <span className="font-sans text-[11px] font-normal text-ivory/75">
+            <span className="text-[11px] font-normal tracking-normal text-ivory/75">
               incl. taxes
             </span>
           </p>

@@ -81,9 +81,9 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
             <p className="text-xs font-semibold tracking-[0.08em] text-cocoa uppercase">
               100% Eggless · Fresh Bake
             </p>
-            <p className="mt-1 font-display text-3xl font-medium text-navy">
+            <p className="mt-1 font-sans text-2xl font-bold tracking-[-0.025em] text-navy tabular-nums sm:text-3xl">
               {activeVariant ? formatInrFromPaise(activeVariant.amountPaise) : ""}{" "}
-              <span className="font-sans text-xs font-normal text-cocoa">
+              <span className="text-xs font-medium tracking-normal text-cocoa">
                 (Inclusive of GST)
               </span>
             </p>
@@ -127,7 +127,7 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
                   <div className="flex w-full items-center justify-between gap-2">
                     <span className="text-sm font-semibold">{variant.label}</span>
                     <span
-                      className={`text-sm font-semibold ${
+                      className={`font-sans text-sm font-bold tabular-nums ${
                         isSelected ? "text-gold" : "text-navy"
                       }`}
                     >
@@ -273,7 +273,7 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
             <p className="truncate text-xs font-semibold text-navy">
               {activeVariant?.label} · 100% Eggless
             </p>
-            <p className="font-display text-lg font-semibold text-navy">
+            <p className="font-sans text-lg font-bold tracking-[-0.02em] text-navy tabular-nums">
               {activeVariant ? formatInrFromPaise(activeVariant.amountPaise) : ""}
             </p>
           </div>

@@ -159,10 +159,10 @@ async function LiveHomeContent() {
                       />
                     )}
                   </div>
-                  <h3 className="mt-3.5 font-display text-xl font-medium text-navy group-hover:text-caramel">
+                  <h3 className="mt-3 font-sans text-[15px] font-semibold tracking-[-0.015em] text-navy group-hover:text-caramel sm:text-[17px]">
                     {category.title}
                   </h3>
-                  <p className="mt-0.5 text-xs text-cocoa">{category.badge}</p>
+                  <p className="mt-0.5 text-xs font-medium text-cocoa">{category.badge}</p>
                 </Link>
               </li>
             );

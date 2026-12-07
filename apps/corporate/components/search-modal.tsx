@@ -199,7 +199,7 @@ export function SearchModal({
                       onClick={() => setSearchOpen(false)}
                       className="flex items-center gap-3 rounded-xl border border-border bg-background p-2.5 transition-colors hover:border-gold"
                     >
-                      <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-surface">
+                      <div className="relative aspect-[4/5] w-12 shrink-0 overflow-hidden rounded-lg bg-surface">
                         {isDynamic ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -225,9 +225,9 @@ export function SearchModal({
                           {item.categoryTitle}
                         </p>
                         {item.startingPricePaise > 0 ? (
-                          <p className="mt-0.5 font-display text-sm font-semibold text-navy">
+                          <p className="mt-0.5 font-sans text-sm font-bold tracking-[-0.015em] text-navy tabular-nums">
                             {formatInrFromPaise(item.startingPricePaise)}{" "}
-                            <span className="font-sans text-[10px] font-normal text-cocoa">
+                            <span className="text-[10px] font-medium tracking-normal text-cocoa">
                               · {item.variantLabel}
                             </span>
                           </p>

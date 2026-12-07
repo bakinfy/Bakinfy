@@ -164,11 +164,11 @@ export function BagDrawer() {
                           </p>
                         </div>
                         <div className="shrink-0 text-right">
-                          <p className="font-display text-base font-semibold leading-tight text-navy">
+                          <p className="font-sans text-[15px] font-bold leading-tight tracking-[-0.015em] text-navy tabular-nums">
                             {formatInrFromPaise(lineTotalPaise)}
                           </p>
                           {item.quantity > 1 ? (
-                            <p className="text-[10px] text-cocoa">
+                            <p className="text-[10px] font-medium text-cocoa tabular-nums">
                               {formatInrFromPaise(item.unitPricePaise)} each
                             </p>
                           ) : null}
@@ -282,8 +282,8 @@ export function BagDrawer() {
 
         <div className="border-t border-border bg-background p-5">
           <div className="flex items-center justify-between text-sm">
-            <span className="text-cocoa">Subtotal</span>
-            <span className="font-display text-xl font-semibold text-navy">
+            <span className="font-medium text-cocoa">Subtotal</span>
+            <span className="font-sans text-lg font-bold tracking-[-0.02em] text-navy tabular-nums">
               {formatInrFromPaise(subtotalPaise)}
             </span>
           </div>
