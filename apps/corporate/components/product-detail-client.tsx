@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { formatInrFromPaise } from "@bakinfy/utilities";
 import {
   CAKE_FLAVOUR_OPTIONS,
+  getDefaultVariant,
   type CatalogueProduct,
 } from "../lib/catalogue-data";
 import { BAKINFY_CONTACT } from "../lib/corporate-data";
@@ -18,7 +19,7 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
   const router = useRouter();
   const { addToBag } = useStorefront();
   const [selectedVariantId, setSelectedVariantId] = useState(
-    product.variants[0]?.id ?? "",
+    () => getDefaultVariant(product.variants)?.id ?? "",
   );
   const [selectedFlavour, setSelectedFlavour] = useState<string>(
     CAKE_FLAVOUR_OPTIONS[0],
@@ -45,7 +46,7 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
 
   const activeVariant =
     product.variants.find((variant) => variant.id === selectedVariantId) ??
-    product.variants[0];
+    getDefaultVariant(product.variants);
 
   const handleAddItem = (openDrawer: boolean) => {
     if (!activeVariant) return;

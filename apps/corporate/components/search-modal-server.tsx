@@ -1,3 +1,4 @@
+import { getDefaultVariant } from "../lib/catalogue-data";
 import { fetchLiveCatalogue } from "../lib/live-catalogue";
 import {
   SearchModal,
@@ -6,18 +7,21 @@ import {
 
 export async function SearchModalServer() {
   const { products } = await fetchLiveCatalogue();
-  const searchable: SearchableCatalogueItem[] = products.map((p) => ({
-    slug: p.slug,
-    title: p.title,
-    categoryTitle: p.categoryTitle,
-    shortDescription: p.shortDescription,
-    flavourNotes: p.flavourNotes,
-    imageSrc: p.imageSrc,
-    imageAlt: p.imageAlt,
-    startingPricePaise: p.variants[0]?.amountPaise ?? 0,
-    variantLabel: p.variants[0]?.label ?? "",
-    isFeatured: p.isFeatured,
-  }));
+  const searchable: SearchableCatalogueItem[] = products.map((p) => {
+    const defaultVariant = getDefaultVariant(p.variants);
+    return {
+      slug: p.slug,
+      title: p.title,
+      categoryTitle: p.categoryTitle,
+      shortDescription: p.shortDescription,
+      flavourNotes: p.flavourNotes,
+      imageSrc: p.imageSrc,
+      imageAlt: p.imageAlt,
+      startingPricePaise: defaultVariant?.amountPaise ?? 0,
+      variantLabel: defaultVariant?.label ?? "",
+      isFeatured: p.isFeatured,
+    };
+  });
 
   return <SearchModal products={searchable} />;
 }

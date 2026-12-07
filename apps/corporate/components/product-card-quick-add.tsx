@@ -2,7 +2,10 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatInrFromPaise } from "@bakinfy/utilities";
-import type { CatalogueVariant } from "../lib/catalogue-data";
+import {
+  getDefaultVariant,
+  type CatalogueVariant,
+} from "../lib/catalogue-data";
 import { useStorefront } from "./storefront-provider";
 
 const noopSubscribe = () => () => {};
@@ -26,7 +29,7 @@ export function ProductCardQuickAdd({
   );
 
   const [selectedVariantId, setSelectedVariantId] = useState(
-    variants[0]?.id ?? "",
+    () => getDefaultVariant(variants)?.id ?? "",
   );
   const [justAdded, setJustAdded] = useState(false);
 
@@ -37,7 +40,8 @@ export function ProductCardQuickAdd({
   }, [justAdded]);
 
   const activeVariant =
-    variants.find((v) => v.id === selectedVariantId) ?? variants[0];
+    variants.find((v) => v.id === selectedVariantId) ??
+    getDefaultVariant(variants);
 
   if (!activeVariant) {
     return null;

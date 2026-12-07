@@ -1,5 +1,8 @@
 import { CANONICAL_APP_ORIGINS } from "@bakinfy/utilities";
-import type { CatalogueProduct } from "./catalogue-data";
+import {
+  getDefaultVariant,
+  type CatalogueProduct,
+} from "./catalogue-data";
 import {
   BAKINFY_CONTACT,
   DELIVERY_PARTNER_LINKS,
@@ -199,7 +202,7 @@ export function buildProductJsonLd(
     "@id": `${SITE_URL}/products/${product.slug}#product`,
     name: `${product.title} (100% Eggless)`,
     description: product.shortDescription,
-    sku: product.variants[0]?.sampleSku ?? product.slug.toUpperCase(),
+    sku: getDefaultVariant(product.variants)?.sampleSku ?? product.slug.toUpperCase(),
     category: product.categoryTitle,
     image: imageUrls,
     brand: {

@@ -5,7 +5,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatInrFromPaise } from "@bakinfy/utilities";
-import { filterCatalogueProducts } from "../lib/catalogue-data";
+import {
+  filterCatalogueProducts,
+  getDefaultVariant,
+} from "../lib/catalogue-data";
 import { SearchIcon } from "./icons";
 
 export function HeaderSearch() {
@@ -64,35 +67,38 @@ export function HeaderSearch() {
           {matches.length > 0 ? (
             <>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {matches.map((item) => (
-                  <Link
-                    key={item.slug}
-                    href={`/products/${item.slug}`}
-                    onClick={() => setIsOpen(false)}
-                    className="flex items-center gap-3 rounded-xl border border-border bg-background p-2 transition-colors hover:border-gold"
-                  >
-                    <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-surface">
-                      <Image
-                        src={item.imageSrc}
-                        alt={item.imageAlt}
-                        fill
-                        sizes="48px"
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold text-navy">
-                        {item.title}
-                      </p>
-                      <p className="mt-0.5 text-xs text-cocoa">
-                        {item.categoryTitle} ·{" "}
-                        {item.variants[0]
-                          ? formatInrFromPaise(item.variants[0].amountPaise)
-                          : ""}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
+                {matches.map((item) => {
+                  const defaultVariant = getDefaultVariant(item.variants);
+                  return (
+                    <Link
+                      key={item.slug}
+                      href={`/products/${item.slug}`}
+                      onClick={() => setIsOpen(false)}
+                      className="flex items-center gap-3 rounded-xl border border-border bg-background p-2 transition-colors hover:border-gold"
+                    >
+                      <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-surface">
+                        <Image
+                          src={item.imageSrc}
+                          alt={item.imageAlt}
+                          fill
+                          sizes="48px"
+                          className="object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-semibold text-navy">
+                          {item.title}
+                        </p>
+                        <p className="mt-0.5 text-xs text-cocoa">
+                          {item.categoryTitle} ·{" "}
+                          {defaultVariant
+                            ? formatInrFromPaise(defaultVariant.amountPaise)
+                            : ""}
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
               <div className="mt-3 border-t border-border pt-2.5 text-center">
                 <Link

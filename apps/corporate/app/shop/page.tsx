@@ -7,6 +7,7 @@ import {
   MenuSectionsGrid,
 } from "../../components/menu-sections-grid";
 import { ShopFilterBar } from "../../components/shop-filter-bar";
+import { getDefaultVariant } from "../../lib/catalogue-data";
 import { fetchLiveCatalogue } from "../../lib/live-catalogue";
 
 export const metadata: Metadata = {
@@ -67,8 +68,8 @@ async function ShopCatalogueContent({
   });
 
   const products = [...filtered].sort((a, b) => {
-    const minA = a.variants[0]?.amountPaise ?? 0;
-    const minB = b.variants[0]?.amountPaise ?? 0;
+    const minA = getDefaultVariant(a.variants)?.amountPaise ?? 0;
+    const minB = getDefaultVariant(b.variants)?.amountPaise ?? 0;
     if (activeSort === "price-asc") return minA - minB;
     if (activeSort === "price-desc") return minB - minA;
     return a.featuredRank - b.featuredRank;

@@ -18,6 +18,18 @@ export interface CatalogueVariant {
   amountPaise: number;
 }
 
+export function getDefaultVariant<T extends { id: string; label: string }>(
+  variants: readonly T[],
+): T | undefined {
+  return (
+    variants.find(
+      (v) =>
+        /\b500\s*g\b/i.test(v.label) ||
+        v.id.toLowerCase().endsWith("-500g"),
+    ) ?? variants[0]
+  );
+}
+
 export interface CatalogueProduct {
   slug: string;
   title: string;
