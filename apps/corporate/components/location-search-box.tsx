@@ -3,7 +3,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { formatInrFromPaise } from "@bakinfy/utilities";
 import { BAKINFY_CONTACT } from "../lib/corporate-data";
-import { CheckCircleIcon, CloseIcon, MapPinIcon, SearchIcon } from "./icons";
+import {
+  CheckCircleIcon,
+  CloseIcon,
+  CrosshairIcon,
+  MapPinIcon,
+  SearchIcon,
+} from "./icons";
 import {
   useStorefront,
   type SelectedServiceLocation,
@@ -58,6 +64,63 @@ export function toSelectedLocation(
   };
 }
 
+export async function detectCurrentPincode(): Promise<
+  | { ok: true; pincode: string; locality: string; city: string }
+  | { ok: false; message: string }
+> {
+  if (typeof window === "undefined" || !("geolocation" in navigator)) {
+    return {
+      ok: false,
+      message:
+        "GPS detection isn’t supported on this browser. Please type your 6-digit pincode.",
+    };
+  }
+  try {
+    const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: false,
+        timeout: 8000,
+        maximumAge: 120_000,
+      });
+    });
+    const res = await fetch(
+      `/api/location/reverse?lat=${position.coords.latitude}&lon=${position.coords.longitude}`,
+      { cache: "no-store" },
+    );
+    const json = (await res.json()) as {
+      ok?: boolean;
+      data?: { pincode?: string; locality?: string; city?: string };
+      error?: string;
+    };
+    const pincode = json.data?.pincode?.trim() ?? "";
+    const locality = json.data?.locality?.trim() ?? "";
+    const city = json.data?.city?.trim() ?? "";
+    if (!res.ok || !json.ok || (!pincode && !locality)) {
+      return {
+        ok: false,
+        message:
+          json.error ??
+          "Could not resolve your pincode. Please type your 6-digit pincode.",
+      };
+    }
+    return { ok: true, pincode, locality, city };
+  } catch (err) {
+    const geoErr = err as GeolocationPositionError | undefined;
+    if (geoErr?.code === 1) {
+      return {
+        ok: false,
+        message:
+          "Location permission was denied. Please enter your 6-digit pincode.",
+      };
+    }
+    return {
+      ok: false,
+      message:
+        "Unable to detect GPS location right now. Please enter your 6-digit pincode.",
+    };
+  }
+}
+
 export function LocationSearchBox({
   variant = "modal",
   autoFocus = false,
@@ -75,6 +138,8 @@ export function LocationSearchBox({
   const [inlineOpen, setInlineOpen] = useState(false);
   const [data, setData] = useState<ServiceabilitySearchResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [detectingGps, setDetectingGps] = useState(false);
+  const [gpsError, setGpsError] = useState("");
 
   const shouldFetch =
     variant === "modal" || inlineOpen || query.trim().length > 0;
@@ -115,6 +180,9 @@ export function LocationSearchBox({
   const trimmed = query.trim();
   const suggestions = data?.suggestions ?? [];
   const visibleSuggestions = suggestions.slice(0, 6);
+  const pickupQuickChips = suggestions
+    .filter((item) => item.mode === "pickup")
+    .slice(0, 4);
   const totalConfigured =
     (data?.expansion.activePincodesCount ?? 0) +
     (data?.expansion.publishedOutletsCount ?? 0);
@@ -123,6 +191,7 @@ export function LocationSearchBox({
     const chosen = toSelectedLocation(item);
     setSelectedLocation(chosen);
     setQuery("");
+    setGpsError("");
     setInlineEditing(false);
     setInlineOpen(false);
     onSelectLocation?.(chosen);
@@ -130,9 +199,57 @@ export function LocationSearchBox({
 
   const handleClearAndFocus = () => {
     setQuery("");
+    setGpsError("");
     setInlineEditing(true);
     setInlineOpen(true);
     window.setTimeout(() => inputRef.current?.focus(), 10);
+  };
+
+  const handleDetectCurrentLocation = async () => {
+    setDetectingGps(true);
+    setGpsError("");
+    const result = await detectCurrentPincode();
+    if (!result.ok) {
+      setGpsError(result.message);
+      setDetectingGps(false);
+      return;
+    }
+
+    const lookupTerm = result.pincode || result.locality;
+    try {
+      const res = await fetch(
+        `/api/serviceability?q=${encodeURIComponent(lookupTerm)}`,
+        { cache: "no-store" },
+      );
+      const json = res.ok
+        ? ((await res.json()) as { data?: ServiceabilitySearchResponse })
+        : null;
+      const matches = json?.data?.suggestions ?? [];
+      if (json?.data) {
+        setData(json.data);
+      }
+
+      if (result.pincode) {
+        const exactDeliveryMatches = matches.filter(
+          (item) => item.mode === "delivery" && item.pincode === result.pincode,
+        );
+        if (exactDeliveryMatches.length === 1) {
+          handleSelect(exactDeliveryMatches[0]!);
+          setDetectingGps(false);
+          return;
+        }
+      }
+
+      setQuery(lookupTerm);
+      if (variant === "inline") {
+        setInlineEditing(true);
+        setInlineOpen(true);
+      }
+    } catch {
+      setQuery(lookupTerm);
+    } finally {
+      setDetectingGps(false);
+    }
   };
 
   // Inline PDP confirmed view (Bakingo-style green assurance)
@@ -244,10 +361,35 @@ export function LocationSearchBox({
         ) : null}
       </div>
 
+      {/* 1-Tap GPS location auto-detect (matches Zepto / Bakingo) */}
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => void handleDetectCurrentLocation()}
+          disabled={detectingGps}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy transition-colors hover:text-caramel disabled:opacity-60"
+        >
+          <CrosshairIcon
+            className={`size-3.5 text-caramel ${detectingGps ? "animate-spin" : ""}`}
+          />
+          <span>
+            {detectingGps
+              ? "Detecting your pincode…"
+              : "Use my current location"}
+          </span>
+        </button>
+      </div>
+
+      {gpsError ? (
+        <p className="mt-1.5 text-xs text-red-700" role="status">
+          {gpsError}
+        </p>
+      ) : null}
+
       {/* Prompt until customer types 2+ chars (never dump all pincodes upfront) */}
       {!showSuggestionsList ? (
         variant === "modal" ? (
-          <div className="mt-3 space-y-2.5">
+          <div className="mt-3 space-y-3">
             {selectedLocation ? (
               <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-600/35 bg-emerald-50/70 px-3.5 py-2.5 text-sm">
                 <span className="flex min-w-0 items-center gap-2 text-emerald-900">
@@ -266,10 +408,30 @@ export function LocationSearchBox({
                 </span>
               </div>
             ) : null}
+            {pickupQuickChips.length > 0 ? (
+              <div>
+                <p className="mb-1.5 text-[11px] font-semibold tracking-wider text-cocoa uppercase">
+                  Or Self-Pickup at a BAKINFY Shop (₹0)
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {pickupQuickChips.map((shop) => (
+                    <button
+                      key={shop.id}
+                      type="button"
+                      onClick={() => handleSelect(shop)}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-navy transition-colors hover:border-navy hover:bg-navy hover:text-ivory"
+                    >
+                      <MapPinIcon className="size-3.5 text-caramel" />
+                      <span>{shop.primaryLabel}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             <p className="text-xs text-cocoa">
               {!loading && data && totalConfigured === 0
                 ? "Delivery locations are currently being updated by our bakery team."
-                : "Type your 6-digit pincode or locality name (e.g. 221005 or Lanka) to check home delivery and pickup."}
+                : "Type your 6-digit pincode or locality name (e.g. 221005 or Lanka) for home delivery."}
             </p>
           </div>
         ) : inlineOpen ? (

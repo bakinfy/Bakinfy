@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { formatInrFromPaise } from "@bakinfy/utilities";
@@ -46,9 +46,14 @@ export function BagDrawer() {
     setBagOpen,
     addToBag,
     updateBagQuantity,
+    updateBagItemMessage,
     removeBagItem,
     deliveryArea,
   } = useStorefront();
+  const [editingMessageKey, setEditingMessageKey] = useState<string | null>(
+    null,
+  );
+  const [messageDraft, setMessageDraft] = useState("");
 
   useEffect(() => {
     if (!isBagOpen) return;
@@ -175,11 +180,67 @@ export function BagDrawer() {
                         </div>
                       </div>
 
-                      {item.cakeMessage ? (
-                        <p className="mt-1 text-xs text-navy">
-                          Message: &ldquo;{item.cakeMessage}&rdquo;
-                        </p>
-                      ) : null}
+                      {editingMessageKey === item.key ? (
+                        <form
+                          className="mt-2 flex items-center gap-1.5"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            updateBagItemMessage(item.key, messageDraft);
+                            setEditingMessageKey(null);
+                          }}
+                        >
+                          <input
+                            type="text"
+                            maxLength={25}
+                            value={messageDraft}
+                            onChange={(e) => setMessageDraft(e.target.value)}
+                            placeholder="Message on cake (max 25)"
+                            aria-label={`Cake message for ${item.title}`}
+                            autoFocus
+                            className="min-h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2.5 py-1 text-base text-navy placeholder:text-cocoa/70 focus:border-navy focus:outline-none sm:text-xs"
+                          />
+                          <button
+                            type="submit"
+                            className="min-h-8 rounded-md bg-navy px-2.5 text-xs font-semibold text-ivory"
+                          >
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingMessageKey(null)}
+                            className="min-h-8 px-1.5 text-xs text-cocoa underline hover:text-navy"
+                          >
+                            Cancel
+                          </button>
+                        </form>
+                      ) : item.cakeMessage ? (
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                          <span className="text-navy">
+                            Message: &ldquo;{item.cakeMessage}&rdquo;
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingMessageKey(item.key);
+                              setMessageDraft(item.cakeMessage ?? "");
+                            }}
+                            className="font-semibold text-caramel underline hover:text-navy"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingMessageKey(item.key);
+                            setMessageDraft("");
+                          }}
+                          className="mt-1 text-xs font-medium text-caramel underline hover:text-navy"
+                        >
+                          + Add cake message
+                        </button>
+                      )}
                       {item.deliveryDateLabel ? (
                         <p className="mt-0.5 text-xs text-cocoa">
                           Slot: {item.deliveryDateLabel}

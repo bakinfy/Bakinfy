@@ -6,7 +6,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatInrFromPaise } from "@bakinfy/utilities";
 import { BAKINFY_CONTACT } from "../lib/corporate-data";
-import { AlertCircleIcon, ArrowRightIcon, CheckCircleIcon } from "./icons";
+import {
+  AlertCircleIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+  CrosshairIcon,
+} from "./icons";
+import { detectCurrentPincode } from "./location-search-box";
 import { useStorefront } from "./storefront-provider";
 
 interface ServiceAreaOption {
@@ -127,6 +133,8 @@ export function CheckoutClient({
   const [deliveryDate, setDeliveryDate] = useState("Tomorrow");
   const [deliverySlotId, setDeliverySlotId] = useState("standard");
   const [hasSavedProfile, setHasSavedProfile] = useState(false);
+  const [detectingGps, setDetectingGps] = useState(false);
+  const [gpsError, setGpsError] = useState("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -681,9 +689,44 @@ export function CheckoutClient({
             ) : (
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <label htmlFor="co-pincode" className="block text-sm font-semibold text-navy">
-                    Delivery Pincode
-                  </label>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label htmlFor="co-pincode" className="block text-sm font-semibold text-navy">
+                      Delivery Pincode
+                    </label>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setDetectingGps(true);
+                        setGpsError("");
+                        const res = await detectCurrentPincode();
+                        setDetectingGps(false);
+                        if (!res.ok) {
+                          setGpsError(res.message);
+                          return;
+                        }
+                        if (!res.pincode) {
+                          setGpsError(
+                            "Could not detect a 6-digit pincode here. Please enter it manually.",
+                          );
+                          return;
+                        }
+                        setPincode(res.pincode);
+                        const match = areas.find(
+                          (a) => a.pincodePrefix === res.pincode,
+                        );
+                        if (match) setSelectedAreaId(match.id);
+                      }}
+                      disabled={detectingGps}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy transition-colors hover:text-caramel disabled:opacity-60"
+                    >
+                      <CrosshairIcon
+                        className={`size-3.5 text-caramel ${detectingGps ? "animate-spin" : ""}`}
+                      />
+                      <span>
+                        {detectingGps ? "Detecting pincode…" : "Use current location"}
+                      </span>
+                    </button>
+                  </div>
                   <input
                     id="co-pincode"
                     type="text"
@@ -695,6 +738,7 @@ export function CheckoutClient({
                     onChange={(e) => {
                       const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
                       setPincode(digits);
+                      setGpsError("");
                       if (digits.length === 6) {
                         const firstMatch = areas.find(
                           (a) => a.pincodePrefix === digits,
@@ -705,6 +749,11 @@ export function CheckoutClient({
                     placeholder="Enter 6-digit pincode (e.g. 221005)"
                     className="mt-1.5 min-h-12 w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-base text-navy"
                   />
+                  {gpsError ? (
+                    <p className="mt-1.5 text-xs text-red-700" role="status">
+                      {gpsError}
+                    </p>
+                  ) : null}
 
                   {trimmedPincode.length < 6 ? (
                     <p className="mt-2 text-xs text-cocoa">

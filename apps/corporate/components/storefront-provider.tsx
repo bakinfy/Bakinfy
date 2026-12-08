@@ -59,6 +59,7 @@ interface StorefrontContextValue {
     openDrawer?: boolean,
   ) => void;
   updateBagQuantity: (key: string, delta: number) => void;
+  updateBagItemMessage: (key: string, cakeMessage: string) => void;
   removeBagItem: (key: string) => void;
   clearBag: () => void;
   wishlistSlugs: readonly string[];
@@ -197,6 +198,41 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
     );
   };
 
+  const updateBagItemMessage = (key: string, cakeMessage: string) => {
+    const cleanMsg = cakeMessage.trim().slice(0, 25);
+    setBagItems((prev) => {
+      const target = prev.find((entry) => entry.key === key);
+      if (!target) return prev;
+      const nextKey = [
+        target.slug,
+        target.variantId,
+        cleanMsg,
+        target.deliveryDateLabel ?? "",
+        target.deliverySlotLabel ?? "",
+      ].join("::");
+      const duplicate =
+        nextKey !== key ? prev.find((entry) => entry.key === nextKey) : undefined;
+      if (duplicate) {
+        return prev
+          .filter((entry) => entry.key !== key)
+          .map((entry) =>
+            entry.key === nextKey
+              ? { ...entry, quantity: entry.quantity + target.quantity }
+              : entry,
+          );
+      }
+      return prev.map((entry) =>
+        entry.key === key
+          ? {
+              ...entry,
+              key: nextKey,
+              cakeMessage: cleanMsg || undefined,
+            }
+          : entry,
+      );
+    });
+  };
+
   const removeBagItem = (key: string) => {
     setBagItems((prev) => prev.filter((entry) => entry.key !== key));
   };
@@ -258,6 +294,7 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
       setBagOpen,
       addToBag,
       updateBagQuantity,
+      updateBagItemMessage,
       removeBagItem,
       clearBag,
       wishlistSlugs: visibleWishlist,
