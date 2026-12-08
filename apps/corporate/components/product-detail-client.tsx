@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { formatInrFromPaise } from "@bakinfy/utilities";
+import { CANONICAL_APP_ORIGINS, formatInrFromPaise } from "@bakinfy/utilities";
 import {
   getDefaultVariant,
   type CatalogueProduct,
@@ -14,7 +14,7 @@ import { useStorefront } from "./storefront-provider";
 import { WishlistButton } from "./wishlist-button";
 
 export function ProductDetailClient({ product }: { product: CatalogueProduct }) {
-  const { bagItems, addToBag, updateBagQuantity } = useStorefront();
+  const { bagItems, addToBag, updateBagQuantity, selectedLocation } = useStorefront();
   const [selectedVariantId, setSelectedVariantId] = useState(
     () => getDefaultVariant(product.variants)?.id ?? "",
   );
@@ -68,6 +68,29 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
       true,
     );
   };
+
+  const orderQuantity = matchingBagItem?.quantity ?? 1;
+  const locationSummary = selectedLocation
+    ? selectedLocation.mode === "pickup"
+      ? `Shop Pickup — ${selectedLocation.outletName || selectedLocation.label}${selectedLocation.pincode ? ` (${selectedLocation.pincode})` : ""}`
+      : `Home Delivery — ${selectedLocation.label}${selectedLocation.pincode ? ` (${selectedLocation.pincode})` : ""}`
+    : null;
+
+  const whatsappLines = [
+    "Hi BAKINFY! I would like to order:",
+    `• Cake / Item: ${product.title} (100% Eggless)`,
+    activeVariant
+      ? `• Weight / Size: ${activeVariant.label} (${activeVariant.packDetail}) — ${formatInrFromPaise(activeVariant.amountPaise)}`
+      : null,
+    `• Quantity: ${orderQuantity}`,
+    cakeMessage.trim() ? `• Message on Cake: ${cakeMessage.trim()}` : null,
+    locationSummary ? `• ${locationSummary}` : "• Area / Pincode:",
+    `• Product Link: ${CANONICAL_APP_ORIGINS.corporate}/products/${product.slug}`,
+    "",
+    "Please help me confirm my order and delivery slot!",
+  ].filter((line): line is string => line !== null);
+
+  const whatsappOrderUrl = `${BAKINFY_CONTACT.whatsappHref}?text=${encodeURIComponent(whatsappLines.join("\n"))}`;
 
   return (
     <>
@@ -240,24 +263,36 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
             </button>
           )}
 
+          <a
+            href={whatsappOrderUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="bakinfy-pressable group inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-lg border border-[#128C7E]/45 bg-surface px-5 py-2.5 text-sm font-semibold text-navy shadow-soft transition-colors hover:border-[#128C7E] hover:bg-[#128C7E] hover:text-white"
+          >
+            <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white">
+              <svg
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="size-3.5"
+                aria-hidden="true"
+              >
+                <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.4 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1a14 14 0 0 1-5.8-4.9c-.6-.8-1.4-2-1.4-3.1 0-1.1.6-1.6.8-1.9.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.4l.8 1.9c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.5 1.5.3.1.5.1.7-.1l.9-1c.2-.2.4-.2.6-.1l1.9.9c.3.1.5.2.5.4.1.2.1 1-.1 1.6z" />
+              </svg>
+            </span>
+            <span>Order on WhatsApp</span>
+            <span className="text-xs font-medium text-cocoa group-hover:text-white/90">
+              · Sends your selections
+            </span>
+          </a>
+
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-cocoa">
             <span>UPI (GPay · PhonePe · Paytm) · Cards · Instant GST Invoice</span>
-            <div className="flex flex-wrap items-center gap-3">
-              <a
-                href={`${BAKINFY_CONTACT.whatsappHref}?text=${encodeURIComponent(`Hi BAKINFY! I want to order ${product.title} (${activeVariant?.label ?? "500 g"}, 100% Eggless).`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-emerald-800 underline hover:text-navy"
-              >
-                Order on WhatsApp
-              </a>
-              <Link
-                href="/custom-cakes"
-                className="font-semibold text-navy underline hover:text-caramel"
-              >
-                Customise multi-tier cake →
-              </Link>
-            </div>
+            <Link
+              href="/custom-cakes"
+              className="font-semibold text-navy underline hover:text-caramel"
+            >
+              Customise multi-tier cake →
+            </Link>
           </div>
         </div>
       </div>
