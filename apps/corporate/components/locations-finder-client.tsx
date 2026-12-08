@@ -42,7 +42,11 @@ export function LocationsFinderClient() {
   }, [query]);
 
   const trimmed = query.trim();
+  const isSearchActive = trimmed.length >= 2;
   const suggestions: UnifiedLocationSuggestion[] = data?.suggestions ?? [];
+  const displayedSuggestions = isSearchActive
+    ? suggestions.slice(0, 12)
+    : suggestions.filter((item) => item.mode === "pickup");
 
   const handleSelect = (item: UnifiedLocationSuggestion) => {
     setSelectedLocation(toSelectedLocation(item));
@@ -78,25 +82,40 @@ export function LocationsFinderClient() {
         </div>
       </div>
 
-      {/* Single unified list of active locations */}
+      {/* Single unified list: pickup shops by default; delivery pincodes only on search */}
+      {!isSearchActive && data && data.expansion.activePincodesCount > 0 ? (
+        <p className="mb-4 rounded-xl border border-border bg-surface px-4 py-3 text-xs text-cocoa">
+          Showing published pickup shops below. Home delivery covers{" "}
+          <span className="font-semibold text-navy">
+            {data.expansion.activePincodesCount}
+          </span>{" "}
+          pincode{data.expansion.activePincodesCount === 1 ? "" : "s"} &mdash;
+          type your 6-digit pincode or locality above to check availability and
+          fee.
+        </p>
+      ) : null}
       {loading && !data ? (
         <div className="rounded-2xl border border-border bg-surface p-8 text-sm text-cocoa">
           Checking available locations…
         </div>
-      ) : suggestions.length === 0 ? (
+      ) : displayedSuggestions.length === 0 ? (
         <div className="rounded-2xl border border-border bg-surface p-8 text-center">
           <h2 className="font-display text-2xl font-medium text-navy">
-            {trimmed
+            {isSearchActive
               ? `Currently not available at "${trimmed}"`
-              : "No locations published yet"}
+              : data && data.expansion.activePincodesCount > 0
+                ? `Home delivery covers ${data.expansion.activePincodesCount} pincode${data.expansion.activePincodesCount === 1 ? "" : "s"}`
+                : "No locations published yet"}
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-cocoa">
-            {trimmed
+            {isSearchActive
               ? "Try a nearby pincode or locality, or reach out for custom celebration orders."
-              : "Locations published from Admin appear right here automatically."}
+              : data && data.expansion.activePincodesCount > 0
+                ? "Enter your 6-digit pincode or locality in the search box above to verify delivery availability and charges."
+                : "Locations published from Admin appear right here automatically."}
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            {trimmed ? (
+            {isSearchActive ? (
               <button
                 type="button"
                 onClick={() => setQuery("")}
@@ -116,7 +135,7 @@ export function LocationsFinderClient() {
         </div>
       ) : (
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {suggestions.map((item) => {
+          {displayedSuggestions.map((item) => {
             const feeBadge =
               item.mode === "pickup"
                 ? "Shop Pickup · ₹0"

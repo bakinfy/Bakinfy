@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatInrFromPaise } from "@bakinfy/utilities";
+import { BAKINFY_CONTACT } from "../lib/corporate-data";
 import { AlertCircleIcon, ArrowRightIcon, CheckCircleIcon } from "./icons";
 import { useStorefront } from "./storefront-provider";
 
@@ -99,9 +100,12 @@ export function CheckoutClient({
   const [outlets, setOutlets] = useState<ServiceOutletOption[]>([]);
   const [loadingOptions, setLoadingOptions] = useState(true);
 
-  const [fulfilmentMode, setFulfilmentMode] = useState<"delivery" | "pickup">(
-    selectedLocation?.mode === "pickup" ? "pickup" : "delivery",
-  );
+  const [manualFulfilment, setManualFulfilment] = useState<
+    "delivery" | "pickup" | null
+  >(null);
+  const fulfilmentMode: "delivery" | "pickup" =
+    manualFulfilment ??
+    (selectedLocation?.mode === "pickup" ? "pickup" : "delivery");
   const [customerName, setCustomerName] = useState(
     signedInCustomer?.name ?? "",
   );
@@ -189,12 +193,18 @@ export function CheckoutClient({
           setOutlets(liveOutlets);
           setSlots(liveSlots);
 
-          if (liveAreas.length > 0) {
-            const firstArea =
-              liveAreas.find((a) => a.id === selectedLocation?.areaId) ??
-              liveAreas[0]!;
-            setSelectedAreaId((prev) => prev || firstArea.id);
-            setPincode((prev) => prev || firstArea.pincodePrefix);
+          if (liveAreas.length > 0 && selectedLocation?.mode === "delivery") {
+            const matchedArea =
+              liveAreas.find((a) => a.id === selectedLocation.areaId) ??
+              liveAreas.find(
+                (a) => a.pincodePrefix === selectedLocation.pincode,
+              );
+            if (matchedArea) {
+              setSelectedAreaId((prev) => prev || matchedArea.id);
+            }
+            if (selectedLocation.pincode) {
+              setPincode((prev) => prev || selectedLocation.pincode || "");
+            }
           }
           if (liveOutlets.length > 0) {
             const preferredOutlet =
@@ -214,9 +224,21 @@ export function CheckoutClient({
     return () => {
       active = false;
     };
-  }, [selectedLocation?.areaId, selectedLocation?.outletId]);
+  }, [
+    selectedLocation?.mode,
+    selectedLocation?.areaId,
+    selectedLocation?.pincode,
+    selectedLocation?.outletId,
+  ]);
 
-  const activeArea = areas.find((a) => a.id === selectedAreaId) ?? areas[0];
+  const trimmedPincode = pincode.trim();
+  const exactMatchingAreas =
+    trimmedPincode.length === 6
+      ? areas.filter((a) => a.pincodePrefix === trimmedPincode)
+      : [];
+  const activeArea =
+    exactMatchingAreas.find((a) => a.id === selectedAreaId) ??
+    exactMatchingAreas[0];
   const activeSlot = slots.find((s) => s.id === deliverySlotId) ?? slots[0];
   const areaDeliveryFeePaise =
     fulfilmentMode === "pickup" ? 0 : (activeArea?.deliveryFeePaise ?? 0);
@@ -363,6 +385,14 @@ export function CheckoutClient({
         fulfilmentMode === "delivery"
           ? "No delivery pincodes are published yet. Switch to Shop Pickup or contact BAKINFY."
           : "No pickup shops are published yet.",
+      );
+      return;
+    }
+    if (fulfilmentMode === "delivery" && !activeArea) {
+      setErrorMessage(
+        trimmedPincode.length === 6
+          ? `Home delivery is currently unavailable for pincode ${trimmedPincode}. Switch to Shop Pickup or try another pincode.`
+          : "Please enter a valid 6-digit pincode to check home delivery.",
       );
       return;
     }
@@ -610,7 +640,7 @@ export function CheckoutClient({
             <div className="inline-flex rounded-lg border border-border bg-background p-1 text-xs font-semibold">
               <button
                 type="button"
-                onClick={() => setFulfilmentMode("delivery")}
+                onClick={() => setManualFulfilment("delivery")}
                 className={`min-h-9 rounded-md px-3 ${
                   fulfilmentMode === "delivery"
                     ? "bg-primary text-primary-foreground"
@@ -621,7 +651,7 @@ export function CheckoutClient({
               </button>
               <button
                 type="button"
-                onClick={() => setFulfilmentMode("pickup")}
+                onClick={() => setManualFulfilment("pickup")}
                 className={`min-h-9 rounded-md px-3 ${
                   fulfilmentMode === "pickup"
                     ? "bg-primary text-primary-foreground"
@@ -641,7 +671,7 @@ export function CheckoutClient({
                 No delivery pincodes are configured in Admin yet. Add a pincode in Admin → Delivery &amp; Slots, or switch to{" "}
                 <button
                   type="button"
-                  onClick={() => setFulfilmentMode("pickup")}
+                  onClick={() => setManualFulfilment("pickup")}
                   className="font-semibold text-navy underline"
                 >
                   Shop Pickup
@@ -650,43 +680,104 @@ export function CheckoutClient({
               </div>
             ) : (
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="co-area" className="block text-sm font-semibold text-navy">
-                    Serviceable Locality
-                  </label>
-                  <select
-                    id="co-area"
-                    value={activeArea?.id ?? ""}
-                    onChange={(e) => {
-                      const next = areas.find((a) => a.id === e.target.value);
-                      setSelectedAreaId(e.target.value);
-                      if (next) setPincode(next.pincodePrefix);
-                    }}
-                    className="mt-1.5 min-h-12 w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-base text-navy"
-                  >
-                    {areas.map((area) => (
-                      <option key={area.id} value={area.id}>
-                        {area.label} ({area.pincodePrefix}) —{" "}
-                        {formatInrFromPaise(area.deliveryFeePaise)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
+                <div className="sm:col-span-2">
                   <label htmlFor="co-pincode" className="block text-sm font-semibold text-navy">
-                    Pincode
+                    Delivery Pincode
                   </label>
                   <input
                     id="co-pincode"
                     type="text"
+                    inputMode="numeric"
                     required
+                    minLength={6}
                     maxLength={6}
                     value={pincode}
-                    onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
-                    placeholder="Enter 6-digit pincode"
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
+                      setPincode(digits);
+                      if (digits.length === 6) {
+                        const firstMatch = areas.find(
+                          (a) => a.pincodePrefix === digits,
+                        );
+                        if (firstMatch) setSelectedAreaId(firstMatch.id);
+                      }
+                    }}
+                    placeholder="Enter 6-digit pincode (e.g. 221005)"
                     className="mt-1.5 min-h-12 w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-base text-navy"
                   />
+
+                  {trimmedPincode.length < 6 ? (
+                    <p className="mt-2 text-xs text-cocoa">
+                      Enter your 6-digit pincode to verify home delivery availability and fee.
+                    </p>
+                  ) : activeArea ? (
+                    <div className="mt-2.5 space-y-2 rounded-lg border border-emerald-600/35 bg-emerald-50/70 px-3.5 py-2.5 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-emerald-900">
+                        <span className="flex items-center gap-1.5 font-semibold">
+                          <CheckCircleIcon className="size-4 shrink-0 text-emerald-700" />
+                          Delivering to {activeArea.label} ({activeArea.pincodePrefix})
+                        </span>
+                        <span className="font-semibold tabular-nums text-emerald-800">
+                          {activeArea.deliveryFeePaise === 0
+                            ? "Free delivery"
+                            : `Delivery ${formatInrFromPaise(activeArea.deliveryFeePaise)}`}
+                        </span>
+                      </div>
+                      {exactMatchingAreas.length > 1 ? (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                          <span className="text-[11px] font-medium text-emerald-900/80">
+                            Select locality:
+                          </span>
+                          {exactMatchingAreas.map((area) => {
+                            const selected = area.id === activeArea.id;
+                            return (
+                              <button
+                                key={area.id}
+                                type="button"
+                                onClick={() => setSelectedAreaId(area.id)}
+                                className={`min-h-8 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
+                                  selected
+                                    ? "border-navy bg-navy text-ivory"
+                                    : "border-emerald-700/30 bg-background text-navy hover:border-navy"
+                                }`}
+                              >
+                                {area.label} &middot;{" "}
+                                {area.deliveryFeePaise === 0
+                                  ? "Free"
+                                  : formatInrFromPaise(area.deliveryFeePaise)}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50/70 px-3.5 py-2.5 text-xs text-red-800">
+                      <span>
+                        Home delivery is currently unavailable for pincode{" "}
+                        <strong>{trimmedPincode}</strong>.
+                      </span>
+                      <div className="flex items-center gap-3">
+                        {outlets.length > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => setManualFulfilment("pickup")}
+                            className="font-semibold text-navy underline hover:text-caramel"
+                          >
+                            Switch to Shop Pickup (₹0)
+                          </button>
+                        ) : null}
+                        <a
+                          href={`${BAKINFY_CONTACT.whatsappHref}?text=${encodeURIComponent(`Hi BAKINFY, can you deliver an order to pincode ${trimmedPincode}?`)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-semibold text-emerald-800 underline hover:text-emerald-950"
+                        >
+                          Ask on WhatsApp
+                        </a>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="sm:col-span-2">

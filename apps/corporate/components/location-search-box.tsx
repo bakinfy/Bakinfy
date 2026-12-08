@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { formatInrFromPaise } from "@bakinfy/utilities";
+import { BAKINFY_CONTACT } from "../lib/corporate-data";
 import { CheckCircleIcon, CloseIcon, MapPinIcon, SearchIcon } from "./icons";
 import {
   useStorefront,
@@ -113,6 +114,7 @@ export function LocationSearchBox({
 
   const trimmed = query.trim();
   const suggestions = data?.suggestions ?? [];
+  const visibleSuggestions = suggestions.slice(0, 6);
   const totalConfigured =
     (data?.expansion.activePincodesCount ?? 0) +
     (data?.expansion.publishedOutletsCount ?? 0);
@@ -172,8 +174,7 @@ export function LocationSearchBox({
     trimmed.length >= 2 &&
     suggestions.length === 0;
 
-  const showSuggestionsList =
-    variant === "modal" || inlineOpen || trimmed.length > 0;
+  const showSuggestionsList = trimmed.length >= 2;
 
   return (
     <div
@@ -215,6 +216,19 @@ export function LocationSearchBox({
               setInlineOpen(true);
             }
           }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || trimmed.length < 2) return;
+            const exactPinMatch = /^\d{6}$/.test(trimmed)
+              ? suggestions.find((item) => item.pincode === trimmed)
+              : undefined;
+            const target =
+              exactPinMatch ??
+              (suggestions.length === 1 ? suggestions[0] : undefined);
+            if (target) {
+              event.preventDefault();
+              handleSelect(target);
+            }
+          }}
           placeholder="Search for area/locality/pincode"
           className="min-h-11 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-sm text-navy placeholder:text-cocoa/70 focus:border-navy focus:outline-none"
         />
@@ -230,29 +244,71 @@ export function LocationSearchBox({
         ) : null}
       </div>
 
-      {/* Unified suggestion list — single clean list, never multiple split boxes */}
-      {showSuggestionsList && loading && !data ? (
+      {/* Prompt until customer types 2+ chars (never dump all pincodes upfront) */}
+      {!showSuggestionsList ? (
+        variant === "modal" ? (
+          <div className="mt-3 space-y-2.5">
+            {selectedLocation ? (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-600/35 bg-emerald-50/70 px-3.5 py-2.5 text-sm">
+                <span className="flex min-w-0 items-center gap-2 text-emerald-900">
+                  <CheckCircleIcon className="size-4 shrink-0 text-emerald-700" />
+                  <span className="truncate font-medium">
+                    Current: {selectedLocation.label}
+                    {selectedLocation.pincode ? ` (${selectedLocation.pincode})` : ""}
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs font-semibold text-emerald-800">
+                  {selectedLocation.mode === "pickup"
+                    ? "₹0 pickup"
+                    : selectedLocation.deliveryFeePaise === 0
+                      ? "Free delivery"
+                      : formatInrFromPaise(selectedLocation.deliveryFeePaise ?? 0)}
+                </span>
+              </div>
+            ) : null}
+            <p className="text-xs text-cocoa">
+              {!loading && data && totalConfigured === 0
+                ? "Delivery locations are currently being updated by our bakery team."
+                : "Type your 6-digit pincode or locality name (e.g. 221005 or Lanka) to check home delivery and pickup."}
+            </p>
+          </div>
+        ) : inlineOpen ? (
+          <p className="mt-2 text-xs text-cocoa">
+            Type your 6-digit pincode or locality name to check delivery.
+          </p>
+        ) : null
+      ) : loading && !data ? (
         <p className="mt-3 text-xs text-cocoa">Checking serviceable locations…</p>
       ) : showNotServiceable ? (
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50/70 px-3 py-2 text-xs text-red-700">
           <span>
             Currently not available at &ldquo;{trimmed}&rdquo;.
           </span>
-          <button
-            type="button"
-            onClick={handleClearAndFocus}
-            className="font-semibold underline hover:text-red-900"
-          >
-            Change location
-          </button>
+          <div className="flex items-center gap-3">
+            <a
+              href={`${BAKINFY_CONTACT.whatsappHref}?text=${encodeURIComponent(`Hi BAKINFY, can you deliver to pincode/area "${trimmed}"?`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-emerald-800 underline hover:text-emerald-950"
+            >
+              Ask on WhatsApp
+            </a>
+            <button
+              type="button"
+              onClick={handleClearAndFocus}
+              className="font-semibold underline hover:text-red-900"
+            >
+              Change location
+            </button>
+          </div>
         </div>
-      ) : showSuggestionsList && suggestions.length > 0 ? (
+      ) : suggestions.length > 0 ? (
         <ul
           role="listbox"
           aria-label="Matching delivery and pickup locations"
           className="mt-3 max-h-64 divide-y divide-border overflow-y-auto rounded-xl border border-border bg-background"
         >
-          {suggestions.map((item) => {
+          {visibleSuggestions.map((item) => {
             const isSelected =
               (item.mode === "delivery" &&
                 selectedLocation?.mode === "delivery" &&
@@ -314,10 +370,6 @@ export function LocationSearchBox({
             );
           })}
         </ul>
-      ) : showSuggestionsList && data && totalConfigured === 0 ? (
-        <p className="mt-3 text-xs text-cocoa">
-          Delivery locations are currently being updated by our bakery team.
-        </p>
       ) : null}
     </div>
   );
