@@ -236,6 +236,7 @@ const UpdateVariantPriceSchema = z.object({
 
 const UpdateDeliveryAreaSchema = z.object({
   deliveryFeePaise: z.number().int().min(0).max(50_000).optional(),
+  freeAbovePaise: z.number().int().min(0).max(500_000).nullable().optional(),
   isActive: z.boolean().optional(),
   city: z.string().trim().min(2).max(80).optional(),
   pincodePrefix: z.string().trim().min(4).max(10).optional(),
@@ -1396,6 +1397,7 @@ export class AdminService {
         pincode: area.pincodePrefix,
         areaId: area.id,
         deliveryFeePaise: area.deliveryFeePaise,
+        freeAbovePaise: area.freeAbovePaise ?? null,
       })),
       ...nearbyOutlets.map((outlet) => ({
         id: `outlet:${outlet.id}`,
@@ -1444,6 +1446,9 @@ export class AdminService {
     if (parsed.data.deliveryFeePaise !== undefined) {
       area.deliveryFeePaise = parsed.data.deliveryFeePaise;
     }
+    if (parsed.data.freeAbovePaise !== undefined) {
+      area.freeAbovePaise = parsed.data.freeAbovePaise;
+    }
     if (parsed.data.isActive !== undefined) {
       area.isActive = parsed.data.isActive;
     }
@@ -1466,6 +1471,7 @@ export class AdminService {
       city: z.string().trim().min(2).max(80).optional(),
       pincodePrefix: z.string().trim().regex(/^\d{4,6}$/, "Valid 4–6 digit pincode required"),
       deliveryFeePaise: z.number().int().min(0).max(50_000),
+      freeAbovePaise: z.number().int().min(0).max(500_000).nullable().optional(),
       isActive: z.boolean().optional(),
       servingOutletId: z.string().trim().max(80).nullable().optional(),
     });
@@ -1509,6 +1515,7 @@ export class AdminService {
       city,
       pincodePrefix: parsed.data.pincodePrefix,
       deliveryFeePaise: parsed.data.deliveryFeePaise,
+      freeAbovePaise: parsed.data.freeAbovePaise ?? null,
       isActive: parsed.data.isActive ?? true,
       servingOutletId: parsed.data.servingOutletId ?? null,
     };

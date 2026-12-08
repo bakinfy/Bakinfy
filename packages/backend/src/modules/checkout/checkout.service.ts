@@ -38,6 +38,16 @@ export const CreateGuestOrderSchema = z.object({
   deliveryDate: z.string().trim().min(4).max(40),
   deliverySlotId: z.string().trim().min(2).max(40),
   couponCode: z.string().trim().max(32).optional(),
+  recipientName: z.string().trim().max(120).optional(),
+  recipientPhone: z
+    .string()
+    .trim()
+    .refine(
+      (val) => !val || /^\+?[1-9]\d{9,14}$/.test(val.replace(/[\s().-]/g, "")),
+      { message: "Valid Indian recipient mobile number required" },
+    )
+    .optional(),
+  giftNote: z.string().trim().max(200).optional(),
   items: z
     .array(
       z.object({
@@ -155,6 +165,9 @@ export interface StoredOrderRecord {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
+  recipientName?: string;
+  recipientPhone?: string;
+  giftNote?: string;
   deliveryArea: string;
   addressLine1: string;
   landmark?: string;
@@ -490,8 +503,9 @@ export class CheckoutService {
     let resolvedAreaLabel = input.deliveryArea;
     let resolvedAddress = input.addressLine1;
     let resolvedPincode = input.pincode;
-    let deliveryFeePaise = 0;
     let pickupOutletName: string | undefined;
+    let matchedAreaFreeAbovePaise: number | null | undefined;
+    let matchedAreaFeePaise = 0;
 
     if (input.fulfilmentMode === "pickup") {
       if (!input.pickupOutletId) {
@@ -513,7 +527,6 @@ export class CheckoutService {
       resolvedAreaLabel = `${outlet.name} (${outlet.locality})`;
       resolvedAddress = `Shop Pickup: ${outlet.addressLine}`;
       resolvedPincode = outlet.pincode;
-      deliveryFeePaise = 0;
     } else {
       if (!/^\d{6}$/.test(input.pincode)) {
         throw new CheckoutDomainError(
@@ -538,7 +551,8 @@ export class CheckoutService {
         );
       }
       resolvedAreaLabel = areaOption.label;
-      deliveryFeePaise = areaOption.deliveryFeePaise + slotOption.surchargePaise;
+      matchedAreaFeePaise = areaOption.deliveryFeePaise;
+      matchedAreaFreeAbovePaise = areaOption.freeAbovePaise;
     }
 
     const lineItems: StoredOrderLineItem[] = [];
@@ -569,6 +583,17 @@ export class CheckoutService {
         flavourPreference: reqItem.flavourPreference || undefined,
       });
     }
+
+    const effectiveAreaFeePaise =
+      matchedAreaFreeAbovePaise != null &&
+      matchedAreaFreeAbovePaise > 0 &&
+      subtotalPaise >= matchedAreaFreeAbovePaise
+        ? 0
+        : matchedAreaFeePaise;
+    const deliveryFeePaise =
+      input.fulfilmentMode === "pickup"
+        ? 0
+        : effectiveAreaFeePaise + slotOption.surchargePaise;
 
     let discountPaise = 0;
     let appliedCouponCode: string | null = null;
@@ -655,6 +680,9 @@ export class CheckoutService {
       customerName: input.customerName,
       customerEmail: input.customerEmail,
       customerPhone: input.customerPhone,
+      ...(input.recipientName ? { recipientName: input.recipientName } : {}),
+      ...(input.recipientPhone ? { recipientPhone: input.recipientPhone } : {}),
+      ...(input.giftNote ? { giftNote: input.giftNote } : {}),
       deliveryArea: resolvedAreaLabel,
       addressLine1: resolvedAddress,
       landmark: input.landmark,
@@ -947,6 +975,9 @@ export class CheckoutService {
       totalPaise: order.totalPaise,
       currency: order.currency,
       customerName: order.customerName,
+      ...(order.recipientName ? { recipientName: order.recipientName } : {}),
+      ...(order.recipientPhone ? { recipientPhone: order.recipientPhone } : {}),
+      ...(order.giftNote ? { giftNote: order.giftNote } : {}),
       deliveryArea: order.deliveryArea,
       addressLine1: order.addressLine1,
       landmark: order.landmark,

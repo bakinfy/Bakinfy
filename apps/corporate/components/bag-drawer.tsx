@@ -49,6 +49,7 @@ export function BagDrawer() {
     updateBagItemMessage,
     removeBagItem,
     deliveryArea,
+    selectedLocation,
   } = useStorefront();
   const [editingMessageKey, setEditingMessageKey] = useState<string | null>(
     null,
@@ -342,6 +343,45 @@ export function BagDrawer() {
         </div>
 
         <div className="border-t border-border bg-background p-5">
+          {bagItems.length > 0 &&
+          selectedLocation?.mode === "delivery" &&
+          selectedLocation.freeAbovePaise &&
+          selectedLocation.freeAbovePaise > 0 &&
+          (selectedLocation.deliveryFeePaise ?? 0) > 0 ? (
+            (() => {
+              const threshold = selectedLocation.freeAbovePaise;
+              const remaining = Math.max(0, threshold - subtotalPaise);
+              const pct = Math.min(100, Math.round((subtotalPaise / threshold) * 100));
+              return (
+                <div className="mb-3 rounded-lg border border-emerald-600/25 bg-emerald-50/55 px-3 py-2 text-xs">
+                  <p className="font-medium text-emerald-900">
+                    {remaining > 0 ? (
+                      <>
+                        Add{" "}
+                        <strong className="tabular-nums">
+                          {formatInrFromPaise(remaining)}
+                        </strong>{" "}
+                        more for <strong>FREE delivery</strong> to{" "}
+                        {selectedLocation.label}
+                      </>
+                    ) : (
+                      <>
+                        <strong>FREE delivery unlocked</strong> for{" "}
+                        {selectedLocation.label} (saves{" "}
+                        {formatInrFromPaise(selectedLocation.deliveryFeePaise ?? 0)})
+                      </>
+                    )}
+                  </p>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-emerald-950/10">
+                    <div
+                      className="h-full rounded-full bg-emerald-700 transition-all duration-300"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })()
+          ) : null}
           <div className="flex items-center justify-between text-sm">
             <span className="font-medium text-cocoa">Subtotal</span>
             <span className="font-sans text-lg font-bold tracking-[-0.02em] text-navy tabular-nums">

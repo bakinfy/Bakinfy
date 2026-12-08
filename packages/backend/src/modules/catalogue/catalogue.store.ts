@@ -75,6 +75,7 @@ export interface DeliveryAreaOption {
   city?: string;
   pincodePrefix: string;
   deliveryFeePaise: number;
+  freeAbovePaise?: number | null;
   isActive?: boolean;
   servingOutletId?: string | null;
 }

@@ -21,6 +21,7 @@ interface ServiceAreaOption {
   city?: string;
   pincodePrefix: string;
   deliveryFeePaise: number;
+  freeAbovePaise?: number | null;
 }
 
 interface ServiceSlotOption {
@@ -76,12 +77,22 @@ function loadRazorpayCheckoutScript(): Promise<boolean> {
 }
 
 const CUSTOMER_PROFILE_STORAGE_KEY = "bakinfy_customer_profile_v1";
+const SAVED_ADDRESSES_STORAGE_KEY = "bakinfy_saved_addresses_v1";
+const ADDRESS_TAGS = ["Home", "Work", "Other"] as const;
 const QUICK_DATE_OPTIONS = ["Today", "Tomorrow", "This Weekend"] as const;
 
 interface SavedCustomerProfile {
   name: string;
   email: string;
   phone: string;
+  addressLine1: string;
+  landmark: string;
+  pincode: string;
+}
+
+interface SavedDeliveryAddress {
+  id: string;
+  tag: (typeof ADDRESS_TAGS)[number];
   addressLine1: string;
   landmark: string;
   pincode: string;
@@ -133,6 +144,15 @@ export function CheckoutClient({
   const [deliveryDate, setDeliveryDate] = useState("Tomorrow");
   const [deliverySlotId, setDeliverySlotId] = useState("standard");
   const [hasSavedProfile, setHasSavedProfile] = useState(false);
+  const [savedAddresses, setSavedAddresses] = useState<SavedDeliveryAddress[]>(
+    [],
+  );
+  const [addressTag, setAddressTag] =
+    useState<(typeof ADDRESS_TAGS)[number]>("Home");
+  const [isGift, setIsGift] = useState(false);
+  const [recipientName, setRecipientName] = useState("");
+  const [recipientPhone, setRecipientPhone] = useState("");
+  const [giftNote, setGiftNote] = useState("");
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsError, setGpsError] = useState("");
 
@@ -170,6 +190,13 @@ export function CheckoutClient({
             setLandmark((prev) => prev || saved.landmark || "");
             setPincode((prev) => prev || saved.pincode || "");
             setHasSavedProfile(true);
+          }
+        }
+        const addrRaw = window.localStorage.getItem(SAVED_ADDRESSES_STORAGE_KEY);
+        if (addrRaw) {
+          const parsedList = JSON.parse(addrRaw) as SavedDeliveryAddress[];
+          if (Array.isArray(parsedList)) {
+            setSavedAddresses(parsedList.slice(0, 3));
           }
         }
       } catch {
@@ -248,8 +275,18 @@ export function CheckoutClient({
     exactMatchingAreas.find((a) => a.id === selectedAreaId) ??
     exactMatchingAreas[0];
   const activeSlot = slots.find((s) => s.id === deliverySlotId) ?? slots[0];
+  const freeThresholdPaise = activeArea?.freeAbovePaise ?? null;
+  const freeDeliveryUnlocked = Boolean(
+    freeThresholdPaise &&
+      freeThresholdPaise > 0 &&
+      subtotalPaise >= freeThresholdPaise,
+  );
   const areaDeliveryFeePaise =
-    fulfilmentMode === "pickup" ? 0 : (activeArea?.deliveryFeePaise ?? 0);
+    fulfilmentMode === "pickup"
+      ? 0
+      : freeDeliveryUnlocked
+        ? 0
+        : (activeArea?.deliveryFeePaise ?? 0);
   const slotSurchargePaise =
     fulfilmentMode === "pickup" ? 0 : (activeSlot?.surchargePaise ?? 0);
   const totalDeliveryPaise = areaDeliveryFeePaise + slotSurchargePaise;
@@ -418,6 +455,25 @@ export function CheckoutClient({
           pincode,
         } satisfies SavedCustomerProfile),
       );
+      if (fulfilmentMode === "delivery" && addressLine1.trim() && pincode.trim()) {
+        const entryId = `${pincode.trim()}-${addressLine1.trim().toLowerCase().slice(0, 24)}`;
+        const nextEntry: SavedDeliveryAddress = {
+          id: entryId,
+          tag: addressTag,
+          addressLine1: addressLine1.trim(),
+          landmark: landmark.trim(),
+          pincode: pincode.trim(),
+        };
+        const updatedList = [
+          nextEntry,
+          ...savedAddresses.filter((item) => item.id !== entryId),
+        ].slice(0, 3);
+        setSavedAddresses(updatedList);
+        window.localStorage.setItem(
+          SAVED_ADDRESSES_STORAGE_KEY,
+          JSON.stringify(updatedList),
+        );
+      }
     } catch {
       // Ignore storage quota errors
     }
@@ -439,6 +495,13 @@ export function CheckoutClient({
           customerName,
           customerEmail,
           customerPhone,
+          ...(isGift && recipientName.trim()
+            ? {
+                recipientName: recipientName.trim(),
+                recipientPhone: recipientPhone.trim() || undefined,
+                giftNote: giftNote.trim() || undefined,
+              }
+            : {}),
           deliveryDate,
           deliverySlotId,
           ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
@@ -565,7 +628,7 @@ export function CheckoutClient({
                 }}
                 className="text-xs font-semibold text-caramel underline hover:text-navy"
               >
-                Ordering for someone else? Clear saved
+                Clear saved details
               </button>
             ) : signedInCustomer ? (
               <span className="text-xs font-semibold text-emerald-700">
@@ -637,6 +700,65 @@ export function CheckoutClient({
                 className="mt-1.5 min-h-12 w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-base text-navy"
               />
             </div>
+
+            <div className="sm:col-span-2">
+              <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-navy">
+                <input
+                  type="checkbox"
+                  checked={isGift}
+                  onChange={(e) => setIsGift(e.target.checked)}
+                  className="size-4 accent-navy"
+                />
+                <span>Ordering for someone else? (Add recipient &amp; gift card note)</span>
+              </label>
+            </div>
+
+            {isGift ? (
+              <div className="grid grid-cols-1 gap-4 rounded-xl border border-gold/40 bg-background p-4 sm:col-span-2 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="co-recipient-name" className="block text-xs font-semibold text-navy uppercase">
+                    Recipient Name
+                  </label>
+                  <input
+                    id="co-recipient-name"
+                    type="text"
+                    required={isGift}
+                    value={recipientName}
+                    onChange={(e) => setRecipientName(e.target.value)}
+                    placeholder="Who is receiving the cake?"
+                    className="mt-1.5 min-h-11 w-full rounded-md border border-border bg-surface px-3 py-2 text-base text-navy"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="co-recipient-phone" className="block text-xs font-semibold text-navy uppercase">
+                    Recipient Mobile (For Rider)
+                  </label>
+                  <input
+                    id="co-recipient-phone"
+                    type="tel"
+                    required={isGift}
+                    value={recipientPhone}
+                    onChange={(e) => setRecipientPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="mt-1.5 min-h-11 w-full rounded-md border border-border bg-surface px-3 py-2 text-base text-navy"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="co-gift-note" className="block text-xs font-semibold text-navy uppercase">
+                    Gift Card Note (Optional)
+                  </label>
+                  <input
+                    id="co-gift-note"
+                    type="text"
+                    maxLength={200}
+                    value={giftNote}
+                    onChange={(e) => setGiftNote(e.target.value)}
+                    placeholder="Short card note enclosed with the order"
+                    className="mt-1.5 min-h-11 w-full rounded-md border border-border bg-surface px-3 py-2 text-base text-navy"
+                  />
+                </div>
+              </div>
+            ) : null}
           </div>
         </section>
 
@@ -688,6 +810,48 @@ export function CheckoutClient({
               </div>
             ) : (
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {savedAddresses.length > 0 ? (
+                  <div className="sm:col-span-2">
+                    <p className="text-xs font-semibold tracking-wider text-cocoa uppercase">
+                      Saved Delivery Addresses
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-2">
+                      {savedAddresses.map((saved) => {
+                        const isCurrent =
+                          pincode.trim() === saved.pincode &&
+                          addressLine1.trim() === saved.addressLine1;
+                        return (
+                          <button
+                            key={saved.id}
+                            type="button"
+                            onClick={() => {
+                              setPincode(saved.pincode);
+                              setAddressLine1(saved.addressLine1);
+                              setLandmark(saved.landmark);
+                              setAddressTag(saved.tag);
+                              const match = areas.find(
+                                (a) => a.pincodePrefix === saved.pincode,
+                              );
+                              if (match) setSelectedAreaId(match.id);
+                            }}
+                            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                              isCurrent
+                                ? "border-navy bg-navy text-ivory"
+                                : "border-border bg-background text-navy hover:border-gold"
+                            }`}
+                          >
+                            <span className="font-semibold">{saved.tag}</span>
+                            <span className="opacity-75">
+                              · {saved.addressLine1.slice(0, 22)}
+                              {saved.addressLine1.length > 22 ? "…" : ""} ({saved.pincode})
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
+
                 <div className="sm:col-span-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label htmlFor="co-pincode" className="block text-sm font-semibold text-navy">
@@ -767,11 +931,28 @@ export function CheckoutClient({
                           Delivering to {activeArea.label} ({activeArea.pincodePrefix})
                         </span>
                         <span className="font-semibold tabular-nums text-emerald-800">
-                          {activeArea.deliveryFeePaise === 0
-                            ? "Free delivery"
-                            : `Delivery ${formatInrFromPaise(activeArea.deliveryFeePaise)}`}
+                          {activeArea.deliveryFeePaise === 0 ? (
+                            "Free delivery"
+                          ) : freeDeliveryUnlocked ? (
+                            <>
+                              <span className="mr-1.5 line-through opacity-60">
+                                {formatInrFromPaise(activeArea.deliveryFeePaise)}
+                              </span>
+                              FREE delivery
+                            </>
+                          ) : (
+                            `Delivery ${formatInrFromPaise(activeArea.deliveryFeePaise)}`
+                          )}
                         </span>
                       </div>
+                      {!freeDeliveryUnlocked &&
+                      freeThresholdPaise &&
+                      freeThresholdPaise > 0 &&
+                      activeArea.deliveryFeePaise > 0 ? (
+                        <p className="text-[11px] font-medium text-emerald-900/80">
+                          Add {formatInrFromPaise(Math.max(0, freeThresholdPaise - subtotalPaise))} more to unlock FREE delivery in this pincode.
+                        </p>
+                      ) : null}
                       {exactMatchingAreas.length > 1 ? (
                         <div className="flex flex-wrap items-center gap-1.5 pt-1">
                           <span className="text-[11px] font-medium text-emerald-900/80">
@@ -855,6 +1036,28 @@ export function CheckoutClient({
                     onChange={(e) => setLandmark(e.target.value)}
                     className="mt-1.5 min-h-12 w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-base text-navy"
                   />
+                </div>
+
+                <div>
+                  <span className="block text-sm font-semibold text-navy">
+                    Save Address As
+                  </span>
+                  <div className="mt-1.5 flex gap-2">
+                    {ADDRESS_TAGS.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => setAddressTag(tag)}
+                        className={`min-h-12 flex-1 rounded-md border text-xs font-semibold transition-colors ${
+                          addressTag === tag
+                            ? "border-navy bg-navy text-ivory"
+                            : "border-border bg-background text-navy hover:border-gold"
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="sm:col-span-2">

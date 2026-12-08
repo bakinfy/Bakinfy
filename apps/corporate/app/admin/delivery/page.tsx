@@ -14,6 +14,7 @@ interface DeliveryArea {
   city?: string;
   pincodePrefix: string;
   deliveryFeePaise: number;
+  freeAbovePaise?: number | null;
   isActive?: boolean;
   servingOutletId?: string | null;
 }
@@ -59,7 +60,10 @@ export default function AdminDeliveryPage() {
   const [newCity, setNewCity] = useState("");
   const [newPincode, setNewPincode] = useState("");
   const [newFeeRupees, setNewFeeRupees] = useState("49");
+  const [newFreeAboveRupees, setNewFreeAboveRupees] = useState("");
   const [newServingOutletId, setNewServingOutletId] = useState("");
+  const [editingFreeAboveId, setEditingFreeAboveId] = useState<string | null>(null);
+  const [freeAboveDraft, setFreeAboveDraft] = useState("");
 
   const loadDelivery = async () => {
     const res = await fetch("/api/admin/delivery", { cache: "no-store" });
@@ -112,6 +116,7 @@ export default function AdminDeliveryPage() {
     areaId: string,
     payload: {
       deliveryFeePaise?: number;
+      freeAbovePaise?: number | null;
       isActive?: boolean;
     },
   ) => {
@@ -142,6 +147,9 @@ export default function AdminDeliveryPage() {
         city: newCity.trim() || undefined,
         pincodePrefix: newPincode.trim(),
         deliveryFeePaise: Math.max(0, Math.round((Number(newFeeRupees) || 0) * 100)),
+        freeAbovePaise: newFreeAboveRupees.trim()
+          ? Math.max(0, Math.round((Number(newFreeAboveRupees) || 0) * 100))
+          : null,
         servingOutletId: newServingOutletId || null,
       }),
     });
@@ -152,6 +160,7 @@ export default function AdminDeliveryPage() {
       setNewLabel("");
       setNewCity("");
       setNewPincode("");
+      setNewFreeAboveRupees("");
       setNewServingOutletId("");
       setStatusMsg("Added serviceable pincode — now live in customer location search.");
       await loadDelivery();
@@ -277,6 +286,15 @@ export default function AdminDeliveryPage() {
                   placeholder="Fee ₹"
                   className="min-h-10 rounded-md border border-border bg-surface px-3 text-xs text-navy"
                 />
+                <input
+                  type="number"
+                  min={0}
+                  value={newFreeAboveRupees}
+                  onChange={(e) => setNewFreeAboveRupees(e.target.value)}
+                  aria-label="Free delivery above amount in INR (optional)"
+                  placeholder="Free above ₹ (Optional)"
+                  className="min-h-10 rounded-md border border-border bg-surface px-3 text-xs text-navy sm:col-span-2"
+                />
                 {outlets.length > 0 ? (
                   <select
                     value={newServingOutletId}
@@ -331,6 +349,9 @@ export default function AdminDeliveryPage() {
                           </div>
                           <p className="font-mono text-xs text-cocoa">
                             Pincode: {area.pincodePrefix}
+                            {area.freeAbovePaise && area.freeAbovePaise > 0
+                              ? ` · Free ≥ ${formatInrFromPaise(area.freeAbovePaise)}`
+                              : ""}
                           </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -348,6 +369,58 @@ export default function AdminDeliveryPage() {
                           >
                             +₹10
                           </button>
+                          {editingFreeAboveId === area.id ? (
+                            <form
+                              className="flex items-center gap-1.5"
+                              onSubmit={async (e) => {
+                                e.preventDefault();
+                                const parsedPaise = freeAboveDraft.trim()
+                                  ? Math.max(
+                                      0,
+                                      Math.round((Number(freeAboveDraft) || 0) * 100),
+                                    )
+                                  : null;
+                                await updateArea(area.id, {
+                                  freeAbovePaise:
+                                    parsedPaise && parsedPaise > 0 ? parsedPaise : null,
+                                });
+                                setEditingFreeAboveId(null);
+                              }}
+                            >
+                              <input
+                                type="number"
+                                min={0}
+                                value={freeAboveDraft}
+                                onChange={(e) => setFreeAboveDraft(e.target.value)}
+                                placeholder="₹ min"
+                                aria-label="Free delivery threshold in rupees"
+                                className="min-h-9 w-20 rounded-md border border-border bg-surface px-2 text-xs text-navy"
+                              />
+                              <button
+                                type="submit"
+                                className="inline-flex min-h-9 items-center rounded-md bg-navy px-2.5 text-xs font-semibold text-ivory"
+                              >
+                                Save
+                              </button>
+                            </form>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingFreeAboveId(area.id);
+                                setFreeAboveDraft(
+                                  area.freeAbovePaise && area.freeAbovePaise > 0
+                                    ? String(Math.round(area.freeAbovePaise / 100))
+                                    : "",
+                                );
+                              }}
+                              className="inline-flex min-h-9 items-center rounded-md border border-border bg-surface px-2.5 text-xs font-semibold text-navy hover:border-gold"
+                            >
+                              {area.freeAbovePaise && area.freeAbovePaise > 0
+                                ? `Free ≥ ${formatInrFromPaise(area.freeAbovePaise)}`
+                                : "+ Free ≥ ₹"}
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => updateArea(area.id, { isActive: !active })}

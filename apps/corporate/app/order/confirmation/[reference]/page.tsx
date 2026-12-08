@@ -23,6 +23,9 @@ interface OrderDetailPayload {
   deliveryPaise: number;
   totalPaise: number;
   customerName: string;
+  recipientName?: string;
+  recipientPhone?: string;
+  giftNote?: string;
   deliveryArea: string;
   addressLine1: string;
   pincode: string;
@@ -108,6 +111,13 @@ async function OrderConfirmationContent({
             Delivering to {order.addressLine1}, {order.deliveryArea} ({order.pincode}) ·{" "}
             {order.deliveryDate} · {order.deliverySlotLabel}
           </p>
+          {order.recipientName || order.recipientPhone ? (
+            <p className="mt-1 text-xs font-medium text-navy">
+              Gift Recipient: {order.recipientName || "Recipient"}
+              {order.recipientPhone ? ` (${order.recipientPhone})` : ""}
+              {order.giftNote ? ` · Card Note: "${order.giftNote}"` : ""}
+            </p>
+          ) : null}
         </div>
       </div>
 

@@ -9,6 +9,9 @@ interface AdminOrder {
   publicReference: string;
   customerName: string;
   customerPhone: string;
+  recipientName?: string;
+  recipientPhone?: string;
+  giftNote?: string;
   deliveryArea: string;
   deliveryDate: string;
   deliverySlotLabel: string;
@@ -109,6 +112,17 @@ export default function AdminOrdersPage() {
                     <p className="mt-1 text-sm text-cocoa">
                       {order.customerName} · {order.customerPhone}
                     </p>
+                    {order.recipientName || order.recipientPhone ? (
+                      <p className="mt-0.5 text-xs font-semibold text-caramel">
+                        Gift Recipient: {order.recipientName || "Recipient"}
+                        {order.recipientPhone ? ` · ${order.recipientPhone}` : ""}
+                      </p>
+                    ) : null}
+                    {order.giftNote ? (
+                      <p className="mt-0.5 text-xs text-navy">
+                        Gift Card: &ldquo;{order.giftNote}&rdquo;
+                      </p>
+                    ) : null}
                     <p className="text-xs text-cocoa">
                       {order.deliveryArea} · {order.deliveryDate} ·{" "}
                       {order.deliverySlotLabel}

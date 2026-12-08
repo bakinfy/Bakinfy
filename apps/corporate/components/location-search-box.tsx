@@ -29,6 +29,7 @@ export interface UnifiedLocationSuggestion {
   mapsUrl?: string;
   outletType?: string;
   deliveryFeePaise: number;
+  freeAbovePaise?: number | null;
 }
 
 export interface ServiceabilitySearchResponse {
@@ -51,6 +52,7 @@ export function toSelectedLocation(
       pincode: item.pincode,
       areaId: item.areaId,
       deliveryFeePaise: item.deliveryFeePaise,
+      freeAbovePaise: item.freeAbovePaise ?? null,
     };
   }
   return {

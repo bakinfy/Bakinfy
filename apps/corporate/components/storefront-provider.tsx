@@ -34,6 +34,7 @@ export interface SelectedServiceLocation {
   pincode: string;
   areaId?: string;
   deliveryFeePaise?: number;
+  freeAbovePaise?: number | null;
   outletId?: string;
   outletName?: string;
   outletAddress?: string;
