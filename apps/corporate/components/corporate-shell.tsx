@@ -309,22 +309,23 @@ export function CorporateShell({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <div className="mt-8 border-t border-white/15 pt-6 text-center">
+          <Suspense
+            fallback={
+              <p className="mt-6 border-t border-white/10 pt-5 text-xs leading-5 text-ivory/75 sm:text-[13px]">
+                © 2026 BAKINFY Artisan Bakery (Varanasi) · 100% Eggless Artisan Bakery · Varanasi, India
+              </p>
+            }
+          >
+            <FooterLegalMeta />
+          </Suspense>
+
+          <div className="mt-8 overflow-hidden border-t border-white/10 pb-2 pt-6 text-center">
             <p
               aria-hidden="true"
-              className="select-none font-display text-5xl font-semibold tracking-[0.18em] text-white/10 sm:text-7xl lg:text-8xl"
+              className="select-none bg-gradient-to-b from-white/20 via-white/12 to-white/[0.03] bg-clip-text font-display text-[clamp(2.85rem,15.2vw,11.5rem)] font-semibold leading-[0.88] tracking-[0.08em] text-transparent sm:tracking-[0.1em]"
             >
               BAKINFY
             </p>
-            <Suspense
-              fallback={
-                <p className="mt-3 text-sm text-ivory/75">
-                  © 2026 BAKINFY · 100% Eggless Artisan Bakery · Varanasi, India
-                </p>
-              }
-            >
-              <FooterLegalMeta />
-            </Suspense>
           </div>
         </div>
       </footer>
