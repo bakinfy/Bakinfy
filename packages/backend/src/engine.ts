@@ -569,6 +569,11 @@ export class BakinfyEngine {
         );
       }
 
+      if (method === "POST" && cleanPath === "/admin/delivery/areas/bulk") {
+        requireAdminClaims(adminToken, ["owner", "accounts"]);
+        return ok(this.adminService.bulkImportDeliveryAreas(input.body));
+      }
+
       if (cleanPath.startsWith("/admin/delivery/areas/")) {
         const id = decodeURIComponent(
           cleanPath.slice("/admin/delivery/areas/".length),

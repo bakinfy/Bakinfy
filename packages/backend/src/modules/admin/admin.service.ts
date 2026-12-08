@@ -1465,17 +1465,48 @@ export class AdminService {
     return area;
   }
 
+  private readonly deliveryAreaRowSchema = z.object({
+    label: z.string().trim().min(2).max(80),
+    city: z.string().trim().min(2).max(80).optional(),
+    pincodePrefix: z
+      .string()
+      .trim()
+      .regex(/^\d{4,6}$/, "Valid 4–6 digit pincode required"),
+    deliveryFeePaise: z.number().int().min(0).max(50_000),
+    freeAbovePaise: z.number().int().min(0).max(500_000).nullable().optional(),
+    isActive: z.boolean().optional(),
+    servingOutletId: z.string().trim().max(80).nullable().optional(),
+  });
+
+  private buildAreaOption(data: z.infer<typeof this.deliveryAreaRowSchema>): DeliveryAreaOption {
+    const baseSlug =
+      data.label
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "area";
+    const id = this.deliveryAreas.some((a) => a.id === baseSlug)
+      ? `${baseSlug}-${data.pincodePrefix}`
+      : baseSlug;
+    const city =
+      data.city ??
+      (data.label.includes(",")
+        ? data.label.split(",").pop()?.trim() || "Varanasi"
+        : "Varanasi");
+
+    return {
+      id,
+      label: data.label,
+      city,
+      pincodePrefix: data.pincodePrefix,
+      deliveryFeePaise: data.deliveryFeePaise,
+      freeAbovePaise: data.freeAbovePaise ?? null,
+      isActive: data.isActive ?? true,
+      servingOutletId: data.servingOutletId ?? null,
+    };
+  }
+
   createDeliveryArea(rawInput: unknown) {
-    const schema = z.object({
-      label: z.string().trim().min(2).max(80),
-      city: z.string().trim().min(2).max(80).optional(),
-      pincodePrefix: z.string().trim().regex(/^\d{4,6}$/, "Valid 4–6 digit pincode required"),
-      deliveryFeePaise: z.number().int().min(0).max(50_000),
-      freeAbovePaise: z.number().int().min(0).max(500_000).nullable().optional(),
-      isActive: z.boolean().optional(),
-      servingOutletId: z.string().trim().max(80).nullable().optional(),
-    });
-    const parsed = schema.safeParse(rawInput);
+    const parsed = this.deliveryAreaRowSchema.safeParse(rawInput);
     if (!parsed.success) {
       throw new CheckoutDomainError(
         "VALIDATION_ERROR",
@@ -1496,32 +1527,85 @@ export class AdminService {
         "This locality & pincode is already configured",
       );
     }
-    const baseSlug = parsed.data.label
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
-    const id = this.deliveryAreas.some((a) => a.id === baseSlug)
-      ? `${baseSlug}-${parsed.data.pincodePrefix}`
-      : baseSlug;
-    const city =
-      parsed.data.city ??
-      (parsed.data.label.includes(",")
-        ? (parsed.data.label.split(",").pop()?.trim() || "Varanasi")
-        : "Varanasi");
-
-    const created: DeliveryAreaOption = {
-      id,
-      label: parsed.data.label,
-      city,
-      pincodePrefix: parsed.data.pincodePrefix,
-      deliveryFeePaise: parsed.data.deliveryFeePaise,
-      freeAbovePaise: parsed.data.freeAbovePaise ?? null,
-      isActive: parsed.data.isActive ?? true,
-      servingOutletId: parsed.data.servingOutletId ?? null,
-    };
+    const created = this.buildAreaOption(parsed.data);
     this.deliveryAreas.push(created);
     this.persistStore();
     return created;
+  }
+
+  bulkImportDeliveryAreas(rawInput: unknown) {
+    const bulkSchema = z.object({
+      rows: z.array(z.unknown()).min(1, "Provide at least 1 row to import").max(500),
+      updateExisting: z.boolean().default(true),
+    });
+    const envelope = bulkSchema.safeParse(rawInput);
+    if (!envelope.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        envelope.error.issues[0]?.message ?? "Invalid bulk import payload",
+      );
+    }
+
+    let createdCount = 0;
+    let updatedCount = 0;
+    let skippedCount = 0;
+    const errors: { row: number; reason: string }[] = [];
+
+    for (let i = 0; i < envelope.data.rows.length; i += 1) {
+      const parsed = this.deliveryAreaRowSchema.safeParse(envelope.data.rows[i]);
+      if (!parsed.success) {
+        errors.push({
+          row: i + 1,
+          reason: parsed.error.issues[0]?.message ?? "Invalid row format",
+        });
+        continue;
+      }
+
+      const row = parsed.data;
+      const existing = this.deliveryAreas.find(
+        (a) =>
+          a.pincodePrefix === row.pincodePrefix &&
+          a.label.toLowerCase() === row.label.toLowerCase(),
+      );
+
+      if (existing) {
+        if (!envelope.data.updateExisting) {
+          skippedCount += 1;
+          continue;
+        }
+        existing.deliveryFeePaise = row.deliveryFeePaise;
+        if (row.freeAbovePaise !== undefined) {
+          existing.freeAbovePaise = row.freeAbovePaise;
+        }
+        if (row.city !== undefined) {
+          existing.city = row.city;
+        }
+        if (row.isActive !== undefined) {
+          existing.isActive = row.isActive;
+        }
+        if (row.servingOutletId !== undefined) {
+          existing.servingOutletId = row.servingOutletId;
+        }
+        updatedCount += 1;
+        continue;
+      }
+
+      this.deliveryAreas.push(this.buildAreaOption(row));
+      createdCount += 1;
+    }
+
+    if (createdCount > 0 || updatedCount > 0) {
+      this.persistStore();
+    }
+
+    return {
+      createdCount,
+      updatedCount,
+      skippedCount,
+      errors: errors.slice(0, 25),
+      totalActiveCount: this.deliveryAreas.filter((a) => a.isActive !== false).length,
+    };
   }
 
   deleteDeliveryArea(

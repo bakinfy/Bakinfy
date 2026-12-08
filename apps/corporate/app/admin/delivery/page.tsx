@@ -41,6 +41,156 @@ interface ExpansionStats {
   publishedOutletsCount: number;
 }
 
+interface ParsedCsvAreaRow {
+  pincodePrefix: string;
+  label: string;
+  city?: string;
+  deliveryFeePaise: number;
+  freeAbovePaise: number | null;
+  isActive: boolean;
+}
+
+function splitCsvLine(line: string): string[] {
+  const cells: string[] = [];
+  let current = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i]!;
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === "," && !inQuotes) {
+      cells.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
+function parseBulkPincodeCsv(
+  rawText: string,
+  fallbackCity: string,
+  fallbackFeeRupees: number,
+): { rows: ParsedCsvAreaRow[]; warnings: string[] } {
+  const lines = rawText
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  if (lines.length === 0) return { rows: [], warnings: [] };
+
+  const firstCells = splitCsvLine(lines[0]!).map((c) =>
+    c.toLowerCase().replace(/[^a-z0-9]/g, ""),
+  );
+  const headerAliases = new Set([
+    "pincode",
+    "pincodeprefix",
+    "pin",
+    "label",
+    "area",
+    "locality",
+    "city",
+    "fee",
+    "feerupees",
+    "deliveryfee",
+    "deliveryfeerupees",
+    "freeabove",
+    "freeaboverupees",
+    "active",
+    "isactive",
+  ]);
+  const hasHeader = firstCells.some((cell) => headerAliases.has(cell));
+  const colIndex = (names: readonly string[], defaultIdx: number) => {
+    if (!hasHeader) return defaultIdx;
+    return firstCells.findIndex((cell) => names.includes(cell));
+  };
+
+  const pinCol = colIndex(["pincode", "pincodeprefix", "pin"], 0);
+  const labelCol = colIndex(["label", "area", "locality", "name"], 1);
+  const cityCol = colIndex(["city"], 2);
+  const feeCol = colIndex(
+    ["feerupees", "fee", "deliveryfee", "deliveryfeerupees"],
+    3,
+  );
+  const freeCol = colIndex(
+    ["freeaboverupees", "freeabove", "free", "minfree"],
+    4,
+  );
+  const activeCol = colIndex(["active", "isactive"], 5);
+
+  const startRow = hasHeader ? 1 : 0;
+  const rows: ParsedCsvAreaRow[] = [];
+  const warnings: string[] = [];
+
+  for (let i = startRow; i < lines.length; i += 1) {
+    const cells = splitCsvLine(lines[i]!);
+    let rawPin = pinCol >= 0 ? (cells[pinCol] ?? "").replace(/\D/g, "") : "";
+    let rawLabel = labelCol >= 0 ? (cells[labelCol] ?? "").trim() : "";
+
+    if (!hasHeader && !/^\d{4,6}$/.test(rawPin)) {
+      const altPin = (cells[1] ?? "").replace(/\D/g, "");
+      if (/^\d{4,6}$/.test(altPin) && (cells[0] ?? "").trim().length >= 2) {
+        rawPin = altPin;
+        rawLabel = (cells[0] ?? "").trim();
+      }
+    }
+
+    if (!/^\d{4,6}$/.test(rawPin)) {
+      warnings.push(`Line ${i + 1}: missing valid 4–6 digit pincode`);
+      continue;
+    }
+    if (rawLabel.length < 2) {
+      warnings.push(`Line ${i + 1}: locality label must be at least 2 characters`);
+      continue;
+    }
+
+    const rawCity =
+      (cityCol >= 0 ? cells[cityCol]?.trim() : "") || fallbackCity.trim();
+    const rawFeeText = feeCol >= 0 ? (cells[feeCol] ?? "").trim() : "";
+    const parsedFee =
+      rawFeeText !== "" && Number.isFinite(Number(rawFeeText))
+        ? Math.max(0, Math.round(Number(rawFeeText) * 100))
+        : Math.max(0, Math.round((fallbackFeeRupees || 0) * 100));
+
+    const rawFreeText = freeCol >= 0 ? (cells[freeCol] ?? "").trim() : "";
+    const parsedFree =
+      rawFreeText !== "" &&
+      Number.isFinite(Number(rawFreeText)) &&
+      Number(rawFreeText) > 0
+        ? Math.round(Number(rawFreeText) * 100)
+        : null;
+
+    const rawActiveText =
+      activeCol >= 0 ? (cells[activeCol] ?? "").trim().toLowerCase() : "";
+    const isActive =
+      rawActiveText === "false" ||
+      rawActiveText === "0" ||
+      rawActiveText === "no" ||
+      rawActiveText === "paused"
+        ? false
+        : true;
+
+    rows.push({
+      pincodePrefix: rawPin,
+      label: rawLabel,
+      ...(rawCity ? { city: rawCity } : {}),
+      deliveryFeePaise: parsedFee,
+      freeAbovePaise: parsedFree,
+      isActive,
+    });
+  }
+
+  return { rows, warnings };
+}
+
 export default function AdminDeliveryPage() {
   const { isOwner } = useAdminSession();
   const [areas, setAreas] = useState<DeliveryArea[]>([]);
@@ -64,6 +214,12 @@ export default function AdminDeliveryPage() {
   const [newServingOutletId, setNewServingOutletId] = useState("");
   const [editingFreeAboveId, setEditingFreeAboveId] = useState<string | null>(null);
   const [freeAboveDraft, setFreeAboveDraft] = useState("");
+  const [showBulkImport, setShowBulkImport] = useState(false);
+  const [bulkCsvText, setBulkCsvText] = useState("");
+  const [bulkDefaultCity, setBulkDefaultCity] = useState("Varanasi");
+  const [bulkDefaultFeeRupees, setBulkDefaultFeeRupees] = useState("0");
+  const [bulkUpdateExisting, setBulkUpdateExisting] = useState(true);
+  const [bulkImporting, setBulkImporting] = useState(false);
 
   const loadDelivery = async () => {
     const res = await fetch("/api/admin/delivery", { cache: "no-store" });
@@ -183,6 +339,78 @@ export default function AdminDeliveryPage() {
     }
   };
 
+  const parsedBulkPreview = parseBulkPincodeCsv(
+    bulkCsvText,
+    bulkDefaultCity,
+    Number(bulkDefaultFeeRupees) || 0,
+  );
+
+  const handleBulkFileUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    setBulkCsvText(text);
+    event.target.value = "";
+  };
+
+  const handleDownloadSampleCsv = () => {
+    const sample = [
+      "pincode,label,city,feeRupees,freeAboveRupees,active",
+      "221005,Lanka,Varanasi,0,,true",
+      "221010,Sigra,Varanasi,0,,true",
+    ].join("\n");
+    const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "bakinfy-pincodes-template.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const submitBulkImport = async () => {
+    if (parsedBulkPreview.rows.length === 0) {
+      setStatusMsg("No valid pincode rows found to import.");
+      return;
+    }
+    setBulkImporting(true);
+    setStatusMsg("");
+    try {
+      const res = await fetch("/api/admin/delivery/areas/bulk", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          rows: parsedBulkPreview.rows,
+          updateExisting: bulkUpdateExisting,
+        }),
+      });
+      const json = (await res.json().catch(() => null)) as {
+        data?: {
+          createdCount: number;
+          updatedCount: number;
+          skippedCount: number;
+          errors: { row: number; reason: string }[];
+        };
+        error?: { message?: string };
+      } | null;
+      if (!res.ok || !json?.data) {
+        setStatusMsg(json?.error?.message ?? "Bulk pincode import failed.");
+        return;
+      }
+      const { createdCount, updatedCount, skippedCount, errors } = json.data;
+      setStatusMsg(
+        `Bulk CSV import complete: ${createdCount} added, ${updatedCount} updated, ${skippedCount} skipped${errors.length > 0 ? ` (${errors.length} failed)` : ""}.`,
+      );
+      setBulkCsvText("");
+      setShowBulkImport(false);
+      await loadDelivery();
+    } finally {
+      setBulkImporting(false);
+    }
+  };
+
   return (
     <AdminShell>
       <header className="border-b border-border pb-5">
@@ -243,9 +471,111 @@ export default function AdminDeliveryPage() {
 
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
             <section className="rounded-2xl border border-border bg-surface p-5">
-              <h2 className="font-display text-2xl font-medium text-navy">
-                Serviceable Pincodes &amp; Localities
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-2xl font-medium text-navy">
+                  Serviceable Pincodes &amp; Localities
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowBulkImport((prev) => !prev)}
+                  className="inline-flex min-h-9 items-center rounded-md border border-navy bg-background px-3 text-xs font-semibold text-navy hover:bg-navy hover:text-ivory"
+                >
+                  {showBulkImport ? "Hide Bulk CSV" : "Bulk CSV Import"}
+                </button>
+              </div>
+
+              {showBulkImport ? (
+                <div className="mt-4 space-y-3 rounded-xl border border-gold/50 bg-background p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-navy">
+                      Upload CSV or paste lines (`pincode,label,city,feeRupees,freeAboveRupees`)
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleDownloadSampleCsv}
+                      className="text-xs font-semibold text-caramel underline hover:text-navy"
+                    >
+                      Download Sample CSV
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    <label className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-md border border-border bg-surface px-3 text-xs font-semibold text-navy hover:border-gold">
+                      <span>Choose .csv file</span>
+                      <input
+                        type="file"
+                        accept=".csv,text/csv"
+                        onChange={handleBulkFileUpload}
+                        className="sr-only"
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      value={bulkDefaultCity}
+                      onChange={(e) => setBulkDefaultCity(e.target.value)}
+                      aria-label="Fallback city if omitted in CSV"
+                      placeholder="Default City"
+                      className="min-h-10 rounded-md border border-border bg-surface px-3 text-xs text-navy"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      value={bulkDefaultFeeRupees}
+                      onChange={(e) => setBulkDefaultFeeRupees(e.target.value)}
+                      aria-label="Fallback fee in INR if omitted in CSV"
+                      placeholder="Default Fee ₹"
+                      className="min-h-10 rounded-md border border-border bg-surface px-3 text-xs text-navy"
+                    />
+                  </div>
+
+                  <textarea
+                    rows={4}
+                    value={bulkCsvText}
+                    onChange={(e) => setBulkCsvText(e.target.value)}
+                    placeholder={"pincode,label,city,feeRupees,freeAboveRupees\n221005,Lanka,Varanasi,0,\n221010,Sigra,Varanasi,0,"}
+                    aria-label="Bulk pincode CSV data"
+                    className="w-full rounded-md border border-border bg-surface p-3 font-mono text-xs text-navy placeholder:text-cocoa/60"
+                  />
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-navy">
+                      <input
+                        type="checkbox"
+                        checked={bulkUpdateExisting}
+                        onChange={(e) => setBulkUpdateExisting(e.target.checked)}
+                        className="size-4 accent-navy"
+                      />
+                      <span>Update existing if pincode + area matches</span>
+                    </label>
+                    {bulkCsvText.trim() ? (
+                      <span className="font-medium text-cocoa">
+                        {parsedBulkPreview.rows.length} ready
+                        {parsedBulkPreview.warnings.length > 0
+                          ? ` · ${parsedBulkPreview.warnings.length} skipped`
+                          : ""}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {parsedBulkPreview.warnings.length > 0 ? (
+                    <p className="text-[11px] text-caramel">
+                      {parsedBulkPreview.warnings.slice(0, 3).join(" | ")}
+                      {parsedBulkPreview.warnings.length > 3 ? " …" : ""}
+                    </p>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    disabled={bulkImporting || parsedBulkPreview.rows.length === 0}
+                    onClick={() => void submitBulkImport()}
+                    className="bakinfy-pressable inline-flex min-h-10 w-full items-center justify-center rounded-md bg-primary px-4 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+                  >
+                    {bulkImporting
+                      ? "Importing pincodes…"
+                      : `Import ${parsedBulkPreview.rows.length} Serviceable Pincode${parsedBulkPreview.rows.length === 1 ? "" : "s"}`}
+                  </button>
+                </div>
+              ) : null}
               <form
                 onSubmit={addArea}
                 className="mt-4 grid grid-cols-1 gap-2.5 rounded-xl border border-border bg-background p-4 sm:grid-cols-2"

@@ -82,6 +82,41 @@ describe("M6 Admin AAL2 Auth, Catalogue Management, Orders & Quotes", () => {
       });
       assert.equal(addAreaRes.statusCode, 201);
 
+      const bulkAreaRes = await app.inject({
+        method: "POST",
+        url: "/v1/admin/delivery/areas/bulk",
+        headers: authHeaders,
+        payload: {
+          updateExisting: true,
+          rows: [
+            {
+              label: "Sigra",
+              city: "Varanasi",
+              pincodePrefix: "221010",
+              deliveryFeePaise: 3900,
+              freeAbovePaise: 99900,
+            },
+            {
+              label: "Lanka",
+              city: "Varanasi",
+              pincodePrefix: "221005",
+              deliveryFeePaise: 4900,
+              freeAbovePaise: 79900,
+            },
+            {
+              label: "Bad Pin Row",
+              pincodePrefix: "abc",
+              deliveryFeePaise: 0,
+            },
+          ],
+        },
+      });
+      assert.equal(bulkAreaRes.statusCode, 200);
+      const bulkData = bulkAreaRes.json().data;
+      assert.equal(bulkData.createdCount, 1);
+      assert.equal(bulkData.updatedCount, 1);
+      assert.equal(bulkData.errors.length, 1);
+
       const checkoutRes = await app.inject({
         method: "POST",
         url: "/v1/checkout/orders",
