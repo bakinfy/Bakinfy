@@ -387,12 +387,3 @@ export function filterCatalogueProducts(params: {
       .includes(q);
   });
 }
-
-export const CAKE_FLAVOUR_OPTIONS = [
-  "Signature Recipe (As Listed)",
-  "Belgian Dark Chocolate Finish",
-  "Extra Choco Chips",
-  "Lotus Biscoff Drizzle",
-  "Fresh Seasonal Fruit Top",
-  "Pistachio & Saffron Note",
-] as const;

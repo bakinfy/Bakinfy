@@ -77,13 +77,13 @@ export function BagDrawer() {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Order Preview Bag"
+        aria-label="Shopping Cart"
         className="bakinfy-glass-floating bakinfy-glass-enter flex h-dvh w-[calc(100vw-2rem)] max-w-md flex-col border-l border-white/60"
       >
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div>
             <h2 className="font-display text-2xl font-medium text-navy">
-              Your Order Bag ({totalBagCount})
+              Your Cart ({totalBagCount})
             </h2>
             <p className="text-xs text-cocoa">
               {deliveryArea
@@ -93,7 +93,7 @@ export function BagDrawer() {
           </div>
           <button
             type="button"
-            aria-label="Close bag"
+            aria-label="Close cart"
             onClick={() => setBagOpen(false)}
             className="inline-flex size-10 items-center justify-center rounded-md border border-border text-navy hover:border-gold"
           >
@@ -105,7 +105,7 @@ export function BagDrawer() {
           {bagItems.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <p className="font-display text-2xl font-medium text-navy">
-                Your bag is empty
+                Your cart is empty
               </p>
               <p className="mt-2 max-w-xs text-sm leading-6 text-cocoa">
                 Explore 100% eggless whole cakes, fresh pastries, and cheesecakes to build
@@ -302,26 +302,35 @@ export function BagDrawer() {
                 >
                   Express Checkout · {formatInrFromPaise(subtotalPaise)} →
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => setBagOpen(false)}
+                  className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-navy hover:border-gold"
+                >
+                  Continue Shopping
+                </button>
                 <p className="text-center text-[11px] text-cocoa">
                   UPI (GPay · PhonePe · Paytm) · Cards · ₹0 Shop Pickup
                 </p>
               </>
             ) : (
-              <Link
-                href="/shop"
-                onClick={() => setBagOpen(false)}
-                className="bakinfy-pressable inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
-              >
-                Browse Cakes &amp; Desserts
-              </Link>
+              <>
+                <Link
+                  href="/shop"
+                  onClick={() => setBagOpen(false)}
+                  className="bakinfy-pressable inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
+                >
+                  Browse Cakes &amp; Desserts
+                </Link>
+                <Link
+                  href="/custom-cakes"
+                  onClick={() => setBagOpen(false)}
+                  className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-navy hover:border-gold"
+                >
+                  Need a Custom Celebration Cake?
+                </Link>
+              </>
             )}
-            <Link
-              href="/custom-cakes"
-              onClick={() => setBagOpen(false)}
-              className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-navy hover:border-gold"
-            >
-              Need a Custom Celebration Cake?
-            </Link>
           </div>
         </div>
       </div>

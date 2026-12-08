@@ -102,7 +102,7 @@ export function ProductCardQuickAdd({
           <div className="shrink-0">
             <div
               className="inline-flex h-8 items-center rounded-full border border-navy bg-navy text-[11px] font-semibold text-ivory shadow-soft sm:h-10 sm:text-xs"
-              aria-label={`Quantity in bag for ${title} (${activeVariant.label})`}
+              aria-label={`Quantity in cart for ${title} (${activeVariant.label})`}
             >
               <button
                 type="button"
@@ -125,7 +125,7 @@ export function ProductCardQuickAdd({
               </button>
             </div>
             <span aria-live="polite" className="sr-only">
-              {justAdded ? `${title} added to bag` : `${quantity} in bag`}
+              {justAdded ? `${title} added to cart` : `${quantity} in cart`}
             </span>
           </div>
         ) : (
@@ -147,7 +147,7 @@ export function ProductCardQuickAdd({
               );
               setJustAdded(true);
             }}
-            aria-label={`Add ${title} (${activeVariant.label}) to bag`}
+            aria-label={`Add ${title} (${activeVariant.label}) to cart`}
             className="bakinfy-pressable inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-navy bg-primary px-2.5 text-[11px] font-semibold tracking-[0.06em] text-primary-foreground uppercase shadow-soft sm:h-10 sm:px-4 sm:text-xs sm:tracking-[0.08em]"
           >
             <span>+ Add</span>
