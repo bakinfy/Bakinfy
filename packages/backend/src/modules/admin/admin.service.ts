@@ -1537,6 +1537,7 @@ export class AdminService {
     const bulkSchema = z.object({
       rows: z.array(z.unknown()).min(1, "Provide at least 1 row to import").max(500),
       updateExisting: z.boolean().default(true),
+      dedupeByPincode: z.boolean().default(true),
     });
     const envelope = bulkSchema.safeParse(rawInput);
     if (!envelope.success) {
@@ -1565,8 +1566,9 @@ export class AdminService {
       const row = parsed.data;
       const existing = this.deliveryAreas.find(
         (a) =>
-          a.pincodePrefix === row.pincodePrefix &&
-          a.label.toLowerCase() === row.label.toLowerCase(),
+          (a.pincodePrefix === row.pincodePrefix &&
+            a.label.toLowerCase() === row.label.toLowerCase()) ||
+          (envelope.data.dedupeByPincode && a.pincodePrefix === row.pincodePrefix),
       );
 
       if (existing) {

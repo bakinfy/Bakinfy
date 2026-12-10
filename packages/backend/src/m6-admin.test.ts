@@ -117,6 +117,27 @@ describe("M6 Admin AAL2 Auth, Catalogue Management, Orders & Quotes", () => {
       assert.equal(bulkData.updatedCount, 1);
       assert.equal(bulkData.errors.length, 1);
 
+      const dedupeSkipRes = await app.inject({
+        method: "POST",
+        url: "/v1/admin/delivery/areas/bulk",
+        headers: authHeaders,
+        payload: {
+          updateExisting: false,
+          dedupeByPincode: true,
+          rows: [
+            {
+              label: "Lanka Different Label",
+              city: "Varanasi",
+              pincodePrefix: "221005",
+              deliveryFeePaise: 9900,
+            },
+          ],
+        },
+      });
+      assert.equal(dedupeSkipRes.statusCode, 200);
+      assert.equal(dedupeSkipRes.json().data.createdCount, 0);
+      assert.equal(dedupeSkipRes.json().data.skippedCount, 1);
+
       const checkoutRes = await app.inject({
         method: "POST",
         url: "/v1/checkout/orders",
