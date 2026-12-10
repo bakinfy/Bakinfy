@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { SkipLink } from "@bakinfy/ui";
+import { CANONICAL_HOSTS } from "@bakinfy/utilities";
 import {
   BAKINFY_BRAND,
   BAKINFY_CONTACT,
@@ -154,19 +155,31 @@ export function CorporateShell({ children }: { children: ReactNode }) {
 
       {/* Deep Navy Editorial Footer */}
       <footer className="bg-navy text-ivory">
-        <div className="mx-auto w-full max-w-7xl px-4 pb-6 pt-12 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-10 lg:flex-row lg:items-start">
-            <div className="max-w-xs shrink-0">
+        <div className="mx-auto w-full max-w-7xl px-4 pb-6 pt-10 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-start">
+            <div className="max-w-sm">
               <p className="font-display text-3xl font-medium italic tracking-[-0.01em] text-gold sm:text-4xl">
                 Baked Fresh. Made With Love.
               </p>
               <p className="mt-2.5 text-sm leading-6 text-ivory/90">
                 {BAKINFY_BRAND.egglessNote} · {BAKINFY_BRAND.tagline}
               </p>
-              <div className="mt-3.5">
+              <p className="mt-1 text-xs leading-5 text-ivory/75">
+                Official Storefront:{" "}
+                <span className="text-ivory">{CANONICAL_HOSTS.corporate}</span>
+              </p>
+              <div className="mt-3">
                 <DeliveryPlatformBadges variant="dark" prefix="Also available on:" />
               </div>
-              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-base font-medium text-ivory">
+                <a href={BAKINFY_CONTACT.emailHref} className="hover:text-gold">
+                  {BAKINFY_CONTACT.email}
+                </a>
+                <a href={BAKINFY_CONTACT.phoneHref} className="hover:text-gold">
+                  {BAKINFY_CONTACT.phoneDisplay}
+                </a>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-2.5">
                 {BAKINFY_CONTACT.socials.map((s) => (
                   <a
                     key={s.label}
@@ -194,7 +207,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               </div>
             </div>
 
-            <div className="grid flex-1 grid-cols-2 gap-8 sm:grid-cols-4 sm:gap-8 lg:max-w-3xl">
+            <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 sm:gap-8 lg:max-w-3xl">
               <div>
                 <h2 className="text-sm font-semibold tracking-[0.14em] text-gold uppercase">
                   Shop
@@ -300,10 +313,13 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                     <h2 className="text-sm font-semibold tracking-[0.14em] text-gold uppercase">
                       Company
                     </h2>
-                    <div className="mt-3 flex flex-col gap-2 text-sm leading-6 text-ivory/80">
-                      <p className="font-medium text-ivory">BAKINFY Artisan Bakery</p>
-                      <p>Varanasi, Uttar Pradesh, India</p>
-                      <p className="pt-1 text-xs text-ivory/60">© 2026 BAKINFY</p>
+                    <div className="mt-3">
+                      <h3 className="text-xs font-semibold tracking-[0.08em] text-ivory uppercase">
+                        Copyright &amp; Address
+                      </h3>
+                      <p className="mt-2 text-xs leading-5 text-ivory/80 sm:text-sm">
+                        © 2026 BAKINFY · 100% Eggless Artisan Bakery · Varanasi, India
+                      </p>
                     </div>
                   </div>
                 }

@@ -638,10 +638,10 @@ export default function AdminControlTowerPage() {
 
               <section className="rounded-2xl border border-border bg-surface p-5">
                 <h2 className="font-display text-2xl font-medium text-navy">
-                  Company, Footer &amp; Printable Invoice Details (Owner Only)
+                  GSTIN, FSSAI &amp; Printable Invoice Header (Owner Only)
                 </h2>
                 <p className="mt-1 text-xs text-cocoa">
-                  Powers the Company column in the website footer and every printed Customer Retail Invoice &amp; Partner B2B Wholesale Invoice.
+                  Shown on every printed Customer Retail Invoice &amp; Partner B2B Wholesale Invoice.
                 </p>
                 <form
                   onSubmit={handleSaveInvoiceProfile}
@@ -738,7 +738,7 @@ export default function AdminControlTowerPage() {
                       type="submit"
                       className="bakinfy-pressable inline-flex min-h-9 w-full items-center justify-center rounded-md bg-primary px-4 text-xs font-semibold text-primary-foreground"
                     >
-                      Save Company &amp; Footer Details
+                      Save Billing Header
                     </button>
                   </div>
                 </form>
