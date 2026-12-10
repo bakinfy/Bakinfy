@@ -42,6 +42,118 @@ export interface ServiceabilitySearchResponse {
   suggestions?: UnifiedLocationSuggestion[];
 }
 
+export interface ExternalPlaceSuggestion {
+  id: string;
+  primaryLabel: string;
+  secondaryLabel: string;
+  pincode: string;
+  lat?: number;
+  lon?: number;
+  serviceable: boolean | null;
+  matchedArea?: {
+    id: string;
+    label: string;
+    pincodePrefix: string;
+    deliveryFeePaise: number;
+    freeAbovePaise?: number | null;
+  };
+}
+
+export interface ExternalPlaceSearchResponse {
+  source: "google" | "osm";
+  suggestions: ExternalPlaceSuggestion[];
+}
+
+export async function fetchExternalPlaceSuggestions(
+  query: string,
+): Promise<ExternalPlaceSearchResponse | null> {
+  try {
+    const res = await fetch(
+      `/api/location/search?q=${encodeURIComponent(query)}`,
+      { cache: "no-store" },
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      ok?: boolean;
+      data?: ExternalPlaceSearchResponse;
+    };
+    if (!json.ok || !json.data) return null;
+    return json.data;
+  } catch {
+    return null;
+  }
+}
+
+export async function resolveExternalPlaceToSelectedLocation(
+  place: ExternalPlaceSuggestion,
+): Promise<
+  | { ok: true; selected: SelectedServiceLocation }
+  | { ok: false; labelWithPin: string }
+> {
+  if (place.serviceable === true && place.matchedArea) {
+    const area = place.matchedArea;
+    return {
+      ok: true,
+      selected: {
+        mode: "delivery",
+        label: place.primaryLabel,
+        pincode: area.pincodePrefix,
+        areaId: area.id,
+        deliveryFeePaise: area.deliveryFeePaise,
+        freeAbovePaise: area.freeAbovePaise ?? null,
+      },
+    };
+  }
+
+  let resolvedPin = place.pincode;
+  if (!resolvedPin && place.lat !== undefined && place.lon !== undefined) {
+    try {
+      const revRes = await fetch(
+        `/api/location/reverse?lat=${place.lat}&lon=${place.lon}`,
+        { cache: "no-store" },
+      );
+      const revJson = (await revRes.json()) as {
+        ok?: boolean;
+        data?: { pincode?: string };
+      };
+      resolvedPin = revJson.data?.pincode?.trim() ?? "";
+    } catch {
+      resolvedPin = "";
+    }
+  }
+
+  if (resolvedPin) {
+    try {
+      const srvRes = await fetch(
+        `/api/serviceability?q=${encodeURIComponent(resolvedPin)}`,
+        { cache: "no-store" },
+      );
+      const srvJson = srvRes.ok
+        ? ((await srvRes.json()) as { data?: ServiceabilitySearchResponse })
+        : null;
+      const areaMatch = (srvJson?.data?.suggestions ?? []).find(
+        (item) => item.mode === "delivery" && item.pincode === resolvedPin,
+      );
+      if (areaMatch) {
+        return {
+          ok: true,
+          selected: {
+            ...toSelectedLocation(areaMatch),
+            label: place.primaryLabel,
+          },
+        };
+      }
+    } catch {
+      // Fall through to unavailable
+    }
+  }
+
+  const labelWithPin = resolvedPin
+    ? `${place.primaryLabel} (${resolvedPin})`
+    : place.primaryLabel;
+  return { ok: false, labelWithPin };
+}
+
 export function toSelectedLocation(
   item: UnifiedLocationSuggestion,
 ): SelectedServiceLocation {
@@ -140,6 +252,11 @@ export function LocationSearchBox({
   const [inlineOpen, setInlineOpen] = useState(false);
   const [data, setData] = useState<ServiceabilitySearchResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [placeData, setPlaceData] =
+    useState<ExternalPlaceSearchResponse | null>(null);
+  const [loadingPlaces, setLoadingPlaces] = useState(false);
+  const [resolvingPlaceId, setResolvingPlaceId] = useState<string | null>(null);
+  const [unavailablePlaceLabel, setUnavailablePlaceLabel] = useState("");
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsError, setGpsError] = useState("");
 
@@ -180,8 +297,47 @@ export function LocationSearchBox({
   }, [query, shouldFetch]);
 
   const trimmed = query.trim();
+  const isPlaceAutocompleteEligible =
+    trimmed.length >= 3 && !/^\d+$/.test(trimmed);
+
+  useEffect(() => {
+    if (!shouldFetch || !isPlaceAutocompleteEligible) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      setLoadingPlaces(true);
+      void fetchExternalPlaceSuggestions(trimmed)
+        .then((res) => {
+          if (!active) return;
+          setPlaceData(res);
+          setLoadingPlaces(false);
+        })
+        .catch(() => {
+          if (active) setLoadingPlaces(false);
+        });
+    }, 260);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [shouldFetch, isPlaceAutocompleteEligible, trimmed]);
+
   const suggestions = data?.suggestions ?? [];
-  const visibleSuggestions = suggestions.slice(0, 6);
+  const visibleSuggestions = suggestions.slice(0, 5);
+  const localPinsAndNames = new Set(
+    visibleSuggestions.map(
+      (s) => `${s.primaryLabel.toLowerCase()}::${s.pincode}`,
+    ),
+  );
+  const externalPlaces = isPlaceAutocompleteEligible
+    ? (placeData?.suggestions ?? [])
+        .filter(
+          (p) =>
+            !localPinsAndNames.has(
+              `${p.primaryLabel.toLowerCase()}::${p.pincode}`,
+            ),
+        )
+        .slice(0, 5)
+    : [];
   const pickupQuickChips = suggestions
     .filter((item) => item.mode === "pickup")
     .slice(0, 4);
@@ -189,19 +345,36 @@ export function LocationSearchBox({
     (data?.expansion.activePincodesCount ?? 0) +
     (data?.expansion.publishedOutletsCount ?? 0);
 
-  const handleSelect = (item: UnifiedLocationSuggestion) => {
-    const chosen = toSelectedLocation(item);
+  const commitSelectedLocation = (chosen: SelectedServiceLocation) => {
     setSelectedLocation(chosen);
     setQuery("");
     setGpsError("");
+    setUnavailablePlaceLabel("");
     setInlineEditing(false);
     setInlineOpen(false);
     onSelectLocation?.(chosen);
   };
 
+  const handleSelect = (item: UnifiedLocationSuggestion) => {
+    commitSelectedLocation(toSelectedLocation(item));
+  };
+
+  const handleSelectExternalPlace = async (place: ExternalPlaceSuggestion) => {
+    setResolvingPlaceId(place.id);
+    setUnavailablePlaceLabel("");
+    const result = await resolveExternalPlaceToSelectedLocation(place);
+    setResolvingPlaceId(null);
+    if (result.ok) {
+      commitSelectedLocation(result.selected);
+    } else {
+      setUnavailablePlaceLabel(result.labelWithPin);
+    }
+  };
+
   const handleClearAndFocus = () => {
     setQuery("");
     setGpsError("");
+    setUnavailablePlaceLabel("");
     setInlineEditing(true);
     setInlineOpen(true);
     window.setTimeout(() => inputRef.current?.focus(), 10);
@@ -289,9 +462,11 @@ export function LocationSearchBox({
 
   const showNotServiceable =
     !loading &&
+    !loadingPlaces &&
     data !== null &&
     trimmed.length >= 2 &&
-    suggestions.length === 0;
+    suggestions.length === 0 &&
+    externalPlaces.length === 0;
 
   const showSuggestionsList = trimmed.length >= 2;
 
@@ -330,6 +505,7 @@ export function LocationSearchBox({
           }}
           onChange={(event) => {
             setQuery(event.target.value);
+            setUnavailablePlaceLabel("");
             if (variant === "inline") {
               setInlineEditing(true);
               setInlineOpen(true);
@@ -346,9 +522,14 @@ export function LocationSearchBox({
             if (target) {
               event.preventDefault();
               handleSelect(target);
+              return;
+            }
+            if (suggestions.length === 0 && externalPlaces.length === 1) {
+              event.preventDefault();
+              void handleSelectExternalPlace(externalPlaces[0]!);
             }
           }}
-          placeholder="Search for area/locality/pincode"
+          placeholder="Search street, landmark, locality or pincode"
           className="min-h-11 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-sm text-navy placeholder:text-cocoa/70 focus:border-navy focus:outline-none"
         />
         {query ? (
@@ -386,6 +567,31 @@ export function LocationSearchBox({
         <p className="mt-1.5 text-xs text-red-700" role="status">
           {gpsError}
         </p>
+      ) : null}
+
+      {unavailablePlaceLabel ? (
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50/70 px-3 py-2 text-xs text-red-700">
+          <span>
+            Currently not available at &ldquo;{unavailablePlaceLabel}&rdquo;.
+          </span>
+          <div className="flex items-center gap-3">
+            <a
+              href={`${BAKINFY_CONTACT.whatsappHref}?text=${encodeURIComponent(`Hi BAKINFY, can you deliver to "${unavailablePlaceLabel}"?`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-emerald-800 underline hover:text-emerald-950"
+            >
+              Ask on WhatsApp
+            </a>
+            <button
+              type="button"
+              onClick={handleClearAndFocus}
+              className="font-semibold underline hover:text-red-900"
+            >
+              Change location
+            </button>
+          </div>
+        </div>
       ) : null}
 
       {/* Prompt until customer types 2+ chars (never dump all pincodes upfront) */}
@@ -466,10 +672,10 @@ export function LocationSearchBox({
             </button>
           </div>
         </div>
-      ) : suggestions.length > 0 ? (
+      ) : suggestions.length > 0 || externalPlaces.length > 0 ? (
         <ul
           role="listbox"
-          aria-label="Matching delivery and pickup locations"
+          aria-label="Matching delivery, street, and pickup locations"
           className="mt-3 max-h-64 divide-y divide-border overflow-y-auto rounded-xl border border-border bg-background"
         >
           {visibleSuggestions.map((item) => {
@@ -533,6 +739,63 @@ export function LocationSearchBox({
               </li>
             );
           })}
+
+          {externalPlaces.map((place) => {
+            const statusLabel =
+              resolvingPlaceId === place.id
+                ? "Checking…"
+                : place.serviceable === true && place.matchedArea
+                  ? place.matchedArea.deliveryFeePaise === 0
+                    ? "Free Delivery"
+                    : `Delivery ${formatInrFromPaise(place.matchedArea.deliveryFeePaise)}`
+                  : place.serviceable === false
+                    ? "Not available"
+                    : "Check pincode";
+
+            return (
+              <li key={place.id}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={false}
+                  disabled={resolvingPlaceId === place.id}
+                  onClick={() => void handleSelectExternalPlace(place)}
+                  className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left text-navy transition-colors hover:bg-surface disabled:opacity-60"
+                >
+                  <span className="flex min-w-0 items-start gap-2.5">
+                    <MapPinIcon className="mt-0.5 size-4 shrink-0 text-cocoa" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold">
+                        {place.primaryLabel}
+                      </span>
+                      <span className="block truncate text-xs text-cocoa">
+                        {place.secondaryLabel}
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                      place.serviceable === true
+                        ? "border-emerald-600/35 bg-emerald-50 text-emerald-800"
+                        : place.serviceable === false
+                          ? "border-border bg-surface text-cocoa"
+                          : "border-border bg-background text-navy"
+                    }`}
+                  >
+                    {statusLabel}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+
+          {externalPlaces.length > 0 && placeData ? (
+            <li className="bg-surface/60 px-3.5 py-1.5 text-right text-[10px] font-medium text-cocoa/80">
+              {placeData.source === "google"
+                ? "Powered by Google"
+                : "Address search · OpenStreetMap"}
+            </li>
+          ) : null}
         </ul>
       ) : null}
     </div>

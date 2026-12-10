@@ -4,12 +4,26 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatInrFromPaise } from "@bakinfy/utilities";
-import { ArrowRightIcon, CloseIcon, MapPinIcon, SearchIcon } from "./icons";
+import {
+  ArrowRightIcon,
+  CloseIcon,
+  CrosshairIcon,
+  MapPinIcon,
+  SearchIcon,
+} from "./icons";
 import type {
+  ExternalPlaceSearchResponse,
+  ExternalPlaceSuggestion,
   ServiceabilitySearchResponse,
   UnifiedLocationSuggestion,
 } from "./location-search-box";
-import { toSelectedLocation } from "./location-search-box";
+import {
+  detectCurrentPincode,
+  fetchExternalPlaceSuggestions,
+  resolveExternalPlaceToSelectedLocation,
+  toSelectedLocation,
+} from "./location-search-box";
+import { BAKINFY_CONTACT } from "../lib/corporate-data";
 import { useStorefront } from "./storefront-provider";
 
 export function LocationsFinderClient() {
@@ -18,6 +32,13 @@ export function LocationsFinderClient() {
   const [query, setQuery] = useState("");
   const [data, setData] = useState<ServiceabilitySearchResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [placeData, setPlaceData] =
+    useState<ExternalPlaceSearchResponse | null>(null);
+  const [loadingPlaces, setLoadingPlaces] = useState(false);
+  const [resolvingId, setResolvingId] = useState<string | null>(null);
+  const [unavailablePlaceLabel, setUnavailablePlaceLabel] = useState("");
+  const [detectingGps, setDetectingGps] = useState(false);
+  const [gpsError, setGpsError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -43,14 +64,79 @@ export function LocationsFinderClient() {
 
   const trimmed = query.trim();
   const isSearchActive = trimmed.length >= 2;
+  const isPlaceAutocompleteEligible =
+    trimmed.length >= 3 && !/^\d+$/.test(trimmed);
+
+  useEffect(() => {
+    if (!isPlaceAutocompleteEligible) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      setLoadingPlaces(true);
+      void fetchExternalPlaceSuggestions(trimmed)
+        .then((res) => {
+          if (!active) return;
+          setPlaceData(res);
+          setLoadingPlaces(false);
+        })
+        .catch(() => {
+          if (active) setLoadingPlaces(false);
+        });
+    }, 260);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [isPlaceAutocompleteEligible, trimmed]);
+
   const suggestions: UnifiedLocationSuggestion[] = data?.suggestions ?? [];
   const displayedSuggestions = isSearchActive
     ? suggestions.slice(0, 12)
     : suggestions.filter((item) => item.mode === "pickup");
+  const localPinsAndNames = new Set(
+    displayedSuggestions.map(
+      (s) => `${s.primaryLabel.toLowerCase()}::${s.pincode}`,
+    ),
+  );
+  const externalPlaces = isPlaceAutocompleteEligible
+    ? (placeData?.suggestions ?? [])
+        .filter(
+          (p) =>
+            !localPinsAndNames.has(
+              `${p.primaryLabel.toLowerCase()}::${p.pincode}`,
+            ),
+        )
+        .slice(0, 6)
+    : [];
 
   const handleSelect = (item: UnifiedLocationSuggestion) => {
     setSelectedLocation(toSelectedLocation(item));
     router.push("/shop");
+  };
+
+  const handleSelectExternalPlace = async (place: ExternalPlaceSuggestion) => {
+    setResolvingId(place.id);
+    setUnavailablePlaceLabel("");
+    const result = await resolveExternalPlaceToSelectedLocation(place);
+    setResolvingId(null);
+    if (result.ok) {
+      setSelectedLocation(result.selected);
+      router.push("/shop");
+    } else {
+      setUnavailablePlaceLabel(result.labelWithPin);
+    }
+  };
+
+  const handleGpsDetect = async () => {
+    setDetectingGps(true);
+    setGpsError("");
+    setUnavailablePlaceLabel("");
+    const res = await detectCurrentPincode();
+    setDetectingGps(false);
+    if (!res.ok) {
+      setGpsError(res.message);
+      return;
+    }
+    setQuery(res.pincode || res.locality);
   };
 
   return (
@@ -64,15 +150,21 @@ export function LocationsFinderClient() {
             inputMode="search"
             autoComplete="off"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search for area/locality/pincode"
-            aria-label="Search for area, locality, or pincode"
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setUnavailablePlaceLabel("");
+            }}
+            placeholder="Search street, landmark, locality or pincode"
+            aria-label="Search for street, landmark, locality, or pincode"
             className="min-h-12 w-full rounded-xl border border-border bg-background pl-11 pr-11 text-sm text-navy placeholder:text-cocoa/70 focus:border-navy focus:outline-none"
           />
           {query ? (
             <button
               type="button"
-              onClick={() => setQuery("")}
+              onClick={() => {
+                setQuery("");
+                setUnavailablePlaceLabel("");
+              }}
               aria-label="Clear location search"
               className="absolute right-3 inline-flex size-7 items-center justify-center rounded-full bg-navy/10 text-navy transition-colors hover:bg-navy hover:text-ivory"
             >
@@ -80,6 +172,48 @@ export function LocationsFinderClient() {
             </button>
           ) : null}
         </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => void handleGpsDetect()}
+            disabled={detectingGps}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy hover:text-caramel disabled:opacity-60"
+          >
+            <CrosshairIcon
+              className={`size-3.5 text-caramel ${detectingGps ? "animate-spin" : ""}`}
+            />
+            <span>
+              {detectingGps ? "Detecting pincode…" : "Use my current location"}
+            </span>
+          </button>
+          {externalPlaces.length > 0 && placeData ? (
+            <span className="text-[11px] text-cocoa">
+              {placeData.source === "google"
+                ? "Powered by Google"
+                : "Address search · OpenStreetMap"}
+            </span>
+          ) : null}
+        </div>
+        {gpsError ? (
+          <p className="mt-2 text-xs text-red-700" role="status">
+            {gpsError}
+          </p>
+        ) : null}
+        {unavailablePlaceLabel ? (
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50/70 px-3.5 py-2.5 text-xs text-red-700">
+            <span>
+              Currently not available at &ldquo;{unavailablePlaceLabel}&rdquo;.
+            </span>
+            <a
+              href={`${BAKINFY_CONTACT.whatsappHref}?text=${encodeURIComponent(`Hi BAKINFY, can you deliver to "${unavailablePlaceLabel}"?`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-emerald-800 underline hover:text-emerald-950"
+            >
+              Ask on WhatsApp
+            </a>
+          </div>
+        ) : null}
       </div>
 
       {/* Single unified list: pickup shops by default; delivery pincodes only on search */}
@@ -98,7 +232,7 @@ export function LocationsFinderClient() {
         <div className="rounded-2xl border border-border bg-surface p-8 text-sm text-cocoa">
           Checking available locations…
         </div>
-      ) : displayedSuggestions.length === 0 ? (
+      ) : displayedSuggestions.length === 0 && externalPlaces.length === 0 && !loadingPlaces ? (
         <div className="rounded-2xl border border-border bg-surface p-8 text-center">
           <h2 className="font-display text-2xl font-medium text-navy">
             {isSearchActive
@@ -196,6 +330,60 @@ export function LocationsFinderClient() {
                       Open in Maps
                     </a>
                   ) : null}
+                </div>
+              </li>
+            );
+          })}
+
+          {externalPlaces.map((place) => {
+            const feeBadge =
+              place.serviceable === true && place.matchedArea
+                ? place.matchedArea.deliveryFeePaise === 0
+                  ? "Home Delivery · Free"
+                  : `Home Delivery · ${formatInrFromPaise(place.matchedArea.deliveryFeePaise)}`
+                : place.serviceable === false
+                  ? "Not Serviceable Yet"
+                  : "Check Availability";
+
+            return (
+              <li
+                key={place.id}
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-surface p-5 shadow-soft"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold text-navy">
+                      <MapPinIcon className="size-3.5 text-cocoa" />
+                      {feeBadge}
+                    </span>
+                    {place.pincode ? (
+                      <span className="rounded-sm bg-gold/25 px-2.5 py-0.5 font-mono text-xs font-semibold text-navy">
+                        {place.pincode}
+                      </span>
+                    ) : null}
+                  </div>
+                  <h2 className="mt-3 font-display text-2xl font-medium text-navy">
+                    {place.primaryLabel}
+                  </h2>
+                  <p className="mt-1 text-sm text-cocoa">{place.secondaryLabel}</p>
+                </div>
+
+                <div>
+                  <button
+                    type="button"
+                    disabled={resolvingId === place.id}
+                    onClick={() => void handleSelectExternalPlace(place)}
+                    className="bakinfy-pressable inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-5 py-2 text-xs font-semibold tracking-[0.1em] text-primary-foreground uppercase disabled:opacity-60"
+                  >
+                    <span>
+                      {resolvingId === place.id
+                        ? "Checking…"
+                        : place.serviceable === true
+                          ? "Deliver Here"
+                          : "Check Delivery"}
+                    </span>
+                    <ArrowRightIcon className="size-3.5" />
+                  </button>
                 </div>
               </li>
             );
