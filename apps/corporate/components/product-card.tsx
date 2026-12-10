@@ -1,11 +1,11 @@
 import Image from "next/image";
-import Link from "next/link";
 import {
   resolveOrderedGalleryMedia,
   type CatalogueProduct,
 } from "../lib/catalogue-data";
 import { ProductCardMediaCarousel } from "./product-card-media";
 import { ProductCardQuickAdd } from "./product-card-quick-add";
+import { ProductPrefetchLink } from "./product-prefetch-link";
 
 /**
  * Bakingo-inspired luxury product card:
@@ -42,8 +42,9 @@ export function ProductCard({
             eager={eager}
           />
         ) : (
-          <Link
+          <ProductPrefetchLink
             href={`/products/${product.slug}`}
+            eager={eager}
             tabIndex={-1}
             aria-hidden="true"
             className="block h-full w-full"
@@ -76,7 +77,7 @@ export function ProductCard({
                 className="bakinfy-card-media object-cover"
               />
             )}
-          </Link>
+          </ProductPrefetchLink>
         )}
 
         {/* 100% Eggless (Veg) badge + optional Bestseller tag */}
@@ -96,11 +97,15 @@ export function ProductCard({
       </div>
 
       <div className="flex flex-1 flex-col justify-between p-3 sm:p-4">
-        <Link href={`/products/${product.slug}`} className="block">
+        <ProductPrefetchLink
+          href={`/products/${product.slug}`}
+          eager={eager}
+          className="block"
+        >
           <h3 className="line-clamp-2 min-h-[2.35rem] font-sans text-[14px] leading-[1.3] font-semibold tracking-[-0.015em] text-navy transition-colors group-hover:text-caramel sm:min-h-[2.75rem] sm:text-[17px] sm:leading-[1.3]">
             {product.title}
           </h3>
-        </Link>
+        </ProductPrefetchLink>
 
         <ProductCardQuickAdd
           slug={product.slug}

@@ -192,7 +192,7 @@ export async function fetchLiveCatalogue(): Promise<{
       };
     };
     if (json.data?.storeHydrated) {
-      cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
+      cacheLife({ stale: 300, revalidate: 3600, expire: 86400 });
     } else {
       cacheLife("seconds");
     }
@@ -258,7 +258,7 @@ export interface LiveOutletRecord {
 
 export async function fetchLiveOutlets(): Promise<LiveOutletRecord[]> {
   "use cache";
-  cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 });
   cacheTag("outlets");
   try {
     const { status, payload } = await dispatchCachedBackendJson({
@@ -279,7 +279,7 @@ export async function fetchLiveOutlets(): Promise<LiveOutletRecord[]> {
 
 export async function fetchLiveSiteContent(): Promise<LiveSiteContent> {
   "use cache";
-  cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 });
   cacheTag("site-content");
   try {
     const { status, payload } = await dispatchCachedBackendJson({
@@ -333,7 +333,7 @@ const DEFAULT_PARTNER_PROGRAM: LivePartnerProgram = {
 
 export async function fetchLivePartnerProgram(): Promise<LivePartnerProgram> {
   "use cache";
-  cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 });
   cacheTag("partner-program");
   try {
     const { status, payload } = await dispatchCachedBackendJson({
@@ -372,7 +372,7 @@ const DEFAULT_INVOICE_PROFILE: LiveInvoiceProfile = {
 
 export async function fetchLiveInvoiceProfile(): Promise<LiveInvoiceProfile> {
   "use cache";
-  cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 });
   cacheTag("catalogue");
   try {
     const { status, payload } = await dispatchCachedBackendJson({
@@ -403,7 +403,7 @@ export async function fetchLiveDeliverySummary(): Promise<{
   outlets: LiveOutletRecord[];
 }> {
   "use cache";
-  cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
+  cacheLife({ stale: 300, revalidate: 3600, expire: 86400 });
   cacheTag("outlets");
   try {
     const { status, payload } = await dispatchCachedBackendJson({

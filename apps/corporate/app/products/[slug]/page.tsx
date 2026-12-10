@@ -12,13 +12,19 @@ import {
   SAMPLE_CATALOGUE_PRODUCTS,
 } from "../../../lib/catalogue-data";
 import { fetchLiveCatalogue } from "../../../lib/live-catalogue";
+import ProductDetailLoading from "./loading";
 import {
   buildBreadcrumbJsonLd,
   buildProductJsonLd,
 } from "../../../lib/seo-schema";
 
-export function generateStaticParams() {
-  return SAMPLE_CATALOGUE_PRODUCTS.map((product) => ({ slug: product.slug }));
+export async function generateStaticParams() {
+  const { products } = await fetchLiveCatalogue();
+  const slugs = new Set([
+    ...SAMPLE_CATALOGUE_PRODUCTS.map((p) => p.slug),
+    ...products.map((p) => p.slug),
+  ]);
+  return Array.from(slugs, (slug) => ({ slug }));
 }
 
 export async function generateMetadata({
@@ -181,13 +187,7 @@ export default function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto w-full max-w-7xl px-4 py-16 text-sm text-cocoa">
-          Loading creation…
-        </div>
-      }
-    >
+    <Suspense fallback={<ProductDetailLoading />}>
       <LiveProductDetailContent params={params} />
     </Suspense>
   );

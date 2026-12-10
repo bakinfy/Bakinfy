@@ -40,7 +40,8 @@ function invalidateStorefrontCaches(subPath: string) {
 
   if (
     subPath.startsWith("control/requests/") ||
-    subPath.startsWith("control/archive/")
+    subPath.startsWith("control/archive/") ||
+    subPath.includes("invoice-profile")
   ) {
     revalidateTag("catalogue", { expire: 0 });
     revalidateTag("site-content", { expire: 0 });

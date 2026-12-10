@@ -92,6 +92,7 @@ export function DesktopNavLinks({ items }: { items: readonly NavItem[] }) {
           >
             <Link
               href={item.href}
+              prefetch={true}
               aria-current={isActive ? "page" : undefined}
               onFocus={() => setOpenMenu(megaMenu ? item.label : null)}
               className={`inline-flex min-h-11 items-center gap-1 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
@@ -115,6 +116,7 @@ export function DesktopNavLinks({ items }: { items: readonly NavItem[] }) {
                           <li key={link.label}>
                             <Link
                               href={link.href}
+                              prefetch={true}
                               onClick={() => setOpenMenu(null)}
                               className="block rounded-md py-1 text-xs font-medium text-navy hover:text-cocoa hover:underline"
                             >

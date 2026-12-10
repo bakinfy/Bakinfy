@@ -2,8 +2,8 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import type { CatalogueMediaItem } from "../lib/catalogue-data";
+import { ProductPrefetchLink } from "./product-prefetch-link";
 
 function isVideoUrl(url: string): boolean {
   return /\.(mp4|webm|mov)(\?|$)/i.test(url);
@@ -60,9 +60,10 @@ export function ProductCardMediaCarousel({
           const isVideo = item.type === "video" || isVideoUrl(item.url);
           const dynamic = isDynamicUrl(item.url);
           return (
-            <Link
+            <ProductPrefetchLink
               key={`${slug}-card-media-${item.id}-${idx}`}
               href={`/products/${slug}`}
+              eager={eager}
               tabIndex={-1}
               aria-hidden="true"
               className="relative block h-full w-full shrink-0 snap-center snap-always"
@@ -98,7 +99,7 @@ export function ProductCardMediaCarousel({
                   className="bakinfy-card-media select-none object-cover"
                 />
               )}
-            </Link>
+            </ProductPrefetchLink>
           );
         })}
       </div>

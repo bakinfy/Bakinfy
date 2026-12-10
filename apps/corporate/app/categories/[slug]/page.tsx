@@ -14,8 +14,13 @@ import {
 import { fetchLiveCatalogue } from "../../../lib/live-catalogue";
 import { buildBreadcrumbJsonLd } from "../../../lib/seo-schema";
 
-export function generateStaticParams() {
-  return CATALOGUE_CATEGORIES.map((category) => ({ slug: category.slug }));
+export async function generateStaticParams() {
+  const { categories } = await fetchLiveCatalogue();
+  const slugs = new Set([
+    ...CATALOGUE_CATEGORIES.map((category) => category.slug),
+    ...categories.map((category) => category.slug),
+  ]);
+  return Array.from(slugs, (slug) => ({ slug }));
 }
 
 export async function generateMetadata({

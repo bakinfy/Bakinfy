@@ -97,7 +97,9 @@ export class BakinfyEngine {
   readonly partnersService: PartnersService;
 
   private initPromise: Promise<void> | null = null;
+  private publicInitPromise: Promise<void> | null = null;
   private lastHydratedAt = 0;
+  private lastPublicHydratedAt = 0;
   private readonly throttleBuckets = new Map<string, ThrottleBucket>();
 
   constructor() {
@@ -145,6 +147,36 @@ export class BakinfyEngine {
     }
   }
 
+  async initPublic(): Promise<void> {
+    if (this.initPromise && Date.now() - this.lastHydratedAt <= 45_000) {
+      await this.initPromise;
+      return;
+    }
+    if (!this.publicInitPromise) {
+      this.publicInitPromise = this.adminService.onModuleInit().then(() => {
+        this.lastPublicHydratedAt = Date.now();
+      });
+    }
+    await this.publicInitPromise;
+
+    if (this.persistence.didLastLoadFail()) {
+      this.publicInitPromise = null;
+      this.lastPublicHydratedAt = 0;
+    }
+
+    if (
+      process.env.VERCEL === "1" &&
+      this.persistence.isCloudStoreActive() &&
+      Date.now() - this.lastPublicHydratedAt > 45_000
+    ) {
+      await this.adminService.onModuleInit();
+      this.lastPublicHydratedAt = Date.now();
+      if (this.persistence.didLastLoadFail()) {
+        this.lastPublicHydratedAt = 0;
+      }
+    }
+  }
+
   private async hydrateAll(): Promise<void> {
     await Promise.all([
       this.notificationService.onModuleInit(),
@@ -153,7 +185,9 @@ export class BakinfyEngine {
       this.adminService.onModuleInit(),
       this.partnersService.onModuleInit(),
     ]);
-    this.lastHydratedAt = Date.now();
+    const now = Date.now();
+    this.lastHydratedAt = now;
+    this.lastPublicHydratedAt = now;
   }
 
   private enforceThrottle(
@@ -180,8 +214,6 @@ export class BakinfyEngine {
   }
 
   async dispatch(input: BackendDispatchInput): Promise<BackendDispatchResult> {
-    await this.init();
-
     const method = input.method.toUpperCase();
     const cleanPath =
       "/" +
@@ -189,6 +221,24 @@ export class BakinfyEngine {
         .replace(/^\/+/, "")
         .replace(/^v1\/?/, "")
         .replace(/\/+$/, "");
+
+    const isFastPublicGet =
+      method === "GET" &&
+      (cleanPath === "/catalogue" ||
+        cleanPath.startsWith("/catalogue/products/") ||
+        cleanPath === "/site-content" ||
+        cleanPath === "/locations" ||
+        cleanPath === "/serviceability" ||
+        cleanPath === "/invoice-profile" ||
+        cleanPath === "/delivery-options");
+
+    if (method === "GET" && (cleanPath === "/health" || cleanPath.startsWith("/media/"))) {
+      // Static media reads & health check require zero cloud snapshot hydration
+    } else if (isFastPublicGet) {
+      await this.initPublic();
+    } else {
+      await this.init();
+    }
     const requestId =
       readHeader(input.headers, "x-request-id") ?? `req_${randomUUID().slice(0, 8)}`;
     const clientKey = input.clientKey ?? "local";
