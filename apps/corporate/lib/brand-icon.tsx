@@ -38,7 +38,8 @@ export function loadCormorantSemibold(): ArrayBuffer {
 }
 
 /**
- * Renders the BAKINFY "B" monogram icon matching the wordmark's Cormorant Garamond Semibold glyph.
+ * Minimal BAKINFY favicon & Apple icon: pure wordmark "B" (Cormorant Garamond 600)
+ * centered on solid primary navy (#182D71) with zero inner borders or clutter.
  */
 export function renderBakinfyMonogramImage(
   pxSize: number,
@@ -47,12 +48,7 @@ export function renderBakinfyMonogramImage(
   const fontData = loadCormorantSemibold();
   const isRounded = options?.rounded ?? true;
   const outerRadius = isRounded ? Math.round(pxSize * 0.22) : 0;
-  const inset = Math.max(2, Math.round(pxSize * 0.065));
-  const innerRadius = isRounded
-    ? Math.max(4, Math.round(outerRadius * 0.72))
-    : 0;
-  const borderWidth = Math.max(1.5, Math.round(pxSize * 0.028));
-  const fontSize = Math.round(pxSize * 0.68);
+  const fontSize = Math.round(pxSize * 0.78);
 
   return new ImageResponse(
     (
@@ -65,36 +61,20 @@ export function renderBakinfyMonogramImage(
           justifyContent: "center",
           backgroundColor: "#182D71",
           borderRadius: outerRadius,
-          padding: inset,
         }}
       >
-        <div
+        <span
           style={{
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: innerRadius,
-            border: `${borderWidth}px solid rgba(198, 166, 107, 0.85)`,
-            background:
-              "linear-gradient(155deg, rgba(255, 255, 255, 0.05) 0%, rgba(16, 31, 80, 0.38) 100%)",
+            fontFamily: '"Cormorant Garamond"',
+            fontWeight: 600,
+            fontSize,
+            lineHeight: 1,
+            color: "#F7F2E8",
+            marginTop: Math.round(pxSize * -0.05),
           }}
         >
-          <span
-            style={{
-              fontFamily: '"Cormorant Garamond"',
-              fontWeight: 600,
-              fontSize,
-              lineHeight: 1,
-              color: "#F7F2E8",
-              letterSpacing: "-0.02em",
-              marginTop: Math.round(pxSize * -0.025),
-            }}
-          >
-            B
-          </span>
-        </div>
+          B
+        </span>
       </div>
     ),
     {
