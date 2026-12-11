@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { BakinfyEngine } from "./engine.js";
+import { signAdminSessionToken } from "./modules/admin/admin-auth.js";
 import { CheckoutService } from "./modules/checkout/checkout.service.js";
 import { createBackendTestApp } from "./test-harness.js";
 
@@ -675,5 +677,50 @@ describe("M6 Admin AAL2 Auth, Catalogue Management, Orders & Quotes", () => {
     } finally {
       await app.close();
     }
+  });
+
+  it("skips full-store hydration on /admin/session and hydrates only required modules on admin reads", async () => {
+    const engine = new BakinfyEngine();
+    const loadedNamespaces: string[] = [];
+    const origLoad = engine.persistence.load.bind(engine.persistence);
+    engine.persistence.load = async <T>(namespace: string, fileName: string) => {
+      loadedNamespaces.push(namespace);
+      return origLoad<T>(namespace, fileName);
+    };
+
+    const token = signAdminSessionToken({
+      sub: "staff-owner-1",
+      email: "admin@bakinfy.com",
+      name: "Founder",
+      role: "admin",
+      staffRole: "owner",
+      aal: "aal2",
+    });
+
+    const sessionRes = await engine.dispatch({
+      method: "GET",
+      path: "/admin/session",
+      headers: { "x-admin-session": token },
+    });
+    assert.equal(sessionRes.status, 200);
+    assert.deepEqual(loadedNamespaces, []);
+
+    const [prodRes, catRes] = await Promise.all([
+      engine.dispatch({
+        method: "GET",
+        path: "/admin/products",
+        headers: { "x-admin-session": token },
+      }),
+      engine.dispatch({
+        method: "GET",
+        path: "/admin/categories",
+        headers: { "x-admin-session": token },
+      }),
+    ]);
+    assert.equal(prodRes.status, 200);
+    assert.equal(catRes.status, 200);
+    assert.deepEqual(loadedNamespaces, ["live_store"]);
+
+    await engine.persistence.close();
   });
 });

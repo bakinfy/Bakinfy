@@ -59,6 +59,66 @@ interface ThrottleBucket {
   resetAt: number;
 }
 
+type HydrationScope =
+  | "notifications"
+  | "control"
+  | "checkout"
+  | "admin"
+  | "partners";
+
+const ALL_HYDRATION_SCOPES: readonly HydrationScope[] = [
+  "notifications",
+  "control",
+  "checkout",
+  "admin",
+  "partners",
+];
+
+const SCOPE_NAMESPACES: Record<HydrationScope, readonly string[]> = {
+  notifications: ["notification_logs"],
+  control: ["control_tower"],
+  checkout: ["checkout_orders", "checkout_coupons"],
+  admin: ["live_store"],
+  partners: ["partner_store"],
+};
+
+function getAdminReadScopes(cleanPath: string): readonly HydrationScope[] | null {
+  if (cleanPath === "/admin/session" || cleanPath === "/admin/media/library") {
+    return [];
+  }
+  if (
+    cleanPath === "/admin/products" ||
+    cleanPath === "/admin/categories" ||
+    cleanPath === "/admin/site-content" ||
+    cleanPath === "/admin/locations" ||
+    cleanPath === "/admin/delivery" ||
+    cleanPath === "/admin/invoice-profile" ||
+    cleanPath === "/admin/quotes"
+  ) {
+    return ["admin"];
+  }
+  if (
+    cleanPath === "/admin/orders" ||
+    cleanPath.startsWith("/admin/orders/") ||
+    cleanPath === "/admin/coupons"
+  ) {
+    return ["checkout"];
+  }
+  if (cleanPath === "/admin/notifications") {
+    return ["notifications"];
+  }
+  if (cleanPath === "/admin/overview") {
+    return ["admin", "checkout"];
+  }
+  if (cleanPath === "/admin/partners" || cleanPath.startsWith("/admin/partners/")) {
+    return ["admin", "partners"];
+  }
+  if (cleanPath === "/admin/control") {
+    return ["control", "partners", "admin"];
+  }
+  return null;
+}
+
 function readHeader(
   headers: Record<string, string | undefined> | undefined,
   name: string,
@@ -96,10 +156,14 @@ export class BakinfyEngine {
   readonly adminService: AdminService;
   readonly partnersService: PartnersService;
 
-  private initPromise: Promise<void> | null = null;
-  private publicInitPromise: Promise<void> | null = null;
-  private lastHydratedAt = 0;
-  private lastPublicHydratedAt = 0;
+  private readonly lastHydratedAtByScope: Record<HydrationScope, number> = {
+    notifications: 0,
+    control: 0,
+    checkout: 0,
+    admin: 0,
+    partners: 0,
+  };
+  private readonly inFlightByScope: Partial<Record<HydrationScope, Promise<void>>> = {};
   private readonly throttleBuckets = new Map<string, ThrottleBucket>();
 
   constructor() {
@@ -124,70 +188,94 @@ export class BakinfyEngine {
     );
   }
 
-  async init(): Promise<void> {
-    if (!this.initPromise) {
-      this.initPromise = this.hydrateAll();
+  private async hydrateScope(scope: HydrationScope): Promise<void> {
+    switch (scope) {
+      case "notifications":
+        await this.notificationService.onModuleInit();
+        break;
+      case "control":
+        await this.controlService.onModuleInit();
+        break;
+      case "checkout":
+        await this.checkoutService.onModuleInit();
+        break;
+      case "admin":
+        await this.adminService.onModuleInit();
+        break;
+      case "partners":
+        await this.partnersService.onModuleInit();
+        break;
     }
-    await this.initPromise;
+  }
 
-    if (this.persistence.didLastLoadFail()) {
-      this.initPromise = null;
-      this.lastHydratedAt = 0;
-    }
-
-    if (
+  private isScopeStale(scope: HydrationScope, maxAgeMs: number): boolean {
+    const last = this.lastHydratedAtByScope[scope];
+    if (last === 0) return true;
+    return (
       process.env.VERCEL === "1" &&
       this.persistence.isCloudStoreActive() &&
-      Date.now() - this.lastHydratedAt > 3_000
-    ) {
-      await this.hydrateAll();
-      if (this.persistence.didLastLoadFail()) {
-        this.lastHydratedAt = 0;
+      Date.now() - last > maxAgeMs
+    );
+  }
+
+  private async ensureScopes(
+    scopes: readonly HydrationScope[],
+    maxAgeMs = 5_000,
+  ): Promise<void> {
+    if (scopes.length === 0) return;
+
+    const pendingToAwait: Promise<void>[] = [];
+    const scopesToLoad: HydrationScope[] = [];
+
+    for (const scope of scopes) {
+      const inFlight = this.inFlightByScope[scope];
+      if (inFlight) {
+        pendingToAwait.push(inFlight);
+      } else if (this.isScopeStale(scope, maxAgeMs)) {
+        scopesToLoad.push(scope);
       }
     }
+
+    if (scopesToLoad.length > 0) {
+      const namespaces = [
+        ...new Set(scopesToLoad.flatMap((scope) => SCOPE_NAMESPACES[scope])),
+      ];
+      const batchPromise = this.persistence
+        .withPreloadedSnapshots(namespaces, async () => {
+          await Promise.all(scopesToLoad.map((scope) => this.hydrateScope(scope)));
+        })
+        .then(() => {
+          const failed = this.persistence.didLastLoadFail();
+          const now = failed ? 0 : Date.now();
+          for (const scope of scopesToLoad) {
+            this.lastHydratedAtByScope[scope] = now;
+          }
+        })
+        .finally(() => {
+          for (const scope of scopesToLoad) {
+            if (this.inFlightByScope[scope] === batchPromise) {
+              delete this.inFlightByScope[scope];
+            }
+          }
+        });
+
+      for (const scope of scopesToLoad) {
+        this.inFlightByScope[scope] = batchPromise;
+      }
+      pendingToAwait.push(batchPromise);
+    }
+
+    if (pendingToAwait.length > 0) {
+      await Promise.all(pendingToAwait);
+    }
+  }
+
+  async init(): Promise<void> {
+    await this.ensureScopes(ALL_HYDRATION_SCOPES, 5_000);
   }
 
   async initPublic(): Promise<void> {
-    if (this.initPromise && Date.now() - this.lastHydratedAt <= 45_000) {
-      await this.initPromise;
-      return;
-    }
-    if (!this.publicInitPromise) {
-      this.publicInitPromise = this.adminService.onModuleInit().then(() => {
-        this.lastPublicHydratedAt = Date.now();
-      });
-    }
-    await this.publicInitPromise;
-
-    if (this.persistence.didLastLoadFail()) {
-      this.publicInitPromise = null;
-      this.lastPublicHydratedAt = 0;
-    }
-
-    if (
-      process.env.VERCEL === "1" &&
-      this.persistence.isCloudStoreActive() &&
-      Date.now() - this.lastPublicHydratedAt > 45_000
-    ) {
-      await this.adminService.onModuleInit();
-      this.lastPublicHydratedAt = Date.now();
-      if (this.persistence.didLastLoadFail()) {
-        this.lastPublicHydratedAt = 0;
-      }
-    }
-  }
-
-  private async hydrateAll(): Promise<void> {
-    await Promise.all([
-      this.notificationService.onModuleInit(),
-      this.controlService.onModuleInit(),
-      this.checkoutService.onModuleInit(),
-      this.adminService.onModuleInit(),
-      this.partnersService.onModuleInit(),
-    ]);
-    const now = Date.now();
-    this.lastHydratedAt = now;
-    this.lastPublicHydratedAt = now;
+    await this.ensureScopes(["admin"], 45_000);
   }
 
   private enforceThrottle(
@@ -232,10 +320,17 @@ export class BakinfyEngine {
         cleanPath === "/invoice-profile" ||
         cleanPath === "/delivery-options");
 
+    const adminReadScopes =
+      method === "GET" && cleanPath.startsWith("/admin/")
+        ? getAdminReadScopes(cleanPath)
+        : null;
+
     if (method === "GET" && (cleanPath === "/health" || cleanPath.startsWith("/media/"))) {
       // Static media reads & health check require zero cloud snapshot hydration
     } else if (isFastPublicGet) {
       await this.initPublic();
+    } else if (adminReadScopes !== null) {
+      await this.ensureScopes(adminReadScopes, 5_000);
     } else {
       await this.init();
     }

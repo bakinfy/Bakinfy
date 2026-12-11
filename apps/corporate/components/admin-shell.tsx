@@ -23,10 +23,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [navOpen, setNavOpen] = useState(false);
-  const { session, authState } = useAdminSession();
+  const { session, authState, clearSession } = useAdminSession();
 
   const handleLogout = async () => {
     await fetch("/api/admin/auth/logout", { method: "POST" });
+    clearSession();
     router.push("/admin/login");
     router.refresh();
   };
@@ -98,6 +99,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={item.href !== "/admin/dashboard" ? true : undefined}
                 onClick={() => setNavOpen(false)}
                 aria-current={isActive ? "page" : undefined}
                 className={`flex min-h-11 items-center rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${

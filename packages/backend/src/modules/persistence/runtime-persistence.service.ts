@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
@@ -32,6 +33,8 @@ export class RuntimePersistenceService {
   private readonly dataDir: string;
   private readonly uploadsDir: string;
   private readonly pendingSaves = new Set<Promise<void>>();
+  private readonly batchStore = new AsyncLocalStorage<Map<string, unknown>>();
+  private readonly storageEmptyNamespaces = new Set<string>();
   private lastLoadFailed = false;
 
   constructor() {
@@ -63,11 +66,45 @@ export class RuntimePersistenceService {
     return this.uploadsDir;
   }
 
+  async withPreloadedSnapshots<R>(
+    namespaces: readonly string[],
+    fn: () => Promise<R>,
+  ): Promise<R> {
+    if (!this.pgStore.isEnabled() || namespaces.length === 0) {
+      return fn();
+    }
+    const batch = new Map<string, unknown>();
+    try {
+      const rows = await this.pgStore.loadSnapshots(namespaces);
+      this.lastLoadFailed = false;
+      for (const ns of namespaces) {
+        batch.set(ns, Object.prototype.hasOwnProperty.call(rows, ns) ? rows[ns] : null);
+      }
+      return this.batchStore.run(batch, fn);
+    } catch (err) {
+      this.lastLoadFailed = true;
+      console.error(
+        `[RuntimePersistence] Failed to batch-load namespaces from PostgreSQL:`,
+        err,
+      );
+      return fn();
+    }
+  }
+
   async load<T>(namespace: string, fileName: string): Promise<T | null> {
-    if (this.pgStore.isEnabled()) {
+    let pgQuerySucceeded = false;
+    const batch = this.batchStore.getStore();
+    if (batch?.has(namespace)) {
+      pgQuerySucceeded = true;
+      const batchValue = batch.get(namespace);
+      if (batchValue !== null && batchValue !== undefined) {
+        return batchValue as T;
+      }
+    } else if (this.pgStore.isEnabled()) {
       try {
         const pgData = await this.pgStore.loadSnapshot<T>(namespace);
         this.lastLoadFailed = false;
+        pgQuerySucceeded = true;
         if (pgData !== null) {
           return pgData;
         }
@@ -80,12 +117,19 @@ export class RuntimePersistenceService {
       }
     }
 
-    if (isSupabaseStateMirrorEnabled()) {
+    const skipKnownEmptyStorage =
+      pgQuerySucceeded && this.storageEmptyNamespaces.has(namespace);
+
+    if (isSupabaseStateMirrorEnabled() && !skipKnownEmptyStorage) {
       try {
         const cloudData = await loadSnapshotFromSupabaseStorage<T>(namespace);
         this.lastLoadFailed = false;
         if (cloudData !== null) {
+          this.storageEmptyNamespaces.delete(namespace);
           return cloudData;
+        }
+        if (pgQuerySucceeded) {
+          this.storageEmptyNamespaces.add(namespace);
         }
       } catch (err) {
         this.lastLoadFailed = true;
@@ -118,6 +162,7 @@ export class RuntimePersistenceService {
   }
 
   save<T>(namespace: string, fileName: string, payload: T): Promise<void> {
+    this.storageEmptyNamespaces.delete(namespace);
     this.saveSyncSnapshot(fileName, payload);
 
     const tasks: Promise<void>[] = [];

@@ -1,7 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import {
+  createContext,
+  createElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { usePathname, useRouter } from "next/navigation";
 
 export type ClientAdminStaffRole =
   | "owner"
@@ -23,50 +32,151 @@ export const STAFF_ROLE_LABELS: Record<ClientAdminStaffRole, string> = {
   catalog_content: "Catalog & Content",
 };
 
-export function useAdminSession() {
+type AdminAuthState = "loading" | "authenticated" | "unauthenticated";
+
+interface AdminSessionContextValue {
+  session: ClientAdminSession | null;
+  authState: AdminAuthState;
+  setSessionData: (nextSession: ClientAdminSession) => void;
+  clearSession: () => void;
+}
+
+const AdminSessionContext = createContext<AdminSessionContextValue | null>(null);
+
+async function fetchVerifiedAdminSession(): Promise<{
+  session: ClientAdminSession | null;
+  unauthorized: boolean;
+}> {
+  const res = await fetch("/api/admin/session", { cache: "no-store" });
+  if (res.status === 401) {
+    return { session: null, unauthorized: true };
+  }
+  if (!res.ok) {
+    return { session: null, unauthorized: false };
+  }
+  const json = (await res.json()) as { data?: ClientAdminSession };
+  if (json?.data) {
+    return { session: json.data, unauthorized: false };
+  }
+  return { session: null, unauthorized: true };
+}
+
+export function AdminSessionProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [session, setSession] = useState<ClientAdminSession | null>(null);
-  const [authState, setAuthState] = useState<
-    "loading" | "authenticated" | "unauthenticated"
-  >("loading");
+  const [authState, setAuthState] = useState<AdminAuthState>("loading");
+  const inflightRef = useRef<Promise<{
+    session: ClientAdminSession | null;
+    unauthorized: boolean;
+  }> | null>(null);
+
+  const isLoginRoute = pathname === "/admin/login";
 
   useEffect(() => {
+    if (isLoginRoute) return;
+    if (authState === "unauthenticated") {
+      router.replace("/admin/login");
+      return;
+    }
+    if (authState !== "loading") return;
+
+    if (!inflightRef.current) {
+      inflightRef.current = fetchVerifiedAdminSession()
+        .catch(() => ({ session: null, unauthorized: false }))
+        .finally(() => {
+          inflightRef.current = null;
+        });
+    }
+
     let active = true;
-    fetch("/api/admin/session", { cache: "no-store" })
-      .then(async (res) => {
-        if (res.status === 401) {
-          if (!active) return;
-          setAuthState("unauthenticated");
-          router.replace("/admin/login");
-          return;
-        }
-        if (!res.ok) {
-          if (active) setAuthState("unauthenticated");
-          return;
-        }
-        const json = (await res.json()) as { data?: ClientAdminSession };
+    void inflightRef.current.then((result) => {
+      if (!active) return;
+      if (result.session) {
+        setSession(result.session);
+        setAuthState("authenticated");
+        return;
+      }
+      setSession(null);
+      setAuthState("unauthenticated");
+      if (result.unauthorized) {
+        router.replace("/admin/login");
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [authState, isLoginRoute, router]);
+
+  const setSessionData = useCallback((nextSession: ClientAdminSession) => {
+    setSession(nextSession);
+    setAuthState("authenticated");
+  }, []);
+
+  const clearSession = useCallback(() => {
+    setSession(null);
+    setAuthState("unauthenticated");
+  }, []);
+
+  return createElement(
+    AdminSessionContext.Provider,
+    { value: { session, authState, setSessionData, clearSession } },
+    children,
+  );
+}
+
+export function useAdminSession() {
+  const ctx = useContext(AdminSessionContext);
+  const router = useRouter();
+  const [fallbackSession, setFallbackSession] =
+    useState<ClientAdminSession | null>(null);
+  const [fallbackState, setFallbackState] = useState<AdminAuthState>("loading");
+
+  useEffect(() => {
+    if (ctx) return;
+    let active = true;
+    fetchVerifiedAdminSession()
+      .then((result) => {
         if (!active) return;
-        if (json?.data) {
-          setSession(json.data);
-          setAuthState("authenticated");
-        } else {
-          setAuthState("unauthenticated");
+        if (result.session) {
+          setFallbackSession(result.session);
+          setFallbackState("authenticated");
+          return;
+        }
+        setFallbackState("unauthenticated");
+        if (result.unauthorized) {
           router.replace("/admin/login");
         }
       })
       .catch(() => {
-        if (active) setAuthState("unauthenticated");
+        if (active) setFallbackState("unauthenticated");
       });
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [ctx, router]);
+
+  const activeSession = ctx ? ctx.session : fallbackSession;
+  const activeAuthState = ctx ? ctx.authState : fallbackState;
 
   return {
-    session,
-    authState,
-    isOwner: session?.staffRole === "owner",
-    staffRole: session?.staffRole ?? null,
+    session: activeSession,
+    authState: activeAuthState,
+    isOwner: activeSession?.staffRole === "owner",
+    staffRole: activeSession?.staffRole ?? null,
+    setSessionData:
+      ctx?.setSessionData ??
+      ((nextSession: ClientAdminSession) => {
+        setFallbackSession(nextSession);
+        setFallbackState("authenticated");
+      }),
+    clearSession:
+      ctx?.clearSession ??
+      (() => {
+        setFallbackSession(null);
+        setFallbackState("unauthenticated");
+      }),
   };
 }
 

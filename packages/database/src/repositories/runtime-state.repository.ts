@@ -3,6 +3,7 @@ import pg from "pg";
 export interface RuntimeStateStore {
   isEnabled(): boolean;
   loadSnapshot<T>(namespace: string): Promise<T | null>;
+  loadSnapshots(namespaces: readonly string[]): Promise<Record<string, unknown>>;
   saveSnapshot<T>(namespace: string, payload: T): Promise<void>;
   ping(): Promise<boolean>;
   close(): Promise<void>;
@@ -24,6 +25,9 @@ export function createRuntimeStateStoreFromEnv(
       isEnabled: () => false,
       async loadSnapshot() {
         return null;
+      },
+      async loadSnapshots() {
+        return {};
       },
       async saveSnapshot() {
         // No-op when DATABASE_URL is absent or running isolated tests
@@ -81,6 +85,21 @@ export function createRuntimeStateStoreFromEnv(
         [namespace],
       );
       return result.rows[0]?.payload ?? null;
+    },
+    async loadSnapshots(
+      namespaces: readonly string[],
+    ): Promise<Record<string, unknown>> {
+      if (namespaces.length === 0) return {};
+      await ensureSchema();
+      const result = await pool.query<{ namespace: string; payload: unknown }>(
+        "SELECT namespace, payload FROM bakinfy_runtime_states WHERE namespace = ANY($1::text[])",
+        [namespaces],
+      );
+      const map: Record<string, unknown> = {};
+      for (const row of result.rows) {
+        map[row.namespace] = row.payload;
+      }
+      return map;
     },
     async saveSnapshot<T>(namespace: string, payload: T): Promise<void> {
       await ensureSchema();

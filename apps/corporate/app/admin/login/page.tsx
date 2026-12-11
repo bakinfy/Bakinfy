@@ -2,9 +2,14 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import {
+  useAdminSession,
+  type ClientAdminSession,
+} from "../../../lib/use-admin-role";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const { setSessionData } = useAdminSession();
   const [email, setEmail] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [otpSent, setOtpSent] = useState(false);
@@ -69,6 +74,7 @@ export default function AdminLoginPage() {
       });
 
       const payload = (await res.json()) as {
+        data?: ClientAdminSession;
         error?: { message?: string };
       };
 
@@ -79,6 +85,9 @@ export default function AdminLoginPage() {
         return;
       }
 
+      if (payload.data) {
+        setSessionData(payload.data);
+      }
       router.push("/admin/dashboard");
       router.refresh();
     } catch {
