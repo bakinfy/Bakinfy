@@ -539,14 +539,26 @@ export function getLiveDeliverySnapshot() {
 export function findDeliveryArea(areaOrId: string, pincode?: string) {
   const normalized = areaOrId.trim().toLowerCase();
   const cleanPin = (pincode ?? "").trim();
-  const { areas } = getLiveDeliverySnapshot();
-  return areas.find(
+  const activeAreas = getLiveDeliverySnapshot().areas.filter(
+    (area) => area.isActive !== false,
+  );
+
+  if (cleanPin && normalized) {
+    const exactMatch = activeAreas.find(
+      (area) =>
+        area.pincodePrefix === cleanPin &&
+        (area.id.toLowerCase() === normalized ||
+          area.label.toLowerCase() === normalized),
+    );
+    if (exactMatch) return exactMatch;
+  }
+
+  return activeAreas.find(
     (area) =>
-      area.isActive !== false &&
-      ((cleanPin && area.pincodePrefix === cleanPin) ||
-        area.id.toLowerCase() === normalized ||
-        area.label.toLowerCase() === normalized ||
-        area.pincodePrefix === normalized),
+      (cleanPin && area.pincodePrefix === cleanPin) ||
+      area.id.toLowerCase() === normalized ||
+      area.label.toLowerCase() === normalized ||
+      area.pincodePrefix === normalized,
   );
 }
 

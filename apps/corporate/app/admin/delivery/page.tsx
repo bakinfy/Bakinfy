@@ -222,6 +222,7 @@ export default function AdminDeliveryPage() {
   const [freeAboveDraft, setFreeAboveDraft] = useState("");
   const [areaFilterTab, setAreaFilterTab] = useState<"all" | "active" | "paused">("all");
   const [areaSearch, setAreaSearch] = useState("");
+  const [expandedPins, setExpandedPins] = useState<Record<string, boolean>>({});
   const [showBulkImport, setShowBulkImport] = useState(false);
   const [bulkCsvText, setBulkCsvText] = useState("");
   const [bulkDefaultCity, setBulkDefaultCity] = useState("Varanasi");
@@ -348,6 +349,23 @@ export default function AdminDeliveryPage() {
     }
   };
 
+  const togglePincodeGroup = async (pincodePrefix: string, nextActive: boolean) => {
+    setStatusMsg("");
+    const res = await fetch("/api/admin/delivery/areas/bulk-status", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ pincodePrefix, isActive: nextActive }),
+    });
+    if (res.ok) {
+      setStatusMsg(
+        `Updated all localities in pincode ${pincodePrefix} to ${nextActive ? "ON (Delivering)" : "OFF (Paused)"}.`,
+      );
+      await loadDelivery();
+    } else {
+      setStatusMsg(`Unable to update pincode ${pincodePrefix}.`);
+    }
+  };
+
   const parsedBulkPreview = parseBulkPincodeCsv(
     bulkCsvText,
     bulkDefaultCity,
@@ -363,7 +381,8 @@ export default function AdminDeliveryPage() {
       const aActive = a.isActive !== false ? 0 : 1;
       const bActive = b.isActive !== false ? 0 : 1;
       if (aActive !== bActive) return aActive - bActive;
-      return a.pincodePrefix.localeCompare(b.pincodePrefix);
+      const pinCmp = a.pincodePrefix.localeCompare(b.pincodePrefix);
+      return pinCmp !== 0 ? pinCmp : a.label.localeCompare(b.label);
     })
     .filter((a) => {
       const active = a.isActive !== false;
@@ -376,6 +395,30 @@ export default function AdminDeliveryPage() {
         (a.city ?? "").toLowerCase().includes(searchTerm)
       );
     });
+
+  const groupedByPincode = (() => {
+    const map = new Map<string, DeliveryArea[]>();
+    for (const area of visibleAreas) {
+      const existing = map.get(area.pincodePrefix);
+      if (existing) {
+        existing.push(area);
+      } else {
+        map.set(area.pincodePrefix, [area]);
+      }
+    }
+    return [...map.entries()]
+      .map(([pincode, groupAreas]) => ({
+        pincode,
+        areas: [...groupAreas].sort((a, b) => a.label.localeCompare(b.label)),
+        activeCount: groupAreas.filter((a) => a.isActive !== false).length,
+      }))
+      .sort((a, b) => {
+        const aHasActive = a.activeCount > 0 ? 0 : 1;
+        const bHasActive = b.activeCount > 0 ? 0 : 1;
+        if (aHasActive !== bHasActive) return aHasActive - bHasActive;
+        return a.pincode.localeCompare(b.pincode);
+      });
+  })();
 
   const handleBulkFileUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -416,7 +459,7 @@ export default function AdminDeliveryPage() {
         body: JSON.stringify({
           rows: parsedBulkPreview.rows,
           updateExisting: bulkUpdateExisting,
-          dedupeByPincode: true,
+          dedupeByPincode: false,
         }),
       });
       const json = (await res.json().catch(() => null)) as {
@@ -578,7 +621,7 @@ export default function AdminDeliveryPage() {
                         onChange={(e) => setBulkUpdateExisting(!e.target.checked)}
                         className="size-4 accent-navy"
                       />
-                      <span>Skip pincodes I already added (no duplicates)</span>
+                      <span>Skip duplicate locality in same pincode</span>
                     </label>
                     <label className="inline-flex cursor-pointer items-center gap-2 text-navy">
                       <input
@@ -592,7 +635,7 @@ export default function AdminDeliveryPage() {
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="text-[11px] text-cocoa">
-                      Existing pincodes are matched by 6-digit code so nothing duplicates.
+                      Multiple villages/localities under one pincode are supported cleanly.
                     </span>
                     {bulkCsvText.trim() ? (
                       <span className="font-medium text-cocoa">
@@ -734,171 +777,258 @@ export default function AdminDeliveryPage() {
                     />
                   </div>
 
-                  {visibleAreas.length === 0 ? (
+                  {groupedByPincode.length === 0 ? (
                     <p className="mt-3 rounded-xl border border-border bg-background p-4 text-xs text-cocoa">
                       No pincodes match your filter.
                     </p>
                   ) : (
                     <ul className="mt-3 flex flex-col gap-3">
-                      {visibleAreas.map((area) => {
-                        const active = area.isActive !== false;
+                      {groupedByPincode.map((group) => {
+                        const isExpanded =
+                          Boolean(searchTerm) ||
+                          groupedByPincode.length <= 4 ||
+                          Boolean(expandedPins[group.pincode]);
+                        const allOn = group.activeCount === group.areas.length;
+                        const previewNames = group.areas
+                          .slice(0, 3)
+                          .map((a) => a.label)
+                          .join(", ");
+                        const moreCount = Math.max(0, group.areas.length - 3);
+
                         return (
                           <li
-                            key={area.id}
-                            className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors ${
-                              active
+                            key={group.pincode}
+                            className={`rounded-xl border transition-colors ${
+                              group.activeCount > 0
                                 ? "border-emerald-600/30 bg-background"
-                                : "border-border bg-background/60 opacity-85"
+                                : "border-border bg-background/60"
                             }`}
                           >
-                            <div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="rounded bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-navy">
-                                  {area.pincodePrefix}
-                                </span>
-                                <p className="text-sm font-semibold text-navy">
-                                  {area.label}
-                                  {area.city ? `, ${area.city}` : ""}
+                            <div className="flex flex-wrap items-center justify-between gap-2.5 p-3.5">
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="rounded bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-navy">
+                                    {group.pincode}
+                                  </span>
+                                  <span className="text-xs font-semibold text-navy">
+                                    {group.areas.length}{" "}
+                                    {group.areas.length === 1 ? "locality" : "localities"}
+                                  </span>
+                                  <span
+                                    className={`text-[11px] font-semibold ${
+                                      group.activeCount > 0 ? "text-emerald-700" : "text-cocoa"
+                                    }`}
+                                  >
+                                    · {group.activeCount}/{group.areas.length} ON
+                                  </span>
+                                </div>
+                                <p className="mt-1 truncate text-xs text-cocoa">
+                                  {previewNames}
+                                  {moreCount > 0 ? ` (+${moreCount} more)` : ""}
                                 </p>
                               </div>
-                              <p className="mt-1 text-xs text-cocoa">
-                                {active ? "Delivering live to customers" : "Paused (hidden from customers)"}
-                                {area.freeAbovePaise && area.freeAbovePaise > 0
-                                  ? ` · Free ≥ ${formatInrFromPaise(area.freeAbovePaise)}`
-                                  : ""}
-                              </p>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              {editingFeeId === area.id ? (
-                                <form
-                                  className="flex items-center gap-1"
-                                  onSubmit={async (e) => {
-                                    e.preventDefault();
-                                    const nextPaise = Math.max(
-                                      0,
-                                      Math.round((Number(feeDraft) || 0) * 100),
-                                    );
-                                    await updateArea(area.id, {
-                                      deliveryFeePaise: nextPaise,
-                                    });
-                                    setEditingFeeId(null);
-                                  }}
-                                >
-                                  <input
-                                    type="number"
-                                    min={0}
-                                    value={feeDraft}
-                                    onChange={(e) => setFeeDraft(e.target.value)}
-                                    aria-label="Delivery fee in rupees"
-                                    className="min-h-9 w-18 rounded-md border border-border bg-surface px-2 text-xs text-navy"
-                                  />
-                                  <button
-                                    type="submit"
-                                    className="inline-flex min-h-9 items-center rounded-md bg-navy px-2.5 text-xs font-semibold text-ivory"
-                                  >
-                                    Save
-                                  </button>
-                                </form>
-                              ) : (
+
+                              <div className="flex flex-wrap items-center gap-2">
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setEditingFeeId(area.id);
-                                    setFeeDraft(
-                                      String(Math.round(area.deliveryFeePaise / 100)),
-                                    );
-                                  }}
-                                  title="Click to edit delivery fee"
-                                  className="inline-flex min-h-9 items-center rounded-md border border-border bg-surface px-2.5 text-xs font-semibold text-navy hover:border-gold"
-                                >
-                                  Fee: {formatInrFromPaise(area.deliveryFeePaise)}
-                                </button>
-                              )}
-
-                              {editingFreeAboveId === area.id ? (
-                                <form
-                                  className="flex items-center gap-1.5"
-                                  onSubmit={async (e) => {
-                                    e.preventDefault();
-                                    const parsedPaise = freeAboveDraft.trim()
-                                      ? Math.max(
-                                          0,
-                                          Math.round((Number(freeAboveDraft) || 0) * 100),
-                                        )
-                                      : null;
-                                    await updateArea(area.id, {
-                                      freeAbovePaise:
-                                        parsedPaise && parsedPaise > 0 ? parsedPaise : null,
-                                    });
-                                    setEditingFreeAboveId(null);
-                                  }}
-                                >
-                                  <input
-                                    type="number"
-                                    min={0}
-                                    value={freeAboveDraft}
-                                    onChange={(e) => setFreeAboveDraft(e.target.value)}
-                                    placeholder="₹ min"
-                                    aria-label="Free delivery threshold in rupees"
-                                    className="min-h-9 w-20 rounded-md border border-border bg-surface px-2 text-xs text-navy"
-                                  />
-                                  <button
-                                    type="submit"
-                                    className="inline-flex min-h-9 items-center rounded-md bg-navy px-2.5 text-xs font-semibold text-ivory"
-                                  >
-                                    Save
-                                  </button>
-                                </form>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setEditingFreeAboveId(area.id);
-                                    setFreeAboveDraft(
-                                      area.freeAbovePaise && area.freeAbovePaise > 0
-                                        ? String(Math.round(area.freeAbovePaise / 100))
-                                        : "",
-                                    );
-                                  }}
-                                  className="inline-flex min-h-9 items-center rounded-md border border-border bg-surface px-2.5 text-xs font-semibold text-navy hover:border-gold"
-                                >
-                                  {area.freeAbovePaise && area.freeAbovePaise > 0
-                                    ? `Free ≥ ${formatInrFromPaise(area.freeAbovePaise)}`
-                                    : "+ Free ≥ ₹"}
-                                </button>
-                              )}
-
-                              <button
-                                type="button"
-                                aria-pressed={active}
-                                onClick={() => updateArea(area.id, { isActive: !active })}
-                                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors ${
-                                  active
-                                    ? "border border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800"
-                                    : "border border-border bg-surface text-cocoa hover:border-navy hover:text-navy"
-                                }`}
-                              >
-                                <span
-                                  className={`size-2 rounded-full ${
-                                    active ? "bg-white" : "bg-cocoa/50"
+                                  aria-pressed={allOn}
+                                  onClick={() =>
+                                    void togglePincodeGroup(group.pincode, !allOn)
+                                  }
+                                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors ${
+                                    allOn
+                                      ? "border border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800"
+                                      : "border border-border bg-surface text-navy hover:border-navy"
                                   }`}
-                                />
-                                <span>{active ? "ON" : "OFF"}</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  deleteArea(
-                                    area.id,
-                                    `${area.label} (${area.pincodePrefix})`,
-                                  )
-                                }
-                                className="inline-flex min-h-9 items-center rounded-md border border-border bg-surface px-2.5 text-xs font-semibold text-cocoa hover:text-navy"
-                              >
-                                {isOwner ? "Delete" : "Request Removal"}
-                              </button>
+                                >
+                                  <span>{allOn ? "All ON" : "Turn All ON"}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedPins((prev) => ({
+                                      ...prev,
+                                      [group.pincode]: !isExpanded,
+                                    }))
+                                  }
+                                  className="inline-flex min-h-9 items-center rounded-md border border-border bg-surface px-2.5 text-xs font-semibold text-navy hover:border-gold"
+                                >
+                                  {isExpanded
+                                    ? "Hide"
+                                    : `Show (${group.areas.length})`}
+                                </button>
+                              </div>
                             </div>
+
+                            {isExpanded ? (
+                              <ul className="divide-y divide-border border-t border-border bg-surface/40 px-3.5">
+                                {group.areas.map((area) => {
+                                  const active = area.isActive !== false;
+                                  return (
+                                    <li
+                                      key={area.id}
+                                      className="flex flex-wrap items-center justify-between gap-2.5 py-2.5"
+                                    >
+                                      <div className="min-w-0">
+                                        <p className="text-xs font-semibold text-navy sm:text-sm">
+                                          {area.label}
+                                          {area.city ? `, ${area.city}` : ""}
+                                        </p>
+                                        <p className="text-[11px] text-cocoa">
+                                          {active ? "Live to customers" : "Paused"}
+                                          {area.freeAbovePaise && area.freeAbovePaise > 0
+                                            ? ` · Free ≥ ${formatInrFromPaise(area.freeAbovePaise)}`
+                                            : ""}
+                                        </p>
+                                      </div>
+
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        {editingFeeId === area.id ? (
+                                          <form
+                                            className="flex items-center gap-1"
+                                            onSubmit={async (e) => {
+                                              e.preventDefault();
+                                              const nextPaise = Math.max(
+                                                0,
+                                                Math.round((Number(feeDraft) || 0) * 100),
+                                              );
+                                              await updateArea(area.id, {
+                                                deliveryFeePaise: nextPaise,
+                                              });
+                                              setEditingFeeId(null);
+                                            }}
+                                          >
+                                            <input
+                                              type="number"
+                                              min={0}
+                                              value={feeDraft}
+                                              onChange={(e) => setFeeDraft(e.target.value)}
+                                              aria-label="Delivery fee in rupees"
+                                              className="min-h-8 w-16 rounded-md border border-border bg-surface px-2 text-xs text-navy"
+                                            />
+                                            <button
+                                              type="submit"
+                                              className="inline-flex min-h-8 items-center rounded-md bg-navy px-2 text-xs font-semibold text-ivory"
+                                            >
+                                              Save
+                                            </button>
+                                          </form>
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setEditingFeeId(area.id);
+                                              setFeeDraft(
+                                                String(Math.round(area.deliveryFeePaise / 100)),
+                                              );
+                                            }}
+                                            className="inline-flex min-h-8 items-center rounded-md border border-border bg-surface px-2 text-xs font-semibold text-navy hover:border-gold"
+                                          >
+                                            Fee: {formatInrFromPaise(area.deliveryFeePaise)}
+                                          </button>
+                                        )}
+
+                                        {editingFreeAboveId === area.id ? (
+                                          <form
+                                            className="flex items-center gap-1"
+                                            onSubmit={async (e) => {
+                                              e.preventDefault();
+                                              const parsedPaise = freeAboveDraft.trim()
+                                                ? Math.max(
+                                                    0,
+                                                    Math.round(
+                                                      (Number(freeAboveDraft) || 0) * 100,
+                                                    ),
+                                                  )
+                                                : null;
+                                              await updateArea(area.id, {
+                                                freeAbovePaise:
+                                                  parsedPaise && parsedPaise > 0
+                                                    ? parsedPaise
+                                                    : null,
+                                              });
+                                              setEditingFreeAboveId(null);
+                                            }}
+                                          >
+                                            <input
+                                              type="number"
+                                              min={0}
+                                              value={freeAboveDraft}
+                                              onChange={(e) =>
+                                                setFreeAboveDraft(e.target.value)
+                                              }
+                                              placeholder="₹ min"
+                                              aria-label="Free delivery threshold in rupees"
+                                              className="min-h-8 w-18 rounded-md border border-border bg-surface px-2 text-xs text-navy"
+                                            />
+                                            <button
+                                              type="submit"
+                                              className="inline-flex min-h-8 items-center rounded-md bg-navy px-2 text-xs font-semibold text-ivory"
+                                            >
+                                              Save
+                                            </button>
+                                          </form>
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setEditingFreeAboveId(area.id);
+                                              setFreeAboveDraft(
+                                                area.freeAbovePaise &&
+                                                  area.freeAbovePaise > 0
+                                                  ? String(
+                                                      Math.round(area.freeAbovePaise / 100),
+                                                    )
+                                                  : "",
+                                              );
+                                            }}
+                                            className="inline-flex min-h-8 items-center rounded-md border border-border bg-surface px-2 text-xs font-semibold text-navy hover:border-gold"
+                                          >
+                                            {area.freeAbovePaise &&
+                                            area.freeAbovePaise > 0
+                                              ? `Free ≥ ${formatInrFromPaise(area.freeAbovePaise)}`
+                                              : "+ Free ≥ ₹"}
+                                          </button>
+                                        )}
+
+                                        <button
+                                          type="button"
+                                          aria-pressed={active}
+                                          onClick={() =>
+                                            updateArea(area.id, { isActive: !active })
+                                          }
+                                          className={`inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold transition-colors ${
+                                            active
+                                              ? "border border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800"
+                                              : "border border-border bg-surface text-cocoa hover:border-navy hover:text-navy"
+                                          }`}
+                                        >
+                                          <span
+                                            className={`size-1.5 rounded-full ${
+                                              active ? "bg-white" : "bg-cocoa/50"
+                                            }`}
+                                          />
+                                          <span>{active ? "ON" : "OFF"}</span>
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            deleteArea(
+                                              area.id,
+                                              `${area.label} (${area.pincodePrefix})`,
+                                            )
+                                          }
+                                          className="inline-flex min-h-8 items-center rounded-md border border-border bg-surface px-2 text-xs font-semibold text-cocoa hover:text-navy"
+                                        >
+                                          {isOwner ? "Delete" : "Request Removal"}
+                                        </button>
+                                      </div>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            ) : null}
                           </li>
                         );
                       })}

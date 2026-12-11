@@ -954,31 +954,61 @@ export function CheckoutClient({
                         </p>
                       ) : null}
                       {exactMatchingAreas.length > 1 ? (
-                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                          <span className="text-[11px] font-medium text-emerald-900/80">
-                            Select locality:
-                          </span>
-                          {exactMatchingAreas.map((area) => {
-                            const selected = area.id === activeArea.id;
-                            return (
-                              <button
-                                key={area.id}
-                                type="button"
-                                onClick={() => setSelectedAreaId(area.id)}
-                                className={`min-h-8 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
-                                  selected
-                                    ? "border-navy bg-navy text-ivory"
-                                    : "border-emerald-700/30 bg-background text-navy hover:border-navy"
-                                }`}
-                              >
-                                {area.label} &middot;{" "}
-                                {area.deliveryFeePaise === 0
-                                  ? "Free"
-                                  : formatInrFromPaise(area.deliveryFeePaise)}
-                              </button>
-                            );
-                          })}
-                        </div>
+                        exactMatchingAreas.length <= 5 ? (
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                            <span className="text-[11px] font-medium text-emerald-900/80">
+                              Select locality / village:
+                            </span>
+                            {[...exactMatchingAreas]
+                              .sort((a, b) => a.label.localeCompare(b.label))
+                              .map((area) => {
+                                const selected = area.id === activeArea.id;
+                                return (
+                                  <button
+                                    key={area.id}
+                                    type="button"
+                                    onClick={() => setSelectedAreaId(area.id)}
+                                    className={`min-h-8 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
+                                      selected
+                                        ? "border-navy bg-navy text-ivory"
+                                        : "border-emerald-700/30 bg-background text-navy hover:border-navy"
+                                    }`}
+                                  >
+                                    {area.label} &middot;{" "}
+                                    {area.deliveryFeePaise === 0
+                                      ? "Free"
+                                      : formatInrFromPaise(area.deliveryFeePaise)}
+                                  </button>
+                                );
+                              })}
+                          </div>
+                        ) : (
+                          <div className="pt-1.5">
+                            <label
+                              htmlFor="co-locality"
+                              className="block text-[11px] font-semibold text-emerald-900"
+                            >
+                              Select your locality / village in {trimmedPincode} ({exactMatchingAreas.length} areas)
+                            </label>
+                            <select
+                              id="co-locality"
+                              value={activeArea.id}
+                              onChange={(e) => setSelectedAreaId(e.target.value)}
+                              className="mt-1 min-h-10 w-full rounded-md border border-emerald-700/35 bg-background px-3 py-1.5 text-base font-medium text-navy sm:text-xs"
+                            >
+                              {[...exactMatchingAreas]
+                                .sort((a, b) => a.label.localeCompare(b.label))
+                                .map((area) => (
+                                  <option key={area.id} value={area.id}>
+                                    {area.label} —{" "}
+                                    {area.deliveryFeePaise === 0
+                                      ? "Free delivery"
+                                      : formatInrFromPaise(area.deliveryFeePaise)}
+                                  </option>
+                                ))}
+                            </select>
+                          </div>
+                        )
                       ) : null}
                     </div>
                   ) : (

@@ -64,6 +64,7 @@ export function LocationsFinderClient() {
 
   const trimmed = query.trim();
   const isSearchActive = trimmed.length >= 2;
+  const isExactPincodeQuery = /^\d{6}$/.test(trimmed);
   const isPlaceAutocompleteEligible =
     trimmed.length >= 3 && !/^\d+$/.test(trimmed);
 
@@ -90,8 +91,15 @@ export function LocationsFinderClient() {
 
   const suggestions: UnifiedLocationSuggestion[] = data?.suggestions ?? [];
   const displayedSuggestions = isSearchActive
-    ? suggestions.slice(0, 12)
+    ? isExactPincodeQuery
+      ? suggestions
+      : suggestions.slice(0, 24)
     : suggestions.filter((item) => item.mode === "pickup");
+  const exactPinLocalitiesCount = isExactPincodeQuery
+    ? suggestions.filter(
+        (item) => item.mode === "delivery" && item.pincode === trimmed,
+      ).length
+    : 0;
   const localPinsAndNames = new Set(
     displayedSuggestions.map(
       (s) => `${s.primaryLabel.toLowerCase()}::${s.pincode}`,
@@ -118,9 +126,11 @@ export function LocationsFinderClient() {
     setUnavailablePlaceLabel("");
     const result = await resolveExternalPlaceToSelectedLocation(place);
     setResolvingId(null);
-    if (result.ok) {
+    if (result.ok === true) {
       setSelectedLocation(result.selected);
       router.push("/shop");
+    } else if (result.ok === "choose_locality") {
+      setQuery(result.pincode);
     } else {
       setUnavailablePlaceLabel(result.labelWithPin);
     }
@@ -223,9 +233,13 @@ export function LocationsFinderClient() {
           <span className="font-semibold text-navy">
             {data.expansion.activePincodesCount}
           </span>{" "}
-          pincode{data.expansion.activePincodesCount === 1 ? "" : "s"} &mdash;
-          type your 6-digit pincode or locality above to check availability and
-          fee.
+          localities &mdash;
+          type your 6-digit pincode or village name above to see all matching delivery areas.
+        </p>
+      ) : isExactPincodeQuery && exactPinLocalitiesCount > 1 ? (
+        <p className="mb-4 rounded-xl border border-emerald-600/30 bg-emerald-50/60 px-4 py-3 text-xs font-medium text-emerald-900">
+          Showing all <strong>{exactPinLocalitiesCount}</strong> localities / villages covered under pincode{" "}
+          <strong className="font-mono">{trimmed}</strong> — select yours below.
         </p>
       ) : null}
       {loading && !data ? (

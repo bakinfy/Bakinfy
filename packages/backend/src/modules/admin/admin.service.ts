@@ -1325,19 +1325,33 @@ export class AdminService {
     const matchingAreas = q
       ? activeAreas
           .map((area) => {
-            const pinExact = area.pincodePrefix.toLowerCase() === q;
-            const pinPrefix =
-              !pinExact && area.pincodePrefix.toLowerCase().startsWith(q);
-            const pinMatch =
-              !pinExact && !pinPrefix && area.pincodePrefix.toLowerCase().includes(q);
-            const textMatch =
-              area.label.toLowerCase().includes(q) ||
-              (area.city ?? "").toLowerCase().includes(q);
-            const score = pinExact ? 4 : pinPrefix ? 3 : pinMatch || textMatch ? 2 : 0;
+            const labelLower = area.label.toLowerCase();
+            const pinLower = area.pincodePrefix.toLowerCase();
+            const cityLower = (area.city ?? "").toLowerCase();
+            const pinExact = pinLower === q;
+            const labelStarts = !pinExact && labelLower.startsWith(q);
+            const labelMatch = !pinExact && !labelStarts && labelLower.includes(q);
+            const pinPrefix = !pinExact && pinLower.startsWith(q);
+            const cityMatch = cityLower.includes(q);
+            const score = pinExact
+              ? 6
+              : labelStarts
+                ? 5
+                : labelMatch
+                  ? 4
+                  : pinPrefix
+                    ? 3
+                    : cityMatch
+                      ? 1
+                      : 0;
             return { area, score };
           })
           .filter((entry) => entry.score > 0)
-          .sort((a, b) => b.score - a.score)
+          .sort(
+            (a, b) =>
+              b.score - a.score ||
+              a.area.label.localeCompare(b.area.label),
+          )
           .map((entry) => entry.area)
       : activeAreas;
 
@@ -1537,7 +1551,7 @@ export class AdminService {
     const bulkSchema = z.object({
       rows: z.array(z.unknown()).min(1, "Provide at least 1 row to import").max(500),
       updateExisting: z.boolean().default(true),
-      dedupeByPincode: z.boolean().default(true),
+      dedupeByPincode: z.boolean().default(false),
     });
     const envelope = bulkSchema.safeParse(rawInput);
     if (!envelope.success) {
@@ -1608,6 +1622,41 @@ export class AdminService {
       errors: errors.slice(0, 25),
       totalActiveCount: this.deliveryAreas.filter((a) => a.isActive !== false).length,
     };
+  }
+
+  bulkUpdateDeliveryAreasByPincode(rawInput: unknown) {
+    const schema = z.object({
+      pincodePrefix: z.string().trim().regex(/^\d{4,6}$/),
+      isActive: z.boolean().optional(),
+      deliveryFeePaise: z.number().int().min(0).max(50_000).optional(),
+    });
+    const parsed = schema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        "Valid pincode required for group update",
+      );
+    }
+
+    let matchedCount = 0;
+    for (const area of this.deliveryAreas) {
+      if (area.pincodePrefix !== parsed.data.pincodePrefix) continue;
+      if (parsed.data.isActive !== undefined) {
+        area.isActive = parsed.data.isActive;
+      }
+      if (parsed.data.deliveryFeePaise !== undefined) {
+        area.deliveryFeePaise = parsed.data.deliveryFeePaise;
+      }
+      matchedCount += 1;
+    }
+
+    if (matchedCount === 0) {
+      throw new CheckoutDomainError("NOT_FOUND", 404, "No localities found for this pincode");
+    }
+
+    this.persistStore();
+    return { pincodePrefix: parsed.data.pincodePrefix, updatedCount: matchedCount };
   }
 
   deleteDeliveryArea(

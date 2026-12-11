@@ -138,6 +138,52 @@ describe("M6 Admin AAL2 Auth, Catalogue Management, Orders & Quotes", () => {
       assert.equal(dedupeSkipRes.json().data.createdCount, 0);
       assert.equal(dedupeSkipRes.json().data.skippedCount, 1);
 
+      // Multi-locality under same pincode + group ON/OFF toggle
+      const multiVillageRes = await app.inject({
+        method: "POST",
+        url: "/v1/admin/delivery/areas/bulk",
+        headers: authHeaders,
+        payload: {
+          updateExisting: false,
+          dedupeByPincode: false,
+          rows: [
+            {
+              label: "Assi Village",
+              city: "Varanasi",
+              pincodePrefix: "221005",
+              deliveryFeePaise: 4900,
+            },
+          ],
+        },
+      });
+      assert.equal(multiVillageRes.statusCode, 200);
+      assert.equal(multiVillageRes.json().data.createdCount, 1);
+
+      const srvPinRes = await app.inject({
+        method: "GET",
+        url: "/v1/serviceability?q=221005",
+      });
+      assert.equal(srvPinRes.statusCode, 200);
+      assert.equal(srvPinRes.json().data.matchingAreas.length, 2);
+
+      const groupOffRes = await app.inject({
+        method: "PATCH",
+        url: "/v1/admin/delivery/areas/bulk-status",
+        headers: authHeaders,
+        payload: { pincodePrefix: "221005", isActive: false },
+      });
+      assert.equal(groupOffRes.statusCode, 200);
+      assert.equal(groupOffRes.json().data.updatedCount, 2);
+
+      const groupOnRes = await app.inject({
+        method: "PATCH",
+        url: "/v1/admin/delivery/areas/bulk-status",
+        headers: authHeaders,
+        payload: { pincodePrefix: "221005", isActive: true },
+      });
+      assert.equal(groupOnRes.statusCode, 200);
+      assert.equal(groupOnRes.json().data.updatedCount, 2);
+
       const checkoutRes = await app.inject({
         method: "POST",
         url: "/v1/checkout/orders",

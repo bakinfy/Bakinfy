@@ -88,9 +88,41 @@ export async function resolveExternalPlaceToSelectedLocation(
   place: ExternalPlaceSuggestion,
 ): Promise<
   | { ok: true; selected: SelectedServiceLocation }
+  | { ok: "choose_locality"; pincode: string }
   | { ok: false; labelWithPin: string }
 > {
   if (place.serviceable === true && place.matchedArea) {
+    try {
+      const srvRes = await fetch(
+        `/api/serviceability?q=${encodeURIComponent(place.matchedArea.pincodePrefix)}`,
+        { cache: "no-store" },
+      );
+      const srvJson = srvRes.ok
+        ? ((await srvRes.json()) as { data?: ServiceabilitySearchResponse })
+        : null;
+      const areaMatches = (srvJson?.data?.suggestions ?? []).filter(
+        (item) =>
+          item.mode === "delivery" &&
+          item.pincode === place.matchedArea!.pincodePrefix,
+      );
+      if (areaMatches.length > 1) {
+        const placeLower = place.primaryLabel.toLowerCase();
+        const namedMatch = areaMatches.find((m) => {
+          const mLower = m.primaryLabel.toLowerCase();
+          return placeLower.includes(mLower) || mLower.includes(placeLower);
+        });
+        if (namedMatch) {
+          return { ok: true, selected: toSelectedLocation(namedMatch) };
+        }
+        return {
+          ok: "choose_locality",
+          pincode: place.matchedArea.pincodePrefix,
+        };
+      }
+    } catch {
+      // Fallback to single matchedArea
+    }
+
     const area = place.matchedArea;
     return {
       ok: true,
@@ -131,17 +163,28 @@ export async function resolveExternalPlaceToSelectedLocation(
       const srvJson = srvRes.ok
         ? ((await srvRes.json()) as { data?: ServiceabilitySearchResponse })
         : null;
-      const areaMatch = (srvJson?.data?.suggestions ?? []).find(
+      const areaMatches = (srvJson?.data?.suggestions ?? []).filter(
         (item) => item.mode === "delivery" && item.pincode === resolvedPin,
       );
-      if (areaMatch) {
+      if (areaMatches.length === 1) {
         return {
           ok: true,
           selected: {
-            ...toSelectedLocation(areaMatch),
+            ...toSelectedLocation(areaMatches[0]!),
             label: place.primaryLabel,
           },
         };
+      }
+      if (areaMatches.length > 1) {
+        const placeLower = place.primaryLabel.toLowerCase();
+        const namedMatch = areaMatches.find((m) => {
+          const mLower = m.primaryLabel.toLowerCase();
+          return placeLower.includes(mLower) || mLower.includes(placeLower);
+        });
+        if (namedMatch) {
+          return { ok: true, selected: toSelectedLocation(namedMatch) };
+        }
+        return { ok: "choose_locality", pincode: resolvedPin };
       }
     } catch {
       // Fall through to unavailable
@@ -297,6 +340,7 @@ export function LocationSearchBox({
   }, [query, shouldFetch]);
 
   const trimmed = query.trim();
+  const isExactPincodeQuery = /^\d{6}$/.test(trimmed);
   const isPlaceAutocompleteEligible =
     trimmed.length >= 3 && !/^\d+$/.test(trimmed);
 
@@ -322,7 +366,14 @@ export function LocationSearchBox({
   }, [shouldFetch, isPlaceAutocompleteEligible, trimmed]);
 
   const suggestions = data?.suggestions ?? [];
-  const visibleSuggestions = suggestions.slice(0, 5);
+  const visibleSuggestions = isExactPincodeQuery
+    ? suggestions
+    : suggestions.slice(0, 15);
+  const exactPinLocalitiesCount = isExactPincodeQuery
+    ? suggestions.filter(
+        (item) => item.mode === "delivery" && item.pincode === trimmed,
+      ).length
+    : 0;
   const localPinsAndNames = new Set(
     visibleSuggestions.map(
       (s) => `${s.primaryLabel.toLowerCase()}::${s.pincode}`,
@@ -364,8 +415,14 @@ export function LocationSearchBox({
     setUnavailablePlaceLabel("");
     const result = await resolveExternalPlaceToSelectedLocation(place);
     setResolvingPlaceId(null);
-    if (result.ok) {
+    if (result.ok === true) {
       commitSelectedLocation(result.selected);
+    } else if (result.ok === "choose_locality") {
+      setQuery(result.pincode);
+      if (variant === "inline") {
+        setInlineEditing(true);
+        setInlineOpen(true);
+      }
     } else {
       setUnavailablePlaceLabel(result.labelWithPin);
     }
@@ -513,12 +570,17 @@ export function LocationSearchBox({
           }}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || trimmed.length < 2) return;
-            const exactPinMatch = /^\d{6}$/.test(trimmed)
-              ? suggestions.find((item) => item.pincode === trimmed)
-              : undefined;
+            const exactPinMatches = isExactPincodeQuery
+              ? suggestions.filter(
+                  (item) => item.mode === "delivery" && item.pincode === trimmed,
+                )
+              : [];
             const target =
-              exactPinMatch ??
-              (suggestions.length === 1 ? suggestions[0] : undefined);
+              exactPinMatches.length === 1
+                ? exactPinMatches[0]
+                : suggestions.length === 1
+                  ? suggestions[0]
+                  : undefined;
             if (target) {
               event.preventDefault();
               handleSelect(target);
@@ -676,8 +738,13 @@ export function LocationSearchBox({
         <ul
           role="listbox"
           aria-label="Matching delivery, street, and pickup locations"
-          className="mt-3 max-h-64 divide-y divide-border overflow-y-auto rounded-xl border border-border bg-background"
+          className="mt-3 max-h-72 divide-y divide-border overflow-y-auto rounded-xl border border-border bg-background"
         >
+          {isExactPincodeQuery && exactPinLocalitiesCount > 1 ? (
+            <li className="sticky top-0 z-10 bg-surface/95 px-3.5 py-2 text-[11px] font-semibold text-navy backdrop-blur-xs">
+              Select your locality / village in {trimmed} ({exactPinLocalitiesCount} areas)
+            </li>
+          ) : null}
           {visibleSuggestions.map((item) => {
             const isSelected =
               (item.mode === "delivery" &&
