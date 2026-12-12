@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRightIcon } from "./icons";
@@ -56,12 +56,43 @@ const AUTO_ADVANCE_MS = 4500;
 
 export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
   const activeSlides = slides && slides.length > 0 ? slides : DEFAULT_HERO_SLIDES;
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const activeIndexRef = useRef(0);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
   const slideCount = activeSlides.length;
   const safeIndex = activeIndex % slideCount;
-  const slide = activeSlides[safeIndex] ?? activeSlides[0];
+
+  const scrollToSlide = useCallback(
+    (index: number) => {
+      const target = ((index % slideCount) + slideCount) % slideCount;
+      activeIndexRef.current = target;
+      setActiveIndex(target);
+      const track = trackRef.current;
+      if (track && track.clientWidth > 0) {
+        track.scrollTo({
+          left: target * track.clientWidth,
+          behavior: "smooth",
+        });
+      }
+    },
+    [slideCount],
+  );
+
+  const handleTrackScroll = () => {
+    const track = trackRef.current;
+    if (!track || track.clientWidth <= 0) return;
+    const nextIdx = Math.round(track.scrollLeft / track.clientWidth);
+    if (
+      nextIdx !== activeIndexRef.current &&
+      nextIdx >= 0 &&
+      nextIdx < slideCount
+    ) {
+      activeIndexRef.current = nextIdx;
+      setActiveIndex(nextIdx);
+    }
+  };
 
   useEffect(() => {
     if (slideCount <= 1 || isPaused) return;
@@ -72,40 +103,45 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
       return;
     }
     const timer = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % slideCount);
+      scrollToSlide((activeIndexRef.current + 1) % slideCount);
     }, AUTO_ADVANCE_MS);
     return () => window.clearInterval(timer);
-  }, [slideCount, isPaused]);
+  }, [slideCount, isPaused, scrollToSlide]);
 
-  if (!slide) return null;
+  if (slideCount === 0) return null;
 
   return (
     <section
       aria-label="Featured bakery showcase"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
+      onTouchStart={() => setIsPaused(true)}
+      onTouchEnd={() => setIsPaused(false)}
+      onTouchCancel={() => setIsPaused(false)}
       onFocus={() => setIsPaused(true)}
       onBlur={() => setIsPaused(false)}
       className="group relative w-full overflow-hidden bg-navy text-ivory"
     >
-      <div className="relative min-h-[420px] w-full sm:min-h-[500px] lg:min-h-[560px]">
-        {activeSlides.map((item, idx) => {
+      {/* Finger-swipeable horizontal scroll-snap track */}
+      <div
+        ref={trackRef}
+        onScroll={handleTrackScroll}
+        style={{ touchAction: "pan-x pan-y" }}
+        className="bakinfy-no-scrollbar flex w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain select-none"
+      >
+        {activeSlides.map((slide, idx) => {
           const itemUrl =
-            item.mediaUrl ?? item.imageSrc ?? "/images/hero-showcase.jpg";
+            slide.mediaUrl ?? slide.imageSrc ?? "/images/hero-showcase.jpg";
           const itemAlt =
-            item.mediaAlt ?? item.imageAlt ?? item.headlineStart;
-          const isVideo = item.mediaType === "video";
+            slide.mediaAlt ?? slide.imageAlt ?? slide.headlineStart;
+          const isVideo = slide.mediaType === "video";
           const isDynamic =
             itemUrl.startsWith("/api/media/") || itemUrl.startsWith("http");
-          const isCurrent = idx === safeIndex;
 
           return (
             <div
-              key={`${item.headlineItalic}-${itemUrl}-${idx}`}
-              aria-hidden={!isCurrent}
-              className={`absolute inset-0 transition-opacity duration-700 ${
-                isCurrent ? "z-0 opacity-100" : "pointer-events-none z-0 opacity-0"
-              }`}
+              key={`${slide.headlineItalic}-${itemUrl}-${idx}`}
+              className="relative min-h-[420px] w-full shrink-0 snap-center snap-always sm:min-h-[500px] lg:min-h-[560px]"
             >
               {isVideo ? (
                 <video
@@ -114,120 +150,119 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
                   muted
                   loop
                   playsInline
-                  className="h-full w-full object-cover object-center"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
                 />
               ) : isDynamic ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={itemUrl}
                   alt={itemAlt}
-                  className="h-full w-full object-cover object-center"
+                  draggable={false}
+                  className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover object-center"
                 />
               ) : (
                 <Image
                   src={itemUrl}
                   alt={itemAlt}
                   fill
+                  draggable={false}
                   loading={idx === 0 ? "eager" : "lazy"}
                   fetchPriority={idx === 0 ? "high" : "auto"}
                   sizes="100vw"
-                  className="object-cover object-center"
+                  className="pointer-events-none select-none object-cover object-center"
                 />
+              )}
+
+              {slide.showTextOverlay === false ? (
+                <Link
+                  href={slide.ctaHref || "/shop"}
+                  aria-label={itemAlt || "View collection"}
+                  draggable={false}
+                  className="absolute inset-0 z-10"
+                />
+              ) : (
+                <>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1/2 bg-gradient-to-t from-black/75 via-black/35 to-transparent"
+                  />
+                  <div className="relative z-10 mx-auto flex min-h-[420px] w-full max-w-7xl flex-col justify-end px-4 pb-12 pt-16 sm:min-h-[500px] sm:px-6 sm:pb-14 lg:min-h-[560px] lg:px-8 lg:pb-16">
+                    <div className="max-w-xl">
+                      <h1 className="text-balance font-display text-4xl font-medium leading-[1.08] tracking-[-0.02em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)] sm:text-6xl lg:text-7xl">
+                        {slide.headlineStart}{" "}
+                        <span className="italic text-[#F3D8A0]">{slide.headlineItalic}</span>
+                      </h1>
+
+                      {slide.microLine ? (
+                        <p className="mt-4 text-sm font-medium tracking-[0.04em] text-ivory/95 drop-shadow-sm sm:text-base">
+                          — {slide.microLine}
+                        </p>
+                      ) : null}
+
+                      <div className="mt-7 flex flex-wrap items-center gap-5">
+                        <Link
+                          href={slide.ctaHref || "/shop"}
+                          className="bakinfy-pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-gold px-7 py-3 text-xs font-semibold tracking-[0.12em] text-navy uppercase"
+                        >
+                          <span>{slide.ctaLabel || "Explore Menu"}</span>
+                          <ArrowRightIcon className="size-4" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </>
               )}
             </div>
           );
         })}
-
-        {slide.showTextOverlay === false ? (
-          <>
-            <Link
-              href={slide.ctaHref || "/shop"}
-              aria-label={slide.mediaAlt || slide.imageAlt || "View collection"}
-              className="absolute inset-0 z-10"
-            />
-            {slideCount > 1 ? (
-              <div className="relative z-20 mx-auto flex min-h-[420px] w-full max-w-7xl items-end justify-center px-4 pb-6 sm:min-h-[500px] lg:min-h-[560px]">
-                <div
-                  className="flex items-center gap-2 rounded-full bg-black/35 px-3 py-1.5 backdrop-blur-sm"
-                  role="tablist"
-                  aria-label="Hero slides"
-                >
-                  {activeSlides.map((item, index) => (
-                    <button
-                      key={`${item.headlineItalic}-dot-${index}`}
-                      type="button"
-                      role="tab"
-                      aria-selected={index === safeIndex}
-                      aria-label={`Slide ${index + 1}`}
-                      onClick={() => setActiveIndex(index)}
-                      className={`h-2.5 rounded-full transition-all ${
-                        index === safeIndex
-                          ? "w-8 bg-gold"
-                          : "w-2.5 bg-white/55 hover:bg-white"
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </>
-        ) : (
-          <>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1/2 bg-gradient-to-t from-black/75 via-black/35 to-transparent"
-            />
-            <div className="relative z-10 mx-auto flex min-h-[420px] w-full max-w-7xl flex-col justify-end px-4 pb-10 pt-16 sm:min-h-[500px] sm:px-6 sm:pb-14 lg:min-h-[560px] lg:px-8 lg:pb-16">
-              <div className="max-w-xl">
-                <h1 className="text-balance font-display text-4xl font-medium leading-[1.08] tracking-[-0.02em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)] sm:text-6xl lg:text-7xl">
-                  {slide.headlineStart}{" "}
-                  <span className="italic text-[#F3D8A0]">{slide.headlineItalic}</span>
-                </h1>
-
-                {slide.microLine ? (
-                  <p className="mt-4 text-sm font-medium tracking-[0.04em] text-ivory/95 drop-shadow-sm sm:text-base">
-                    — {slide.microLine}
-                  </p>
-                ) : null}
-
-                <div className="mt-7 flex flex-wrap items-center gap-5">
-                  <Link
-                    href={slide.ctaHref || "/shop"}
-                    className="bakinfy-pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-gold px-7 py-3 text-xs font-semibold tracking-[0.12em] text-navy uppercase"
-                  >
-                    <span>{slide.ctaLabel || "Explore Menu"}</span>
-                    <ArrowRightIcon className="size-4" />
-                  </Link>
-
-                  {slideCount > 1 ? (
-                    <div
-                      className="flex items-center gap-2"
-                      role="tablist"
-                      aria-label="Hero slides"
-                    >
-                      {activeSlides.map((item, index) => (
-                        <button
-                          key={`${item.headlineItalic}-dot-${index}`}
-                          type="button"
-                          role="tab"
-                          aria-selected={index === safeIndex}
-                          aria-label={`Slide ${index + 1}: ${item.headlineStart} ${item.headlineItalic}`}
-                          onClick={() => setActiveIndex(index)}
-                          className={`h-2.5 rounded-full transition-all ${
-                            index === safeIndex
-                              ? "w-8 bg-gold"
-                              : "w-2.5 bg-white/45 hover:bg-white/80"
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-          </>
-        )}
       </div>
+
+      {/* Desktop prev/next hover arrows */}
+      {slideCount > 1 ? (
+        <>
+          <button
+            type="button"
+            onClick={() => scrollToSlide(safeIndex - 1)}
+            aria-label="Previous slide"
+            className="hidden lg:inline-flex lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-150 absolute left-4 top-1/2 z-20 size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-lg font-bold text-white backdrop-blur-xs hover:bg-black/65"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSlide(safeIndex + 1)}
+            aria-label="Next slide"
+            className="hidden lg:inline-flex lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-150 absolute right-4 top-1/2 z-20 size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-lg font-bold text-white backdrop-blur-xs hover:bg-black/65"
+          >
+            ›
+          </button>
+
+          {/* Bottom centered slide indicator dots */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center sm:bottom-5">
+            <div
+              className="pointer-events-auto flex items-center gap-2 rounded-full bg-black/35 px-3 py-1.5 backdrop-blur-xs"
+              role="tablist"
+              aria-label="Hero slides"
+            >
+              {activeSlides.map((item, index) => (
+                <button
+                  key={`${item.headlineItalic}-dot-${index}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={index === safeIndex}
+                  aria-label={`Slide ${index + 1}`}
+                  onClick={() => scrollToSlide(index)}
+                  className={`h-2 rounded-full transition-all sm:h-2.5 ${
+                    index === safeIndex
+                      ? "w-7 bg-gold sm:w-8"
+                      : "w-2 bg-white/55 hover:bg-white sm:w-2.5"
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+        </>
+      ) : null}
     </section>
   );
 }
