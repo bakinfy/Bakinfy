@@ -78,6 +78,10 @@ export default function AdminProductsPage() {
   const [flavourNotesInput, setFlavourNotesInput] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
 
+  // Quick inline variant price drafts ("slug:variantId" -> rupees text)
+  const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
+  const [savingPriceKey, setSavingPriceKey] = useState<string | null>(null);
+
   const loadProducts = async () => {
     const [prodRes, catRes] = await Promise.all([
       fetch("/api/admin/products", { cache: "no-store" }),
@@ -189,18 +193,34 @@ export default function AdminProductsPage() {
     variantId: string,
     nextPaise: number,
   ) => {
+    const key = `${slug}:${variantId}`;
     setStatusMsg("");
-    const res = await fetch(
-      `/api/admin/products/${encodeURIComponent(slug)}/variants/${encodeURIComponent(variantId)}`,
-      {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ amountPaise: nextPaise }),
-      },
-    );
-    if (res.ok) {
-      setStatusMsg("Updated INR price on live menu.");
-      await loadProducts();
+    setSavingPriceKey(key);
+    try {
+      const res = await fetch(
+        `/api/admin/products/${encodeURIComponent(slug)}/variants/${encodeURIComponent(variantId)}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ amountPaise: nextPaise }),
+        },
+      );
+      if (res.ok) {
+        setStatusMsg(`Updated price to ${formatInrFromPaise(nextPaise)} on live menu.`);
+        setPriceDrafts((prev) => {
+          const next = { ...prev };
+          delete next[key];
+          return next;
+        });
+        await loadProducts();
+      } else {
+        const err = (await res.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
+        setStatusMsg(err?.error?.message ?? "Unable to update INR price.");
+      }
+    } finally {
+      setSavingPriceKey(null);
     }
   };
 
@@ -227,6 +247,15 @@ export default function AdminProductsPage() {
   const handleSaveEditor = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!editingProduct) return;
+    const invalidVariant = editingProduct.variants.find(
+      (v) => v.amountPaise < 1000 || v.amountPaise > 5_000_000,
+    );
+    if (invalidVariant) {
+      setStatusMsg(
+        `Enter a valid INR price (₹10–₹50,000) for "${invalidVariant.label}".`,
+      );
+      return;
+    }
     setSavingEdit(true);
     setStatusMsg("");
     const parsedNotes = flavourNotesInput
@@ -292,16 +321,20 @@ export default function AdminProductsPage() {
             Menu, Media &amp; INR Pricing
           </h1>
           <p className="mt-1 text-sm text-cocoa">
-            Add, edit, hide, or delete cakes, photos, videos, variants, and INR prices — synced live to the storefront.
+            {isOwner
+              ? "Add, edit, hide, or set custom INR prices for cakes, photos, videos, and variants — synced live to the storefront."
+              : "View-only catalogue & INR pricing — only Owner can add or edit items and prices."}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowCreateForm((prev) => !prev)}
-          className="bakinfy-pressable inline-flex min-h-11 items-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
-        >
-          {showCreateForm ? "Close New Item Form" : "+ Add New Menu Item"}
-        </button>
+        {isOwner ? (
+          <button
+            type="button"
+            onClick={() => setShowCreateForm((prev) => !prev)}
+            className="bakinfy-pressable inline-flex min-h-11 items-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
+          >
+            {showCreateForm ? "Close New Item Form" : "+ Add New Menu Item"}
+          </button>
+        ) : null}
       </header>
 
       {statusMsg ? (
@@ -310,7 +343,7 @@ export default function AdminProductsPage() {
         </p>
       ) : null}
 
-      {showCreateForm ? (
+      {isOwner && showCreateForm ? (
         <section className="mt-6 rounded-2xl border border-border bg-surface p-5 sm:p-6">
           <h2 className="font-display text-2xl font-medium text-navy">
             Add New Product
@@ -720,14 +753,24 @@ export default function AdminProductsPage() {
                         <input
                           type="number"
                           min={10}
+                          max={50000}
+                          step={1}
                           required
-                          value={Math.round(variant.amountPaise / 100)}
+                          value={
+                            variant.amountPaise > 0
+                              ? Math.round(variant.amountPaise / 100)
+                              : ""
+                          }
                           onChange={(e) => {
-                            const rupees = Math.max(10, Number(e.target.value) || 0);
+                            const raw = e.target.value;
+                            const nextPaise =
+                              raw === ""
+                                ? 0
+                                : Math.max(0, Math.round(Number(raw) * 100));
                             const next = [...editingProduct.variants];
                             next[vIdx] = {
                               ...variant,
-                              amountPaise: Math.round(rupees * 100),
+                              amountPaise: Number.isFinite(nextPaise) ? nextPaise : 0,
                             };
                             setEditingProduct({ ...editingProduct, variants: next });
                           }}
@@ -920,56 +963,104 @@ export default function AdminProductsPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleQuickVisibilityToggle(product)}
-                      className="inline-flex min-h-10 items-center rounded-md border border-border bg-background px-3 text-xs font-semibold text-navy hover:border-gold"
-                    >
-                      {(product.isActive ?? true) ? "Hide" : "Show"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openEditor(product)}
-                      className="bakinfy-pressable inline-flex min-h-10 items-center rounded-md bg-primary px-4 text-xs font-semibold text-primary-foreground"
-                    >
-                      Edit Full Details
-                    </button>
-                  </div>
+                  {isOwner ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleQuickVisibilityToggle(product)}
+                        className="inline-flex min-h-10 items-center rounded-md border border-border bg-background px-3 text-xs font-semibold text-navy hover:border-gold"
+                      >
+                        {(product.isActive ?? true) ? "Hide" : "Show"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditor(product)}
+                        className="bakinfy-pressable inline-flex min-h-10 items-center rounded-md bg-primary px-4 text-xs font-semibold text-primary-foreground"
+                      >
+                        Edit Full Details
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
 
                 <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {product.variants.map((variant) => (
-                    <div
-                      key={variant.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background p-3.5"
-                    >
-                      <div>
-                        <p className="text-sm font-semibold text-navy">
-                          {variant.label} · {variant.packDetail}
-                        </p>
-                        <p className="font-mono text-xs text-cocoa">{variant.sku}</p>
+                  {product.variants.map((variant) => {
+                    const priceKey = `${product.slug}:${variant.id}`;
+                    const currentRupees = Math.round(variant.amountPaise / 100);
+                    const draftValue = priceDrafts[priceKey] ?? String(currentRupees);
+                    const parsedDraftRupees = Number(draftValue);
+                    const isDirty =
+                      draftValue.trim() !== "" &&
+                      Number.isFinite(parsedDraftRupees) &&
+                      Math.round(parsedDraftRupees * 100) !== variant.amountPaise;
+                    const isSavingPrice = savingPriceKey === priceKey;
+
+                    return (
+                      <div
+                        key={variant.id}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background p-3.5"
+                      >
+                        <div>
+                          <p className="text-sm font-semibold text-navy">
+                            {variant.label} · {variant.packDetail}
+                          </p>
+                          <p className="font-mono text-xs text-cocoa">{variant.sku}</p>
+                        </div>
+                        {isOwner ? (
+                          <form
+                            className="flex items-center gap-2"
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              const rupees = Number(draftValue);
+                              if (!Number.isFinite(rupees) || rupees < 10 || rupees > 50000) {
+                                setStatusMsg("Enter a valid INR price between ₹10 and ₹50,000.");
+                                return;
+                              }
+                              void handlePriceUpdate(
+                                product.slug,
+                                variant.id,
+                                Math.round(rupees * 100),
+                              );
+                            }}
+                          >
+                            <label className="flex min-h-10 items-center rounded-md border border-border bg-surface px-2.5 text-sm font-semibold text-navy focus-within:border-navy">
+                              <span className="mr-1 text-xs text-cocoa">₹</span>
+                              <input
+                                type="number"
+                                min={10}
+                                max={50000}
+                                step={1}
+                                aria-label={`Price in INR for ${product.title} ${variant.label}`}
+                                value={draftValue}
+                                onChange={(e) =>
+                                  setPriceDrafts((prev) => ({
+                                    ...prev,
+                                    [priceKey]: e.target.value,
+                                  }))
+                                }
+                                className="w-20 bg-transparent text-sm font-semibold text-navy focus:outline-none"
+                              />
+                            </label>
+                            <button
+                              type="submit"
+                              disabled={isSavingPrice || !isDirty}
+                              className={`inline-flex min-h-10 items-center rounded-md px-3 text-xs font-semibold transition-colors ${
+                                isDirty
+                                  ? "bakinfy-pressable bg-primary text-primary-foreground"
+                                  : "border border-border bg-surface text-cocoa opacity-70"
+                              }`}
+                            >
+                              {isSavingPrice ? "Saving…" : "Save"}
+                            </button>
+                          </form>
+                        ) : (
+                          <span className="font-semibold text-navy">
+                            {formatInrFromPaise(variant.amountPaise)}
+                          </span>
+                        )}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-navy">
-                          {formatInrFromPaise(variant.amountPaise)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handlePriceUpdate(
-                              product.slug,
-                              variant.id,
-                              variant.amountPaise + 5000,
-                            )
-                          }
-                          className="inline-flex min-h-10 items-center rounded-md border border-border bg-surface px-3 text-xs font-semibold text-navy hover:border-gold"
-                        >
-                          +₹50
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             );

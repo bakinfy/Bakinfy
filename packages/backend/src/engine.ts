@@ -552,7 +552,7 @@ export class BakinfyEngine {
       }
 
       if (method === "POST" && cleanPath === "/admin/products") {
-        requireAdminClaims(adminToken, ["owner", "catalog_content"]);
+        requireAdminClaims(adminToken, ["owner"]);
         return ok({ product: this.adminService.createProduct(input.body) }, 201);
       }
 
@@ -576,7 +576,7 @@ export class BakinfyEngine {
         }
         const slug = decodeURIComponent(rest);
         if (method === "PATCH") {
-          requireAdminClaims(adminToken, ["owner", "catalog_content"]);
+          requireAdminClaims(adminToken, ["owner"]);
           return ok({ product: this.adminService.updateProduct(slug, input.body) });
         }
         if (method === "DELETE") {
@@ -586,13 +586,13 @@ export class BakinfyEngine {
       }
 
       if (method === "POST" && cleanPath === "/admin/media/upload") {
-        requireAdminClaims(adminToken, ["owner", "catalog_content"]);
+        requireAdminClaims(adminToken, ["owner"]);
         const media = await this.adminService.uploadMedia(input.body);
         return ok({ media }, 201);
       }
 
       if (method === "GET" && cleanPath === "/admin/media/library") {
-        requireAdminClaims(adminToken, ["owner", "catalog_content"]);
+        requireAdminClaims(adminToken, ["owner"]);
         const items = await this.adminService.listMediaLibrary();
         return ok({ items });
       }
@@ -654,11 +654,7 @@ export class BakinfyEngine {
       if (cleanPath.startsWith("/admin/quotes/")) {
         const ref = decodeURIComponent(cleanPath.slice("/admin/quotes/".length));
         if (method === "PATCH") {
-          requireAdminClaims(adminToken, [
-            "owner",
-            "catalog_content",
-            "accounts",
-          ]);
+          requireAdminClaims(adminToken, ["owner"]);
           return ok({
             quote: await this.adminService.updateQuote(ref, input.body),
           });
@@ -680,7 +676,7 @@ export class BakinfyEngine {
       }
 
       if (method === "POST" && cleanPath === "/admin/coupons") {
-        requireAdminClaims(adminToken, ["owner", "accounts", "catalog_content"]);
+        requireAdminClaims(adminToken, ["owner"]);
         return ok(
           { coupon: this.checkoutService.createCouponForAdmin(input.body) },
           201,
@@ -690,7 +686,7 @@ export class BakinfyEngine {
       if (cleanPath.startsWith("/admin/coupons/")) {
         const id = decodeURIComponent(cleanPath.slice("/admin/coupons/".length));
         if (method === "PATCH") {
-          requireAdminClaims(adminToken, ["owner", "accounts", "catalog_content"]);
+          requireAdminClaims(adminToken, ["owner"]);
           return ok({
             coupon: this.checkoutService.updateCouponForAdmin(id, input.body),
           });
@@ -707,7 +703,7 @@ export class BakinfyEngine {
       }
 
       if (method === "POST" && cleanPath === "/admin/delivery/areas") {
-        requireAdminClaims(adminToken, ["owner", "accounts"]);
+        requireAdminClaims(adminToken, ["owner"]);
         return ok(
           { area: this.adminService.createDeliveryArea(input.body) },
           201,
@@ -715,12 +711,12 @@ export class BakinfyEngine {
       }
 
       if (method === "POST" && cleanPath === "/admin/delivery/areas/bulk") {
-        requireAdminClaims(adminToken, ["owner", "accounts"]);
+        requireAdminClaims(adminToken, ["owner"]);
         return ok(this.adminService.bulkImportDeliveryAreas(input.body));
       }
 
       if (method === "PATCH" && cleanPath === "/admin/delivery/areas/bulk-status") {
-        requireAdminClaims(adminToken, ["owner", "accounts"]);
+        requireAdminClaims(adminToken, ["owner"]);
         return ok(this.adminService.bulkUpdateDeliveryAreasByPincode(input.body));
       }
 
@@ -729,7 +725,7 @@ export class BakinfyEngine {
           cleanPath.slice("/admin/delivery/areas/".length),
         );
         if (method === "PATCH") {
-          requireAdminClaims(adminToken, ["owner", "accounts"]);
+          requireAdminClaims(adminToken, ["owner"]);
           return ok({
             area: this.adminService.updateDeliveryAreaFee(id, input.body),
           });
@@ -746,7 +742,7 @@ export class BakinfyEngine {
       }
 
       if (method === "POST" && cleanPath === "/admin/categories") {
-        requireAdminClaims(adminToken, ["owner", "catalog_content"]);
+        requireAdminClaims(adminToken, ["owner"]);
         return ok(
           { category: this.adminService.createCategory(input.body) },
           201,
@@ -758,7 +754,7 @@ export class BakinfyEngine {
           cleanPath.slice("/admin/categories/".length),
         );
         if (method === "PATCH") {
-          requireAdminClaims(adminToken, ["owner", "catalog_content"]);
+          requireAdminClaims(adminToken, ["owner"]);
           return ok({
             category: this.adminService.updateCategory(slug, input.body),
           });
@@ -775,7 +771,7 @@ export class BakinfyEngine {
       }
 
       if (method === "PATCH" && cleanPath === "/admin/site-content") {
-        requireAdminClaims(adminToken, ["owner", "catalog_content"]);
+        requireAdminClaims(adminToken, ["owner"]);
         return ok({
           siteContent: this.adminService.updateSiteContent(input.body),
         });
@@ -787,7 +783,7 @@ export class BakinfyEngine {
       }
 
       if (method === "POST" && cleanPath === "/admin/locations") {
-        requireAdminClaims(adminToken, ["owner", "catalog_content"]);
+        requireAdminClaims(adminToken, ["owner"]);
         return ok({ outlet: this.adminService.createOutlet(input.body) }, 201);
       }
 
@@ -796,7 +792,7 @@ export class BakinfyEngine {
           cleanPath.slice("/admin/locations/".length),
         );
         if (method === "PATCH") {
-          requireAdminClaims(adminToken, ["owner", "catalog_content"]);
+          requireAdminClaims(adminToken, ["owner"]);
           return ok({ outlet: this.adminService.updateOutlet(id, input.body) });
         }
         if (method === "DELETE") {

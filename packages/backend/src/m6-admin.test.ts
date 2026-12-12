@@ -419,6 +419,31 @@ describe("M6 Admin AAL2 Auth, Catalogue Management, Orders & Quotes", () => {
       });
       assert.equal(kitchenPriceBlocked.statusCode, 403);
 
+      const kitchenProductEditBlocked = await app.inject({
+        method: "PATCH",
+        url: "/v1/admin/products/belgian-chocolate-cake",
+        headers: kitchenHeaders,
+        payload: { title: "Unauthorized Rename" },
+      });
+      assert.equal(kitchenProductEditBlocked.statusCode, 403);
+
+      const kitchenCategoryEditBlocked = await app.inject({
+        method: "PATCH",
+        url: "/v1/admin/categories/cakes",
+        headers: kitchenHeaders,
+        payload: { title: "Unauthorized Category" },
+      });
+      assert.equal(kitchenCategoryEditBlocked.statusCode, 403);
+
+      const ownerCustomPriceRes = await app.inject({
+        method: "PATCH",
+        url: "/v1/admin/products/belgian-chocolate-cake/variants/belgian-chocolate-cake-500g",
+        headers: authHeaders,
+        payload: { amountPaise: 54900 },
+      });
+      assert.equal(ownerCustomPriceRes.statusCode, 200);
+      assert.equal(ownerCustomPriceRes.json().data.variant.amountPaise, 54900);
+
       // Kitchen Manager submits Maker-Checker request -> cannot self-approve -> Owner approves
       const makerReq = await app.inject({
         method: "POST",
