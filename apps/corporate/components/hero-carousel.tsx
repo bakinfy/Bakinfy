@@ -52,7 +52,7 @@ const DEFAULT_HERO_SLIDES: readonly HeroSlide[] = [
   },
 ];
 
-const AUTO_ADVANCE_MS = 2000;
+const AUTO_ADVANCE_MS = 4500;
 
 export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
   const activeSlides = slides && slides.length > 0 ? slides : DEFAULT_HERO_SLIDES;
@@ -88,7 +88,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
       onBlur={() => setIsPaused(false)}
       className="group relative w-full overflow-hidden bg-navy text-ivory"
     >
-      <div className="relative min-h-[550px] w-full sm:min-h-[620px] lg:min-h-[680px]">
+      <div className="relative min-h-[420px] w-full sm:min-h-[500px] lg:min-h-[560px]">
         {activeSlides.map((item, idx) => {
           const itemUrl =
             item.mediaUrl ?? item.imageSrc ?? "/images/hero-showcase.jpg";
@@ -146,7 +146,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
               className="absolute inset-0 z-10"
             />
             {slideCount > 1 ? (
-              <div className="relative z-20 mx-auto flex min-h-[550px] w-full max-w-7xl items-end justify-center px-4 pb-6 sm:min-h-[620px] lg:min-h-[680px]">
+              <div className="relative z-20 mx-auto flex min-h-[420px] w-full max-w-7xl items-end justify-center px-4 pb-6 sm:min-h-[500px] lg:min-h-[560px]">
                 <div
                   className="flex items-center gap-2 rounded-full bg-black/35 px-3 py-1.5 backdrop-blur-sm"
                   role="tablist"
@@ -177,7 +177,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1/2 bg-gradient-to-t from-black/75 via-black/35 to-transparent"
             />
-            <div className="relative z-10 mx-auto flex min-h-[550px] w-full max-w-7xl flex-col justify-end px-4 pb-12 pt-20 sm:min-h-[620px] sm:px-6 sm:pb-16 lg:min-h-[680px] lg:px-8 lg:pb-20">
+            <div className="relative z-10 mx-auto flex min-h-[420px] w-full max-w-7xl flex-col justify-end px-4 pb-10 pt-16 sm:min-h-[500px] sm:px-6 sm:pb-14 lg:min-h-[560px] lg:px-8 lg:pb-16">
               <div className="max-w-xl">
                 <h1 className="text-balance font-display text-4xl font-medium leading-[1.08] tracking-[-0.02em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)] sm:text-6xl lg:text-7xl">
                   {slide.headlineStart}{" "}

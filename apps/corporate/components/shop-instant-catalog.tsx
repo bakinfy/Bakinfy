@@ -1,23 +1,19 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { formatInrFromPaise } from "@bakinfy/utilities";
 import {
   getDefaultVariant,
   type CatalogueCategoryMeta,
   type CatalogueProduct,
 } from "../lib/catalogue-data";
-import { MapPinIcon } from "./icons";
+import { LocationAvailabilityBar } from "./location-availability-bar";
 import { getProductTier, MenuSectionsGrid } from "./menu-sections-grid";
 import {
   buildShopFilterHref,
   ShopFilterBar,
 } from "./shop-filter-bar";
-import { useStorefront } from "./storefront-provider";
-
-const noopSubscribe = () => () => {};
 
 function CategoryThumb({
   src,
@@ -64,14 +60,6 @@ export function ShopInstantCatalog({
   initialSort?: string;
   initialQuery?: string;
 }) {
-  const { selectedLocation, setLocationModalOpen } = useStorefront();
-  const hydrated = useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
-  const loc = hydrated ? selectedLocation : null;
-
   const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [activeTag, setActiveTag] = useState(
     initialTag === "under-100" ? "single-serve" : initialTag,
@@ -169,50 +157,7 @@ export function ShopInstantCatalog({
 
   return (
     <div className="mt-3.5 sm:mt-5">
-      {/* Live Location & Delivery Availability Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs shadow-2xs">
-        <div className="flex min-w-0 items-center gap-2">
-          <MapPinIcon className="size-4 shrink-0 text-caramel" />
-          {loc ? (
-            <p className="truncate font-medium text-navy">
-              {loc.mode === "pickup" ? (
-                <>
-                  Pickup at <strong>{loc.label}</strong>{" "}
-                  <span className="text-emerald-700">· ₹0 Same-Day</span>
-                </>
-              ) : (
-                <>
-                  Delivering to{" "}
-                  <strong>
-                    {loc.label}
-                    {loc.pincode ? ` (${loc.pincode})` : ""}
-                  </strong>{" "}
-                  <span className="text-emerald-700">
-                    ·{" "}
-                    {loc.deliveryFeePaise === 0
-                      ? "Free Delivery"
-                      : typeof loc.deliveryFeePaise === "number"
-                        ? `${formatInrFromPaise(loc.deliveryFeePaise)} Delivery`
-                        : "Available"}{" "}
-                    · Fresh Today
-                  </span>
-                </>
-              )}
-            </p>
-          ) : (
-            <p className="truncate text-cocoa">
-              Select your pincode or shop pickup for delivery fees &amp; today&apos;s slots.
-            </p>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => setLocationModalOpen(true)}
-          className="shrink-0 font-semibold text-navy underline hover:text-caramel"
-        >
-          {loc ? "Change" : "Set Location"}
-        </button>
-      </div>
+      <LocationAvailabilityBar />
 
       {/* Mobile Visual Category Rail (< md) — keeps 2-column product grid full width */}
       <div

@@ -4,8 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { DeliveryPlatformBadges } from "../components/delivery-platform-badges";
 import { HeroCarousel } from "../components/hero-carousel";
+import { HomeMenuShowcase } from "../components/home-menu-showcase";
 import { ArrowRightIcon } from "../components/icons";
 import { JsonLd } from "../components/json-ld";
+import { LocationAvailabilityBar } from "../components/location-availability-bar";
 import { ProductCard } from "../components/product-card";
 import { getEcosystemLinks } from "../lib/corporate-data";
 import {
@@ -20,11 +22,27 @@ import { buildBakeryLocalBusinessJsonLd } from "../lib/seo-schema";
 export const metadata: Metadata = {
   title: "BAKINFY — 100% Eggless Bakery in India | Cakes, Cheesecakes & Pastries",
   description:
-    "BAKINFY is India's 100% eggless artisan bakery brand, handcrafted fresh daily in Varanasi and expanding across India. Order Whole Cakes from ₹249, Cheesecakes, Cheesecake Slices (₹79), and Pastries (₹39).",
+    "BAKINFY is India's 100% eggless artisan bakery brand, handcrafted fresh daily in Varanasi and expanding across India. Order Whole Cakes, Cheesecakes, Cheesecake Slices, and Pastries online.",
   alternates: {
     canonical: "/",
   },
 };
+
+const QUICK_CRAVING_LINKS = [
+  { label: "Bestsellers", href: "/shop?tag=bestsellers" },
+  { label: "Single-Serve Treats", href: "/shop?tag=single-serve" },
+  { label: "Whole Cakes", href: "/shop?category=cakes" },
+  { label: "Fresh Pastries", href: "/shop?category=pastries" },
+  { label: "Cheesecakes", href: "/shop?category=cheesecakes" },
+  { label: "Custom Celebration", href: "/custom-cakes" },
+] as const;
+
+const HOME_TRUST_PILLARS = [
+  "100% Eggless Kitchen",
+  "Handcrafted Fresh Daily",
+  "Same-Day Varanasi Delivery & ₹0 Pickup",
+  "Instant UPI & Card Checkout",
+] as const;
 
 async function LiveHomeContent() {
   const links = getEcosystemLinks();
@@ -42,16 +60,27 @@ async function LiveHomeContent() {
     fetchLiveDeliverySummary(),
   ]);
 
-  const featuredProducts = [
-    ...products.filter((p) => p.isFeatured),
-    ...products.filter((p) => !p.isFeatured),
-  ].slice(0, 4);
+  const categoryCounts = new Map<string, number>();
+  for (const product of products) {
+    categoryCounts.set(
+      product.categorySlug,
+      (categoryCounts.get(product.categorySlug) ?? 0) + 1,
+    );
+  }
+
+  const singleServeTreats = products
+    .filter((p) => {
+      const minPrice = Math.min(...p.variants.map((v) => v.amountPaise));
+      return minPrice > 0 && minPrice < 10_000;
+    })
+    .slice(0, 4);
 
   const collectionCards = [
     ...categories.map((cat) => ({
       slug: cat.slug,
       title: cat.title,
       badge: cat.badge,
+      count: categoryCounts.get(cat.slug) ?? 0,
       imageSrc: cat.imageSrc,
       imageAlt: cat.imageAlt,
       href: links.categoryUrl(cat.slug),
@@ -60,6 +89,7 @@ async function LiveHomeContent() {
       slug: "custom-cakes",
       title: "Custom Cakes",
       badge: "Bespoke",
+      count: 0,
       imageSrc: "/images/cat-custom-cakes.jpg",
       imageAlt:
         "Two-tier minimalist ivory celebration cake accented with champagne gold and white florals",
@@ -86,13 +116,33 @@ async function LiveHomeContent() {
         })}
       />
 
-      {/* 1. Full-Bleed Editorial Hero */}
+      {/* 1. Editorial Hero + Trust & Live Location Bar */}
       <HeroCarousel slides={siteContent.heroSlides} />
 
-      {/* 2. Clean Portrait Category Showcase */}
+      <section
+        aria-label="Storefront guarantees and delivery availability"
+        className="border-b border-border bg-background/95"
+      >
+        <div className="mx-auto w-full max-w-7xl space-y-2.5 px-4 py-3.5 sm:px-6 lg:px-8">
+          <ul className="bakinfy-no-scrollbar flex flex-nowrap items-center gap-3 overflow-x-auto text-[11px] font-semibold text-navy sm:flex-wrap sm:justify-between sm:text-xs">
+            {HOME_TRUST_PILLARS.map((item) => (
+              <li
+                key={item}
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap"
+              >
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-gold" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+          <LocationAvailabilityBar />
+        </div>
+      </section>
+
+      {/* 2. Shop by Category + Quick Craving Shortcuts */}
       <section
         aria-labelledby="collections-heading"
-        className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-24"
+        className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-16"
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -101,10 +151,10 @@ async function LiveHomeContent() {
               className="font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl"
             >
               100% Eggless Cakes,{" "}
-              <span className="italic text-caramel">Crafted Fresh Daily</span>
+              <span className="italic text-cocoa">Crafted Fresh Daily</span>
             </h2>
-            <p className="mt-2 text-sm text-cocoa sm:text-base">
-              Whole Cakes (250 g / 500 g / 1 kg), Cheesecakes, Cheesecake Slices (₹79), and Pastries (from ₹39).
+            <p className="mt-1.5 text-sm text-cocoa sm:text-base">
+              Explore artisanal celebration cakes, cheesecakes, slices, and fresh daily pastries.
             </p>
             <div className="mt-3">
               <DeliveryPlatformBadges variant="light" prefix="Order on:" />
@@ -113,14 +163,27 @@ async function LiveHomeContent() {
           <Link
             href={links.shop}
             aria-label="Browse all BAKINFY eggless cake and pastry collections"
-            className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold tracking-[0.12em] text-navy uppercase hover:text-caramel hover:underline"
+            className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold tracking-[0.12em] text-navy uppercase hover:underline"
           >
             <span>Explore Full Menu</span>
             <ArrowRightIcon className="size-3.5" />
           </Link>
         </div>
 
-        <ul className="mt-6 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-5 lg:grid-cols-5">
+        {/* Bakingo-style Quick Craving Pills */}
+        <div className="bakinfy-no-scrollbar mt-5 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
+          {QUICK_CRAVING_LINKS.map((chip) => (
+            <Link
+              key={chip.href}
+              href={chip.href}
+              className="inline-flex min-h-9 shrink-0 items-center rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-navy whitespace-nowrap transition-colors hover:border-navy hover:bg-navy hover:text-ivory"
+            >
+              {chip.label}
+            </Link>
+          ))}
+        </div>
+
+        <ul className="mt-5 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-5">
           {collectionCards.map((category) => {
             const isVideoCatImg = /\.(mp4|webm|mov)(\?|$)/i.test(
               category.imageSrc,
@@ -131,7 +194,7 @@ async function LiveHomeContent() {
             return (
               <li key={category.slug}>
                 <Link href={category.href} className="group block">
-                  <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-border bg-surface">
+                  <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-border bg-surface shadow-2xs transition-all group-hover:border-gold group-hover:shadow-soft">
                     {isVideoCatImg ? (
                       <video
                         src={category.imageSrc}
@@ -158,8 +221,13 @@ async function LiveHomeContent() {
                         className="bakinfy-card-media object-cover"
                       />
                     )}
+                    {category.count > 0 ? (
+                      <span className="pointer-events-none absolute bottom-2.5 left-2.5 rounded-full bg-navy/85 px-2.5 py-0.5 text-[10px] font-semibold text-gold backdrop-blur-xs">
+                        {category.count} {category.count === 1 ? "item" : "items"}
+                      </span>
+                    ) : null}
                   </div>
-                  <h3 className="mt-3 font-sans text-[15px] font-semibold tracking-[-0.015em] text-navy group-hover:text-caramel sm:text-[17px]">
+                  <h3 className="mt-2.5 font-sans text-[15px] font-semibold tracking-[-0.015em] text-navy sm:text-[17px]">
                     {category.title}
                   </h3>
                   <p className="mt-0.5 text-xs font-medium text-cocoa">{category.badge}</p>
@@ -170,57 +238,104 @@ async function LiveHomeContent() {
         </ul>
       </section>
 
-      {/* 3. Signature Creations Grid */}
+      {/* 3. Interactive Signature Creations Showcase (Tabs + 8 Cards) */}
       <section
         aria-labelledby="featured-creations-heading"
-        className="border-t border-border bg-surface py-10 sm:py-16 lg:py-24"
+        className="border-t border-border bg-surface py-10 sm:py-14 lg:py-20"
       >
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2
-              id="featured-creations-heading"
-              className="font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl"
-            >
-              Signature Creations
-            </h2>
-            <Link
-              href={links.shop}
-              className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold tracking-[0.12em] text-navy uppercase hover:text-caramel hover:underline"
-            >
-              <span>Shop Full Menu</span>
-              <ArrowRightIcon className="size-3.5" />
-            </Link>
+          <HomeMenuShowcase categories={categories} products={products} />
+        </div>
+      </section>
+
+      {/* 4. Daily Single-Serve Treats Under ₹99 (Theobroma / Blinkit Impulse Band) */}
+      {singleServeTreats.length > 0 ? (
+        <section
+          aria-labelledby="daily-treats-heading"
+          className="border-t border-border bg-background py-10 sm:py-14 lg:py-16"
+        >
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold tracking-[0.16em] text-cocoa uppercase">
+                  Daily Indulgence
+                </p>
+                <h2
+                  id="daily-treats-heading"
+                  className="mt-1 font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-4xl"
+                >
+                  Single-Serve Treats{" "}
+                  <span className="italic text-cocoa">Under ₹99</span>
+                </h2>
+              </div>
+              <Link
+                href="/shop?tag=single-serve"
+                className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold tracking-[0.12em] text-navy uppercase hover:underline"
+              >
+                <span>Shop All Treats</span>
+                <ArrowRightIcon className="size-3.5" />
+              </Link>
+            </div>
+
+            <ul className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 lg:gap-6">
+              {singleServeTreats.map((product) => (
+                <li key={product.slug}>
+                  <ProductCard product={product} />
+                </li>
+              ))}
+            </ul>
           </div>
+        </section>
+      ) : null}
 
-          <ul className="mt-6 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-5 lg:grid-cols-4 lg:gap-6">
-            {featuredProducts.map((product) => (
-              <li key={product.slug}>
-                <ProductCard product={product} />
-              </li>
-            ))}
-          </ul>
+      {/* 5. Visual Custom Celebration Cake Spotlight */}
+      <section className="bg-navy py-10 text-ivory sm:py-12">
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8">
+          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-gold/30 bg-navy/60 lg:col-span-5">
+            <Image
+              src="/images/cat-custom-cakes.jpg"
+              alt="Minimalist two-tier 100% eggless celebration cake by BAKINFY"
+              fill
+              sizes="(max-width: 1024px) 100vw, 42vw"
+              className="object-cover"
+            />
+          </div>
+          <div className="lg:col-span-7">
+            <p className="text-xs font-semibold tracking-[0.16em] text-gold uppercase">
+              Bespoke Celebration Studio
+            </p>
+            <h2 className="mt-2 font-display text-3xl font-medium tracking-[-0.01em] text-white sm:text-4xl">
+              Celebrating something bespoke?{" "}
+              <span className="italic text-gold">Design your custom tier cake.</span>
+            </h2>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-ivory/85">
+              Share your event date, flavour preference, and inspiration photo for custom 100% eggless birthday, wedding, and anniversary cakes crafted in Varanasi.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold text-ivory/90">
+              {["Birthdays", "Weddings", "Anniversaries", "Baby Showers"].map((occ) => (
+                <span
+                  key={occ}
+                  className="rounded-full border border-white/20 bg-white/10 px-3 py-1"
+                >
+                  {occ}
+                </span>
+              ))}
+            </div>
+            <div className="mt-6">
+              <Link
+                href={links.customCakes}
+                className="bakinfy-pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-gold px-6 py-2.5 text-xs font-semibold tracking-[0.12em] text-navy uppercase"
+              >
+                <span>Request Custom Cake Quote</span>
+                <ArrowRightIcon className="size-4" />
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 4. Slim Bespoke Custom Cake Ribbon */}
-      <section className="bg-navy py-10 text-ivory">
-        <div className="mx-auto flex w-full max-w-7xl flex-col items-start justify-between gap-5 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <p className="font-display text-2xl font-medium tracking-[-0.01em] text-white sm:text-3xl">
-            Celebrating something bespoke?{" "}
-            <span className="italic text-gold">Design your custom tier cake.</span>
-          </p>
-          <Link
-            href={links.customCakes}
-            className="bakinfy-pressable inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-gold px-6 py-2.5 text-xs font-semibold tracking-[0.12em] text-navy uppercase"
-          >
-            <span>Request Quote</span>
-            <ArrowRightIcon className="size-4" />
-          </Link>
-        </div>
-      </section>
-
-      {/* 5. Editorial Kitchen Story Split */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+      {/* 6. Editorial Kitchen Story Split */}
+      <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-20">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-16">
           <div className="min-w-0 lg:col-span-6">
             <p className="text-xs font-semibold tracking-[0.16em] text-cocoa uppercase">
@@ -233,15 +348,15 @@ async function LiveHomeContent() {
               {siteContent.kitchenSection.description}
             </p>
 
-            <ul className="mt-8 divide-y divide-border border-y border-border">
+            <ul className="mt-6 divide-y divide-border border-y border-border">
               {siteContent.kitchenSection.points.map((point) => (
-                <li key={point} className="py-4 text-sm font-medium text-navy sm:text-base">
+                <li key={point} className="py-3.5 text-sm font-medium text-navy sm:text-base">
                   {point}
                 </li>
               ))}
             </ul>
 
-            <div className="mt-8">
+            <div className="mt-7">
               <Link
                 href="/our-kitchen"
                 className="bakinfy-pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-xs font-semibold tracking-[0.12em] text-primary-foreground uppercase"
@@ -275,25 +390,25 @@ async function LiveHomeContent() {
         </div>
       </section>
 
-      {/* 6. B2B Partners, Franchise & Retail Stockist Network */}
+      {/* 7. Compact B2B Partners, Franchise & Retail Stockist Network */}
       <section
         aria-labelledby="partners-home-heading"
-        className="border-t border-border bg-surface/65 py-16 lg:py-20"
+        className="border-t border-border bg-surface/65 py-12 lg:py-16"
       >
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
-              <p className="text-xs font-semibold tracking-[0.16em] text-caramel uppercase">
+              <p className="text-xs font-semibold tracking-[0.16em] text-cocoa uppercase">
                 B2B &amp; Franchise Distribution
               </p>
               <h2
                 id="partners-home-heading"
-                className="mt-2 font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl"
+                className="mt-1.5 font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-4xl"
               >
-                Partner With <span className="italic text-caramel">BAKINFY</span>
+                Partner With BAKINFY
               </h2>
-              <p className="mt-2 text-sm leading-6 text-cocoa sm:text-base">
-                Open a BAKINFY Franchise Outlet or stock our 100% eggless cakes, fresh pastries, and cheesecakes in your café or shop with direct Central Kitchen supply and WhatsApp/portal ordering.
+              <p className="mt-2 text-sm leading-6 text-cocoa">
+                Open a BAKINFY Franchise Outlet or stock our 100% eggless cakes, pastries, and cheesecakes in your café or retail counter.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -313,9 +428,9 @@ async function LiveHomeContent() {
             </div>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="rounded-2xl border border-border bg-background p-5">
-              <p className="text-[11px] font-semibold tracking-[0.12em] text-caramel uppercase">
+              <p className="text-[11px] font-semibold tracking-[0.12em] text-cocoa uppercase">
                 Franchise Outlet
               </p>
               <h3 className="mt-1 font-display text-2xl font-medium text-navy">
@@ -327,7 +442,7 @@ async function LiveHomeContent() {
             </div>
 
             <div className="rounded-2xl border border-border bg-background p-5">
-              <p className="text-[11px] font-semibold tracking-[0.12em] text-caramel uppercase">
+              <p className="text-[11px] font-semibold tracking-[0.12em] text-cocoa uppercase">
                 Café &amp; HoReCa
               </p>
               <h3 className="mt-1 font-display text-2xl font-medium text-navy">
@@ -339,7 +454,7 @@ async function LiveHomeContent() {
             </div>
 
             <div className="rounded-2xl border border-border bg-background p-5">
-              <p className="text-[11px] font-semibold tracking-[0.12em] text-caramel uppercase">
+              <p className="text-[11px] font-semibold tracking-[0.12em] text-cocoa uppercase">
                 Retail Stockist
               </p>
               <h3 className="mt-1 font-display text-2xl font-medium text-navy">
@@ -351,7 +466,7 @@ async function LiveHomeContent() {
             </div>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-background px-5 py-4 text-xs">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-background px-5 py-4 text-xs">
             <span className="text-cocoa">
               <strong className="text-navy">Partner Desk:</strong> Register online with your Google Maps pin or reach us directly for immediate B2B onboarding.
             </span>
