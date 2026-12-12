@@ -71,6 +71,8 @@ export function ShopFilterBar({
   activeSort = "featured",
   activeQuery = "",
   routeMode = "shop",
+  hideCategories = false,
+  onFilterChange,
 }: {
   categories: readonly ShopFilterCategoryItem[];
   activeCategory: string;
@@ -78,6 +80,12 @@ export function ShopFilterBar({
   activeSort?: string;
   activeQuery?: string;
   routeMode?: "shop" | "category-page";
+  hideCategories?: boolean;
+  onFilterChange?: (next: {
+    category?: string;
+    tag?: string;
+    sort?: string;
+  }) => void;
 }) {
   const router = useRouter();
   const [openSheet, setOpenSheet] = useState<"sort" | "collection" | null>(null);
@@ -122,11 +130,15 @@ export function ShopFilterBar({
     });
   };
 
-  const applyFilter = (next: { tag?: string; sort?: string }) => {
+  const applyFilter = (next: { category?: string; tag?: string; sort?: string }) => {
     setOpenSheet(null);
+    if (onFilterChange) {
+      onFilterChange(next);
+      return;
+    }
     router.push(
       buildShopFilterHref({
-        category: activeCategory,
+        category: next.category ?? activeCategory,
         tag: next.tag ?? normalizedTag,
         sort: next.sort ?? activeSort,
         q: activeQuery,
@@ -177,39 +189,78 @@ export function ShopFilterBar({
             <ChevronDownIcon className="size-3.5 shrink-0 opacity-75" />
           </button>
 
-          <span
-            aria-hidden="true"
-            className="mx-0.5 h-4 w-px shrink-0 bg-border"
-          />
+          {!hideCategories ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="mx-0.5 h-4 w-px shrink-0 bg-border"
+              />
 
-          {/* 3. Category Pills inline on the same single rail */}
-          <Link
-            href={getCategoryHref("all")}
-            className={`inline-flex h-8.5 shrink-0 items-center rounded-lg border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
-              activeCategory === "all"
-                ? "border-navy bg-navy text-ivory"
-                : "border-border bg-surface text-navy hover:border-gold"
-            }`}
-          >
-            All Menu
-          </Link>
+              {/* 3. Category Pills inline on the same single rail */}
+              {onFilterChange ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => applyFilter({ category: "all" })}
+                    className={`inline-flex h-8.5 shrink-0 items-center rounded-lg border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
+                      activeCategory === "all"
+                        ? "border-navy bg-navy text-ivory"
+                        : "border-border bg-surface text-navy hover:border-gold"
+                    }`}
+                  >
+                    All Menu
+                  </button>
+                  {orderedCategories.map((cat) => {
+                    const selected = activeCategory === cat.slug;
+                    return (
+                      <button
+                        key={cat.slug}
+                        type="button"
+                        onClick={() => applyFilter({ category: cat.slug })}
+                        className={`inline-flex h-8.5 shrink-0 items-center rounded-lg border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
+                          selected
+                            ? "border-navy bg-navy text-ivory"
+                            : "border-border bg-surface text-navy hover:border-gold"
+                        }`}
+                      >
+                        {cat.title}
+                      </button>
+                    );
+                  })}
+                </>
+              ) : (
+                <>
+                  <Link
+                    href={getCategoryHref("all")}
+                    className={`inline-flex h-8.5 shrink-0 items-center rounded-lg border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
+                      activeCategory === "all"
+                        ? "border-navy bg-navy text-ivory"
+                        : "border-border bg-surface text-navy hover:border-gold"
+                    }`}
+                  >
+                    All Menu
+                  </Link>
 
-          {orderedCategories.map((cat) => {
-            const selected = activeCategory === cat.slug;
-            return (
-              <Link
-                key={cat.slug}
-                href={getCategoryHref(cat.slug)}
-                className={`inline-flex h-8.5 shrink-0 items-center rounded-lg border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
-                  selected
-                    ? "border-navy bg-navy text-ivory"
-                    : "border-border bg-surface text-navy hover:border-gold"
-                }`}
-              >
-                {cat.title}
-              </Link>
-            );
-          })}
+                  {orderedCategories.map((cat) => {
+                    const selected = activeCategory === cat.slug;
+                    return (
+                      <Link
+                        key={cat.slug}
+                        href={getCategoryHref(cat.slug)}
+                        className={`inline-flex h-8.5 shrink-0 items-center rounded-lg border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
+                          selected
+                            ? "border-navy bg-navy text-ivory"
+                            : "border-border bg-surface text-navy hover:border-gold"
+                        }`}
+                      >
+                        {cat.title}
+                      </Link>
+                    );
+                  })}
+                </>
+              )}
+            </>
+          ) : null}
         </div>
         <div
           aria-hidden="true"

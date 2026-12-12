@@ -2,12 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumbs } from "../../components/breadcrumbs";
-import {
-  getProductTier,
-  MenuSectionsGrid,
-} from "../../components/menu-sections-grid";
-import { ShopFilterBar } from "../../components/shop-filter-bar";
-import { getDefaultVariant } from "../../lib/catalogue-data";
+import { ShopInstantCatalog } from "../../components/shop-instant-catalog";
 import { fetchLiveCatalogue } from "../../lib/live-catalogue";
 
 export const metadata: Metadata = {
@@ -24,106 +19,28 @@ async function ShopCatalogueContent({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const resolved = await searchParams;
+  const [resolved, { categories, products }] = await Promise.all([
+    searchParams,
+    fetchLiveCatalogue(),
+  ]);
+
   const activeCategory =
     typeof resolved.category === "string" ? resolved.category : "all";
   const activeTag = typeof resolved.tag === "string" ? resolved.tag : "all";
   const activeSort =
     typeof resolved.sort === "string" ? resolved.sort : "featured";
   const activeQuery =
-    typeof resolved.q === "string" ? resolved.q.trim().toLowerCase() : "";
-
-  const { categories, products: allProducts } = await fetchLiveCatalogue();
-  const filtered = allProducts.filter((product) => {
-    if (activeCategory !== "all" && product.categorySlug !== activeCategory) {
-      return false;
-    }
-
-    if (activeTag === "single-serve" || activeTag === "under-100") {
-      const minPrice = Math.min(...product.variants.map((v) => v.amountPaise));
-      if (minPrice >= 10000) return false;
-    } else if (activeTag === "bestsellers") {
-      if (!product.isFeatured) return false;
-    } else if (
-      activeTag === "classic" ||
-      activeTag === "signature" ||
-      activeTag === "exotic"
-    ) {
-      const tier = getProductTier(product);
-      if (!tier || tier.toLowerCase() !== activeTag) return false;
-    }
-
-    if (activeQuery) {
-      const searchable = [
-        product.title,
-        product.categoryTitle,
-        product.shortDescription,
-        ...product.flavourNotes,
-      ]
-        .join(" ")
-        .toLowerCase();
-      if (!searchable.includes(activeQuery)) return false;
-    }
-    return true;
-  });
-
-  const products = [...filtered].sort((a, b) => {
-    const minA = getDefaultVariant(a.variants)?.amountPaise ?? 0;
-    const minB = getDefaultVariant(b.variants)?.amountPaise ?? 0;
-    if (activeSort === "price-asc") return minA - minB;
-    if (activeSort === "price-desc") return minB - minA;
-    return a.featuredRank - b.featuredRank;
-  });
+    typeof resolved.q === "string" ? resolved.q.trim() : "";
 
   return (
-    <>
-      <ShopFilterBar
-        categories={categories}
-        activeCategory={activeCategory}
-        activeTag={activeTag}
-        activeSort={activeSort}
-        activeQuery={activeQuery}
-        routeMode="shop"
-      />
-
-      {activeQuery ? (
-        <div className="mt-4 flex items-center justify-between text-xs text-cocoa sm:text-sm">
-          <p>
-            Filtered by &ldquo;
-            <span className="font-semibold text-navy">{activeQuery}</span>&rdquo;
-            ({products.length} {products.length === 1 ? "item" : "items"})
-          </p>
-          <Link href="/shop" className="font-semibold text-navy underline">
-            Clear filter
-          </Link>
-        </div>
-      ) : null}
-
-      {products.length > 0 ? (
-        <MenuSectionsGrid
-          products={products}
-          categories={categories}
-          activeCategory={activeCategory}
-          grouped={activeSort === "featured"}
-        />
-      ) : (
-        <div className="mt-8 rounded-2xl border border-border bg-surface p-8 text-center sm:p-10">
-          <h2 className="font-display text-2xl font-medium text-navy">
-            No matching creations
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-cocoa">
-            Reset to view our full bakery menu, or request a custom celebration
-            cake.
-          </p>
-          <Link
-            href="/shop"
-            className="bakinfy-pressable mt-6 inline-flex min-h-11 items-center rounded-full bg-primary px-6 py-2.5 text-xs font-semibold tracking-[0.12em] text-primary-foreground uppercase"
-          >
-            View All Menu
-          </Link>
-        </div>
-      )}
-    </>
+    <ShopInstantCatalog
+      categories={categories}
+      allProducts={products}
+      initialCategory={activeCategory}
+      initialTag={activeTag}
+      initialSort={activeSort}
+      initialQuery={activeQuery}
+    />
   );
 }
 

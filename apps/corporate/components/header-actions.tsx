@@ -1,8 +1,16 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { formatInrFromPaise } from "@bakinfy/utilities";
 import { BagIcon, ChevronDownIcon, MapPinIcon, SearchIcon } from "./icons";
 import { useStorefront } from "./storefront-provider";
+
+const HEADER_SEARCH_PROMPTS = [
+  'Search "Chocolate Cake"…',
+  'Search "Cheesecake Slice"…',
+  'Search "Biscoff Pastry"…',
+  'Search "Red Velvet"…',
+] as const;
 
 const noopSubscribe = () => () => {};
 
@@ -29,6 +37,15 @@ export function HeaderLocationButton({
       ? `${loc.label.split(",")[0]}, ${loc.pincode}`
       : loc.label
     : "Delivering To";
+  const deliveryBadge = loc
+    ? loc.mode === "pickup"
+      ? "Pickup ₹0"
+      : loc.deliveryFeePaise === 0
+        ? "Free Delivery"
+        : typeof loc.deliveryFeePaise === "number"
+          ? `${formatInrFromPaise(loc.deliveryFeePaise)} Delivery`
+          : "Home Delivery"
+    : null;
 
   if (fullWidth) {
     return (
@@ -51,6 +68,11 @@ export function HeaderLocationButton({
                   {loc.mode === "pickup" ? "Pickup: " : "Delivering To: "}
                 </span>
                 <span className="font-semibold text-white">{displayLabel}</span>
+                {deliveryBadge ? (
+                  <span className="ml-1.5 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
+                    {deliveryBadge}
+                  </span>
+                ) : null}
               </>
             ) : (
               "Delivering To"
@@ -69,7 +91,7 @@ export function HeaderLocationButton({
     <button
       type="button"
       onClick={() => setLocationModalOpen(true)}
-      className="inline-flex min-h-10 max-w-[200px] items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-ivory transition-colors hover:border-gold hover:text-gold"
+      className="inline-flex min-h-10 max-w-[230px] items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-ivory transition-colors hover:border-gold hover:text-gold"
       aria-label={
         loc
           ? `Change location, currently ${loc.label}`
@@ -77,7 +99,7 @@ export function HeaderLocationButton({
       }
       title={
         loc
-          ? `${loc.mode === "pickup" ? "Pickup: " : "Delivering To: "}${loc.label}`
+          ? `${loc.mode === "pickup" ? "Pickup: " : "Delivering To: "}${loc.label} (${deliveryBadge})`
           : "Enter delivery location"
       }
     >
@@ -94,6 +116,14 @@ export function HeaderLocationButton({
 
 export function HeaderSearchButton() {
   const { setSearchOpen } = useStorefront();
+  const [promptIdx, setPromptIdx] = useState(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setPromptIdx((prev) => (prev + 1) % HEADER_SEARCH_PROMPTS.length);
+    }, 3200);
+    return () => window.clearInterval(id);
+  }, []);
 
   return (
     <button
@@ -104,7 +134,9 @@ export function HeaderSearchButton() {
       className="inline-flex h-9 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-2.5 text-xs font-medium text-ivory transition-colors hover:border-gold hover:text-gold sm:h-10 sm:px-3.5"
     >
       <SearchIcon className="size-4 shrink-0" />
-      <span className="hidden lg:inline text-ivory/80">Search cakes…</span>
+      <span className="hidden lg:inline min-w-[148px] text-left text-ivory/80">
+        {HEADER_SEARCH_PROMPTS[promptIdx]}
+      </span>
     </button>
   );
 }

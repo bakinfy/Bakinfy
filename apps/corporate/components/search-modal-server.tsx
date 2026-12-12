@@ -18,7 +18,9 @@ export async function SearchModalServer() {
       imageSrc: p.imageSrc,
       imageAlt: p.imageAlt,
       startingPricePaise: defaultVariant?.amountPaise ?? 0,
+      variantId: defaultVariant?.id ?? "",
       variantLabel: defaultVariant?.label ?? "",
+      packDetail: defaultVariant?.packDetail ?? "",
       isFeatured: p.isFeatured,
     };
   });

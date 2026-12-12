@@ -17,9 +17,19 @@ export interface SearchableCatalogueItem {
   imageSrc: string;
   imageAlt: string;
   startingPricePaise: number;
+  variantId: string;
   variantLabel: string;
+  packDetail: string;
   isFeatured?: boolean;
 }
+
+const SEARCH_PLACEHOLDERS = [
+  'Search "Belgian Chocolate Cake"…',
+  'Search "Cheesecake Slice ₹79"…',
+  'Search "Lotus Biscoff Pastry"…',
+  'Search "Red Velvet Cake"…',
+  'Search "Fresh Fruit Cake"…',
+] as const;
 
 const POPULAR_SEARCH_TAGS = [
   "Red Velvet",
@@ -35,10 +45,25 @@ export function SearchModal({
 }: {
   products: readonly SearchableCatalogueItem[];
 }) {
-  const { isSearchOpen, setSearchOpen } = useStorefront();
+  const {
+    isSearchOpen,
+    setSearchOpen,
+    bagItems,
+    addToBag,
+    updateBagQuantity,
+  } = useStorefront();
   const [query, setQuery] = useState("");
+  const [hintIdx, setHintIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const router = useRouter();
+
+  useEffect(() => {
+    if (!isSearchOpen || query.trim().length > 0) return;
+    const id = window.setInterval(() => {
+      setHintIdx((prev) => (prev + 1) % SEARCH_PLACEHOLDERS.length);
+    }, 2800);
+    return () => window.clearInterval(id);
+  }, [isSearchOpen, query]);
 
   useEffect(() => {
     if (!isSearchOpen) return;
@@ -116,7 +141,7 @@ export function SearchModal({
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search eggless cakes, cheesecakes, pastries, flavours…"
+                placeholder={SEARCH_PLACEHOLDERS[hintIdx]}
                 className="block min-h-12 w-full rounded-xl border border-navy/25 bg-background pl-11 pr-10 text-base text-navy placeholder:text-cocoa/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-gold/50"
               />
               {query.length > 0 ? (
@@ -187,53 +212,116 @@ export function SearchModal({
             </div>
 
             {matches.length > 0 ? (
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {matches.map((item) => {
                   const isDynamic =
                     item.imageSrc.startsWith("/api/media/") ||
                     item.imageSrc.startsWith("http");
+                  const matchingBagItem = item.variantId
+                    ? bagItems.find(
+                        (b) =>
+                          b.slug === item.slug &&
+                          b.variantId === item.variantId &&
+                          !b.cakeMessage,
+                      )
+                    : undefined;
+                  const qty = matchingBagItem?.quantity ?? 0;
+
                   return (
-                    <Link
+                    <div
                       key={item.slug}
-                      href={`/products/${item.slug}`}
-                      onClick={() => setSearchOpen(false)}
-                      className="flex items-center gap-3 rounded-xl border border-border bg-background p-2.5 transition-colors hover:border-gold"
+                      className="flex items-center justify-between gap-2.5 rounded-xl border border-border bg-background p-2.5 transition-colors hover:border-gold"
                     >
-                      <div className="relative aspect-[4/5] w-12 shrink-0 overflow-hidden rounded-lg bg-surface">
-                        {isDynamic ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={item.imageSrc}
-                            alt={item.imageAlt}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <Image
-                            src={item.imageSrc}
-                            alt={item.imageAlt}
-                            fill
-                            sizes="56px"
-                            className="object-cover"
-                          />
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-semibold text-navy sm:text-sm">
-                          {item.title}
-                        </p>
-                        <p className="mt-0.5 truncate text-[11px] text-cocoa">
-                          {item.categoryTitle}
-                        </p>
-                        {item.startingPricePaise > 0 ? (
-                          <p className="mt-0.5 font-sans text-sm font-bold tracking-[-0.015em] text-navy tabular-nums">
-                            {formatInrFromPaise(item.startingPricePaise)}{" "}
-                            <span className="text-[10px] font-medium tracking-normal text-cocoa">
-                              · {item.variantLabel}
-                            </span>
+                      <Link
+                        href={`/products/${item.slug}`}
+                        onClick={() => setSearchOpen(false)}
+                        className="flex min-w-0 flex-1 items-center gap-3"
+                      >
+                        <div className="relative aspect-[4/5] w-12 shrink-0 overflow-hidden rounded-lg bg-surface">
+                          {isDynamic ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={item.imageSrc}
+                              alt={item.imageAlt}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <Image
+                              src={item.imageSrc}
+                              alt={item.imageAlt}
+                              fill
+                              sizes="56px"
+                              className="object-cover"
+                            />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-semibold text-navy sm:text-sm">
+                            {item.title}
                           </p>
-                        ) : null}
-                      </div>
-                    </Link>
+                          <p className="mt-0.5 truncate text-[11px] text-cocoa">
+                            {item.categoryTitle}
+                          </p>
+                          {item.startingPricePaise > 0 ? (
+                            <p className="mt-0.5 font-sans text-sm font-bold tracking-[-0.015em] text-navy tabular-nums">
+                              {formatInrFromPaise(item.startingPricePaise)}{" "}
+                              <span className="text-[10px] font-medium tracking-normal text-cocoa">
+                                · {item.variantLabel}
+                              </span>
+                            </p>
+                          ) : null}
+                        </div>
+                      </Link>
+
+                      {item.startingPricePaise > 0 && item.variantId ? (
+                        qty > 0 && matchingBagItem ? (
+                          <div className="inline-flex h-8 shrink-0 items-center rounded-full border border-navy bg-navy text-xs font-semibold text-ivory shadow-xs">
+                            <button
+                              type="button"
+                              aria-label={`Decrease quantity for ${item.title}`}
+                              onClick={() => updateBagQuantity(matchingBagItem.key, -1)}
+                              className="inline-flex size-8 items-center justify-center rounded-l-full hover:bg-white/10"
+                            >
+                              −
+                            </button>
+                            <span className="min-w-4 text-center font-mono text-[11px]">
+                              {qty}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={`Increase quantity for ${item.title}`}
+                              onClick={() => updateBagQuantity(matchingBagItem.key, 1)}
+                              className="inline-flex size-8 items-center justify-center rounded-r-full hover:bg-white/10"
+                            >
+                              +
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              addToBag(
+                                {
+                                  slug: item.slug,
+                                  title: item.title,
+                                  imageSrc: item.imageSrc,
+                                  variantId: item.variantId,
+                                  variantLabel: item.variantLabel,
+                                  packDetail: item.packDetail,
+                                  unitPricePaise: item.startingPricePaise,
+                                },
+                                1,
+                                false,
+                              )
+                            }
+                            aria-label={`Add ${item.title} (${item.variantLabel}) to cart`}
+                            className="bakinfy-pressable inline-flex min-h-8 shrink-0 items-center rounded-full border border-navy bg-surface px-3 text-xs font-semibold text-navy transition-colors hover:bg-navy hover:text-ivory"
+                          >
+                            + Add
+                          </button>
+                        )
+                      ) : null}
+                    </div>
                   );
                 })}
               </div>
