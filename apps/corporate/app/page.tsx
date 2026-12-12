@@ -75,27 +75,15 @@ async function LiveHomeContent() {
     })
     .slice(0, 4);
 
-  const collectionCards = [
-    ...categories.map((cat) => ({
-      slug: cat.slug,
-      title: cat.title,
-      badge: cat.badge,
-      count: categoryCounts.get(cat.slug) ?? 0,
-      imageSrc: cat.imageSrc,
-      imageAlt: cat.imageAlt,
-      href: links.categoryUrl(cat.slug),
-    })),
-    {
-      slug: "custom-cakes",
-      title: "Custom Cakes",
-      badge: "Bespoke",
-      count: 0,
-      imageSrc: "/images/cat-custom-cakes.jpg",
-      imageAlt:
-        "Two-tier minimalist ivory celebration cake accented with champagne gold and white florals",
-      href: links.customCakes,
-    },
-  ];
+  const collectionCards = categories.map((cat) => ({
+    slug: cat.slug,
+    title: cat.title,
+    badge: cat.badge,
+    count: categoryCounts.get(cat.slug) ?? 0,
+    imageSrc: cat.imageSrc,
+    imageAlt: cat.imageAlt,
+    href: links.categoryUrl(cat.slug),
+  }));
 
   const kitchenImgSrc = siteContent.kitchenSection.imageSrc;
   const isDynamicKitchenImg =
@@ -183,8 +171,11 @@ async function LiveHomeContent() {
           ))}
         </div>
 
-        <ul className="mt-5 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-5">
-          {collectionCards.map((category) => {
+        <ul className="mt-5 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-4 lg:gap-6">
+          {collectionCards.map((category, idx) => {
+            const isOddLast =
+              collectionCards.length % 2 === 1 &&
+              idx === collectionCards.length - 1;
             const isVideoCatImg = /\.(mp4|webm|mov)(\?|$)/i.test(
               category.imageSrc,
             );
@@ -192,9 +183,18 @@ async function LiveHomeContent() {
               category.imageSrc.startsWith("/api/media/") ||
               category.imageSrc.startsWith("http");
             return (
-              <li key={category.slug}>
+              <li
+                key={category.slug}
+                className={isOddLast ? "col-span-2 lg:col-span-1" : undefined}
+              >
                 <Link href={category.href} className="group block">
-                  <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-border bg-surface shadow-2xs transition-all group-hover:border-gold group-hover:shadow-soft">
+                  <div
+                    className={`relative w-full overflow-hidden rounded-2xl border border-border bg-surface shadow-2xs transition-all group-hover:border-gold group-hover:shadow-soft ${
+                      isOddLast
+                        ? "aspect-[16/9] lg:aspect-[4/5]"
+                        : "aspect-[4/5]"
+                    }`}
+                  >
                     {isVideoCatImg ? (
                       <video
                         src={category.imageSrc}
