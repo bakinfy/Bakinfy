@@ -287,62 +287,68 @@ export function BagDrawer() {
           )}
 
           {bagItems.length > 0 ? (
-            <div className="mt-5 rounded-xl border border-border bg-surface p-3.5">
-              <p className="text-xs font-semibold tracking-wider text-navy uppercase">
-                Pair With a ₹49–₹79 Treat
-              </p>
-              <div className="mt-2.5 flex flex-col gap-2">
-                {QUICK_COMPLEMENTS.filter(
-                  (addon) => !bagItems.some((b) => b.slug === addon.slug),
-                ).map((addon) => (
-                  <div
-                    key={addon.slug}
-                    className="flex items-center justify-between gap-2.5 rounded-lg border border-border bg-background px-2.5 py-2"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <div className="relative aspect-[4/5] w-10 shrink-0 overflow-hidden rounded-md border border-border bg-surface">
-                        <Image
-                          src={addon.imageSrc}
-                          alt={addon.title}
-                          fill
-                          sizes="40px"
-                          className="object-cover"
-                        />
+            (() => {
+              const availableComplements = QUICK_COMPLEMENTS.filter(
+                (addon) => !bagItems.some((b) => b.slug === addon.slug),
+              );
+              if (availableComplements.length === 0) return null;
+              return (
+                <div className="mt-4 rounded-xl border border-border bg-surface p-3">
+                  <p className="text-[11px] font-semibold tracking-[0.1em] text-navy uppercase">
+                    Pair With a ₹49–₹79 Treat
+                  </p>
+                  <div className="bakinfy-no-scrollbar mt-2 flex gap-2.5 overflow-x-auto pb-0.5">
+                    {availableComplements.map((addon) => (
+                      <div
+                        key={addon.slug}
+                        className="flex w-44 shrink-0 flex-col justify-between gap-2 rounded-lg border border-border bg-background p-2.5"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="relative aspect-[4/5] w-10 shrink-0 overflow-hidden rounded-md border border-border bg-surface">
+                            <Image
+                              src={addon.imageSrc}
+                              alt={addon.title}
+                              fill
+                              sizes="40px"
+                              className="object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-navy">
+                              {addon.title}
+                            </p>
+                            <p className="mt-0.5 text-[11px] font-bold text-navy tabular-nums">
+                              {formatInrFromPaise(addon.amountPaise)}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            addToBag({
+                              slug: addon.slug,
+                              title: addon.title,
+                              variantId: addon.variantId,
+                              variantLabel: addon.variantLabel,
+                              packDetail: addon.packDetail,
+                              unitPricePaise: addon.amountPaise,
+                              imageSrc: addon.imageSrc,
+                            })
+                          }
+                          className="bakinfy-pressable inline-flex min-h-8 w-full items-center justify-center rounded-full border border-navy bg-surface text-xs font-semibold text-navy transition-colors hover:bg-navy hover:text-ivory"
+                        >
+                          + Add · {formatInrFromPaise(addon.amountPaise)}
+                        </button>
                       </div>
-                      <div className="min-w-0">
-                        <p className="line-clamp-2 text-xs font-semibold leading-snug text-navy">
-                          {addon.title}
-                        </p>
-                        <p className="text-[11px] font-medium text-cocoa">
-                          {formatInrFromPaise(addon.amountPaise)}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        addToBag({
-                          slug: addon.slug,
-                          title: addon.title,
-                          variantId: addon.variantId,
-                          variantLabel: addon.variantLabel,
-                          packDetail: addon.packDetail,
-                          unitPricePaise: addon.amountPaise,
-                          imageSrc: addon.imageSrc,
-                        })
-                      }
-                      className="inline-flex min-h-8 shrink-0 items-center rounded-full border border-navy bg-surface px-3 text-xs font-semibold text-navy transition-colors hover:bg-navy hover:text-ivory"
-                    >
-                      + Add
-                    </button>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
+              );
+            })()
           ) : null}
         </div>
 
-        <div className="border-t border-border bg-background p-5">
+        <div className="border-t border-border bg-background p-4 sm:p-5">
           {bagItems.length > 0 &&
           selectedLocation?.mode === "delivery" &&
           selectedLocation.freeAbovePaise &&
@@ -382,57 +388,98 @@ export function BagDrawer() {
               );
             })()
           ) : null}
-          <div className="flex items-center justify-between text-sm">
-            <span className="font-medium text-cocoa">Subtotal</span>
-            <span className="font-sans text-lg font-bold tracking-[-0.02em] text-navy tabular-nums">
-              {formatInrFromPaise(subtotalPaise)}
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-cocoa">
-            {deliveryArea
-              ? `Delivery slot fee calculated at checkout for ${deliveryArea}.`
-              : "Delivery slot fee or ₹0 shop pickup calculated at checkout."}
-          </p>
-          <div className="mt-4 flex flex-col gap-2.5">
-            {bagItems.length > 0 ? (
+          {(() => {
+            const deliveryFeePreviewPaise =
+              selectedLocation?.mode === "pickup"
+                ? 0
+                : selectedLocation?.mode === "delivery"
+                  ? selectedLocation.freeAbovePaise &&
+                    selectedLocation.freeAbovePaise > 0 &&
+                    subtotalPaise >= selectedLocation.freeAbovePaise
+                    ? 0
+                    : (selectedLocation.deliveryFeePaise ?? null)
+                  : null;
+            const estimatedTotalPaise =
+              subtotalPaise + (deliveryFeePreviewPaise ?? 0);
+
+            return (
               <>
-                <Link
-                  href="/checkout"
-                  onClick={() => setBagOpen(false)}
-                  className="bakinfy-pressable inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
-                >
-                  Express Checkout · {formatInrFromPaise(subtotalPaise)} →
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setBagOpen(false)}
-                  className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-navy hover:border-gold"
-                >
-                  Continue Shopping
-                </button>
-                <p className="text-center text-[11px] text-cocoa">
-                  UPI (GPay · PhonePe · Paytm) · Cards · ₹0 Shop Pickup
-                </p>
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between text-cocoa">
+                    <span>Item Total</span>
+                    <span className="font-semibold text-navy tabular-nums">
+                      {formatInrFromPaise(subtotalPaise)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-cocoa">
+                    <span className="truncate pr-2">
+                      {selectedLocation?.mode === "pickup"
+                        ? `Shop Pickup (${selectedLocation.label})`
+                        : selectedLocation?.mode === "delivery"
+                          ? `Delivery (${selectedLocation.label})`
+                          : "Delivery / Pickup Fee"}
+                    </span>
+                    <span className="shrink-0 font-semibold text-navy tabular-nums">
+                      {deliveryFeePreviewPaise === null
+                        ? "At checkout"
+                        : deliveryFeePreviewPaise === 0
+                          ? "Free"
+                          : formatInrFromPaise(deliveryFeePreviewPaise)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-border pt-1.5 text-sm">
+                    <span className="font-semibold text-navy">
+                      {deliveryFeePreviewPaise === null ? "Subtotal" : "Estimated Total"}
+                    </span>
+                    <span className="font-sans text-lg font-bold tracking-[-0.02em] text-navy tabular-nums">
+                      {formatInrFromPaise(estimatedTotalPaise)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-3.5 flex flex-col gap-2">
+                  {bagItems.length > 0 ? (
+                    <>
+                      <Link
+                        href="/checkout"
+                        onClick={() => setBagOpen(false)}
+                        className="bakinfy-pressable inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
+                      >
+                        Express Checkout · {formatInrFromPaise(estimatedTotalPaise)} →
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setBagOpen(false)}
+                        className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-navy hover:border-gold"
+                      >
+                        Continue Shopping
+                      </button>
+                      <p className="text-center text-[11px] text-cocoa">
+                        UPI (GPay · PhonePe · Paytm) · Cards · ₹0 Shop Pickup
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <Link
+                        href="/shop"
+                        onClick={() => setBagOpen(false)}
+                        className="bakinfy-pressable inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
+                      >
+                        Browse Cakes &amp; Desserts
+                      </Link>
+                      <Link
+                        href="/custom-cakes"
+                        onClick={() => setBagOpen(false)}
+                        className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-navy hover:border-gold"
+                      >
+                        Need a Custom Celebration Cake?
+                      </Link>
+                    </>
+                  )}
+                </div>
               </>
-            ) : (
-              <>
-                <Link
-                  href="/shop"
-                  onClick={() => setBagOpen(false)}
-                  className="bakinfy-pressable inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
-                >
-                  Browse Cakes &amp; Desserts
-                </Link>
-                <Link
-                  href="/custom-cakes"
-                  onClick={() => setBagOpen(false)}
-                  className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-navy hover:border-gold"
-                >
-                  Need a Custom Celebration Cake?
-                </Link>
-              </>
-            )}
-          </div>
+            );
+          })()}
         </div>
       </div>
     </div>
