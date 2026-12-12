@@ -42,6 +42,7 @@ import {
   verifySupabaseEmailOtp,
 } from "../auth/customer-auth.js";
 import {
+  createSupabaseSignedMediaUploadUrl,
   listSupabaseMediaLibrary,
   uploadToSupabaseStorageIfConfigured,
 } from "./supabase-storage.js";
@@ -193,7 +194,7 @@ const CreateOutletSchema = z.object({
 
 const UpdateOutletSchema = CreateOutletSchema.partial();
 
-const UploadMediaSchema = z.object({
+const UploadMediaMetaSchema = z.object({
   filename: z.string().trim().min(1).max(180),
   mimeType: z.enum([
     "image/jpeg",
@@ -204,6 +205,9 @@ const UploadMediaSchema = z.object({
     "video/webm",
     "video/quicktime",
   ]),
+});
+
+const UploadMediaSchema = UploadMediaMetaSchema.extend({
   dataBase64: z.string().trim().min(4),
 });
 
@@ -866,30 +870,8 @@ export class AdminService {
     return payload;
   }
 
-  async uploadMedia(rawInput: unknown) {
-    const parsed = UploadMediaSchema.safeParse(rawInput);
-    if (!parsed.success) {
-      throw new CheckoutDomainError(
-        "VALIDATION_ERROR",
-        400,
-        parsed.error.issues[0]?.message ?? "Invalid media upload payload",
-      );
-    }
-
-    const base64Payload = parsed.data.dataBase64.includes(",")
-      ? (parsed.data.dataBase64.split(",")[1] ?? "")
-      : parsed.data.dataBase64;
-    const buffer = Buffer.from(base64Payload, "base64");
-
-    if (buffer.byteLength === 0 || buffer.byteLength > MAX_MEDIA_BYTES) {
-      throw new CheckoutDomainError(
-        "VALIDATION_ERROR",
-        400,
-        "Media file must be between 1 byte and 25 MB",
-      );
-    }
-
-    const ext = MIME_TO_EXT[parsed.data.mimeType];
+  private buildMediaStoragePlan(filename: string, mimeType: string) {
+    const ext = MIME_TO_EXT[mimeType];
     if (!ext) {
       throw new CheckoutDomainError(
         "VALIDATION_ERROR",
@@ -899,15 +881,79 @@ export class AdminService {
     }
 
     const safeBase = path
-      .basename(parsed.data.filename, path.extname(parsed.data.filename))
+      .basename(filename, path.extname(filename))
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "")
       .slice(0, 48);
 
     const storedName = `${Date.now()}-${safeBase || "media"}-${randomUUID().slice(0, 8)}.${ext}`;
-    const mediaType: ServerCatalogueMediaItem["type"] =
-      parsed.data.mimeType.startsWith("video/") ? "video" : "image";
+    const mediaType: ServerCatalogueMediaItem["type"] = mimeType.startsWith("video/")
+      ? "video"
+      : "image";
+    return { storedName, mediaType };
+  }
+
+  async createMediaUploadUrl(rawInput: unknown) {
+    const parsed = UploadMediaMetaSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid media upload request",
+      );
+    }
+
+    const { storedName, mediaType } = this.buildMediaStoragePlan(
+      parsed.data.filename,
+      parsed.data.mimeType,
+    );
+    const id = `media-${randomUUID().slice(0, 8)}`;
+
+    const signed = await createSupabaseSignedMediaUploadUrl({
+      filename: storedName,
+    });
+    if (signed) {
+      return {
+        mode: "supabase_signed" as const,
+        id,
+        type: mediaType,
+        filename: storedName,
+        signedUrl: signed.signedUrl,
+        publicUrl: signed.publicUrl,
+      };
+    }
+
+    return {
+      mode: "server_fallback" as const,
+      id,
+      type: mediaType,
+      filename: storedName,
+    };
+  }
+
+  async uploadMediaBuffer(rawMeta: unknown, buffer: Buffer) {
+    const parsed = UploadMediaMetaSchema.safeParse(rawMeta);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid media upload metadata",
+      );
+    }
+
+    if (buffer.byteLength === 0 || buffer.byteLength > MAX_MEDIA_BYTES) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        "Media file must be between 1 byte and 25 MB",
+      );
+    }
+
+    const { storedName, mediaType } = this.buildMediaStoragePlan(
+      parsed.data.filename,
+      parsed.data.mimeType,
+    );
 
     const cloudUpload = await uploadToSupabaseStorageIfConfigured({
       filename: storedName,
@@ -940,6 +986,29 @@ export class AdminService {
       sizeBytes: buffer.byteLength,
       storageMode: "local" as const,
     };
+  }
+
+  async uploadMedia(rawInput: unknown) {
+    const parsed = UploadMediaSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        parsed.error.issues[0]?.message ?? "Invalid media upload payload",
+      );
+    }
+
+    const base64Payload = parsed.data.dataBase64.includes(",")
+      ? (parsed.data.dataBase64.split(",")[1] ?? "")
+      : parsed.data.dataBase64;
+    const buffer = Buffer.from(base64Payload, "base64");
+    return this.uploadMediaBuffer(
+      {
+        filename: parsed.data.filename,
+        mimeType: parsed.data.mimeType,
+      },
+      buffer,
+    );
   }
 
   readMediaFile(filename: string) {

@@ -2,6 +2,7 @@ import { CheckoutDomainError } from "../checkout/checkout.service.js";
 
 const PRIVATE_RUNTIME_BUCKET = "bakinfy-runtime";
 let privateBucketReadyPromise: Promise<void> | null = null;
+let mediaBucketReadyPromise: Promise<void> | null = null;
 
 function getSupabaseStorageConfig(): {
   supabaseUrl: string;
@@ -163,6 +164,82 @@ export async function listSupabaseMediaLibrary(): Promise<UploadedMediaLibraryEn
     });
 }
 
+async function ensurePublicMediaBucket(cfg: {
+  supabaseUrl: string;
+  serviceRoleKey: string;
+  mediaBucket: string;
+}): Promise<void> {
+  if (!mediaBucketReadyPromise) {
+    mediaBucketReadyPromise = fetch(`${cfg.supabaseUrl}/storage/v1/bucket`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${cfg.serviceRoleKey}`,
+        apikey: cfg.serviceRoleKey,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        id: cfg.mediaBucket,
+        name: cfg.mediaBucket,
+        public: true,
+      }),
+    })
+      .then(() => undefined)
+      .catch(() => {
+        mediaBucketReadyPromise = null;
+      });
+  }
+  await mediaBucketReadyPromise;
+}
+
+export async function createSupabaseSignedMediaUploadUrl(params: {
+  filename: string;
+}): Promise<{ signedUrl: string; publicUrl: string } | null> {
+  const cfg = getSupabaseStorageConfig();
+  if (!cfg) {
+    return null;
+  }
+
+  await ensurePublicMediaBucket(cfg);
+
+  try {
+    const signRes = await fetch(
+      `${cfg.supabaseUrl}/storage/v1/object/upload/sign/${encodeURIComponent(cfg.mediaBucket)}/${encodeURIComponent(params.filename)}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${cfg.serviceRoleKey}`,
+          apikey: cfg.serviceRoleKey,
+          "content-type": "application/json",
+        },
+        body: "{}",
+      },
+    );
+    if (!signRes.ok) {
+      return null;
+    }
+
+    const body = (await signRes.json().catch(() => null)) as {
+      url?: string;
+      signedURL?: string;
+    } | null;
+    const rawSigned = body?.url ?? body?.signedURL;
+    if (!rawSigned) {
+      return null;
+    }
+
+    const signedUrl = rawSigned.startsWith("http")
+      ? rawSigned
+      : `${cfg.supabaseUrl}/storage/v1${rawSigned.startsWith("/") ? "" : "/"}${rawSigned}`;
+
+    return {
+      signedUrl,
+      publicUrl: `${cfg.supabaseUrl}/storage/v1/object/public/${cfg.mediaBucket}/${encodeURIComponent(params.filename)}`,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function uploadToSupabaseStorageIfConfigured(params: {
   filename: string;
   mimeType: string;
@@ -173,20 +250,7 @@ export async function uploadToSupabaseStorageIfConfigured(params: {
     return null;
   }
 
-  // Ensure public bucket exists (ignore 409 Already Exists)
-  await fetch(`${cfg.supabaseUrl}/storage/v1/bucket`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${cfg.serviceRoleKey}`,
-      apikey: cfg.serviceRoleKey,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      id: cfg.mediaBucket,
-      name: cfg.mediaBucket,
-      public: true,
-    }),
-  }).catch(() => undefined);
+  await ensurePublicMediaBucket(cfg);
 
   const uploadRes = await fetch(
     `${cfg.supabaseUrl}/storage/v1/object/${encodeURIComponent(cfg.mediaBucket)}/${encodeURIComponent(params.filename)}`,

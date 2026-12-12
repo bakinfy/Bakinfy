@@ -722,13 +722,42 @@ describe("M6 Admin AAL2 Auth, Catalogue Management, Orders & Quotes", () => {
       aal: "aal2",
     });
 
-    const sessionRes = await engine.dispatch({
-      method: "GET",
-      path: "/admin/session",
-      headers: { "x-admin-session": token },
-    });
-    assert.equal(sessionRes.status, 200);
-    assert.deepEqual(loadedNamespaces, []);
+      const sessionRes = await engine.dispatch({
+        method: "GET",
+        path: "/admin/session",
+        headers: { "x-admin-session": token },
+      });
+      assert.equal(sessionRes.status, 200);
+      assert.deepEqual(loadedNamespaces, []);
+
+      const uploadUrlRes = await engine.dispatch({
+        method: "POST",
+        path: "/admin/media/upload-url",
+        headers: { "x-admin-session": token },
+        body: { filename: "cake.webp", mimeType: "image/webp" },
+      });
+      assert.equal(uploadUrlRes.status, 200);
+      assert.deepEqual(loadedNamespaces, []);
+      if (uploadUrlRes.kind === "json") {
+        const data = (uploadUrlRes.payload as { data: { mode: string } }).data;
+        assert.equal(data.mode, "server_fallback");
+      }
+
+      const staffToken = signAdminSessionToken({
+        sub: "staff-cat-1",
+        email: "catalog@bakinfy.com",
+        name: "Catalog",
+        role: "admin",
+        staffRole: "catalog_content",
+        aal: "aal2",
+      });
+      const nonOwnerSign = await engine.dispatch({
+        method: "POST",
+        path: "/admin/media/upload-url",
+        headers: { "x-admin-session": staffToken },
+        body: { filename: "cake.webp", mimeType: "image/webp" },
+      });
+      assert.equal(nonOwnerSign.status, 403);
 
     const [prodRes, catRes] = await Promise.all([
       engine.dispatch({

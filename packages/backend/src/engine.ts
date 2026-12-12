@@ -325,8 +325,15 @@ export class BakinfyEngine {
         ? getAdminReadScopes(cleanPath)
         : null;
 
-    if (method === "GET" && (cleanPath === "/health" || cleanPath.startsWith("/media/"))) {
-      // Static media reads & health check require zero cloud snapshot hydration
+    const skipsSnapshotHydration =
+      (method === "GET" &&
+        (cleanPath === "/health" || cleanPath.startsWith("/media/"))) ||
+      (method === "POST" &&
+        (cleanPath === "/admin/media/upload" ||
+          cleanPath === "/admin/media/upload-url"));
+
+    if (skipsSnapshotHydration) {
+      // Static media & direct upload endpoints require zero cloud snapshot hydration
     } else if (isFastPublicGet) {
       await this.initPublic();
     } else if (adminReadScopes !== null) {
@@ -585,9 +592,17 @@ export class BakinfyEngine {
         }
       }
 
+      if (method === "POST" && cleanPath === "/admin/media/upload-url") {
+        requireAdminClaims(adminToken, ["owner"]);
+        const uploadTarget = await this.adminService.createMediaUploadUrl(input.body);
+        return ok(uploadTarget);
+      }
+
       if (method === "POST" && cleanPath === "/admin/media/upload") {
         requireAdminClaims(adminToken, ["owner"]);
-        const media = await this.adminService.uploadMedia(input.body);
+        const media = input.rawBody
+          ? await this.adminService.uploadMediaBuffer(input.body, input.rawBody)
+          : await this.adminService.uploadMedia(input.body);
         return ok({ media }, 201);
       }
 

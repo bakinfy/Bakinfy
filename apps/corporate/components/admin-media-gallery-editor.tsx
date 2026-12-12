@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { uploadAdminMediaFile } from "../lib/client-media-upload";
+import { uploadAdminMediaFiles } from "../lib/client-media-upload";
 
 export interface AdminMediaItem {
   id: string;
@@ -58,6 +58,7 @@ export function AdminMediaGalleryEditor({
   onStatus?: (message: string) => void;
 }) {
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState("");
   const [manualType, setManualType] = useState<"image" | "video">("image");
   const [manualUrl, setManualUrl] = useState("");
   const [manualAlt, setManualAlt] = useState("");
@@ -97,22 +98,24 @@ export function AdminMediaGalleryEditor({
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    if (!files || files.length === 0) return;
+    const fileList = event.target.files;
+    if (!fileList || fileList.length === 0) return;
+    const files = Array.from(fileList);
     setUploading(true);
+    setUploadProgress(`0 / ${files.length}`);
     onStatus?.("");
     try {
-      const uploaded: AdminMediaItem[] = [];
-      for (const file of Array.from(files)) {
-        const result = await uploadAdminMediaFile(file);
-        uploaded.push({
-          id: result.id,
-          type: result.type,
-          url: result.url,
-          alt: defaultAlt || file.name.replace(/\.[^.]+$/, ""),
-          isPrimary: false,
-        });
-      }
+      const results = await uploadAdminMediaFiles(files, {
+        concurrency: 3,
+        onProgress: (done, total) => setUploadProgress(`${done} / ${total}`),
+      });
+      const uploaded: AdminMediaItem[] = results.map((result, idx) => ({
+        id: result.id,
+        type: result.type,
+        url: result.url,
+        alt: defaultAlt || files[idx]!.name.replace(/\.[^.]+$/, ""),
+        isPrimary: false,
+      }));
       onChange(mergeMediaWithSmartCover(items, uploaded));
       onStatus?.(
         `Uploaded ${uploaded.length} file(s). Click Save to publish changes.`,
@@ -123,6 +126,7 @@ export function AdminMediaGalleryEditor({
       );
     } finally {
       setUploading(false);
+      setUploadProgress("");
       event.target.value = "";
     }
   };
@@ -158,7 +162,7 @@ export function AdminMediaGalleryEditor({
             {showLibrary ? "Hide Uploaded Library" : "Choose Uploaded Media"}
           </button>
           <label className="bakinfy-pressable inline-flex min-h-10 cursor-pointer items-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground">
-            {uploading ? "Uploading…" : "+ Upload Photos / Videos"}
+            {uploading ? `Uploading ${uploadProgress}…` : "+ Upload Photos / Videos"}
             <input
               type="file"
               multiple
@@ -202,7 +206,7 @@ export function AdminMediaGalleryEditor({
                           src={entry.url}
                           muted
                           playsInline
-                          preload="metadata"
+                          preload="none"
                           className="h-full w-full object-cover"
                         />
                       ) : (
