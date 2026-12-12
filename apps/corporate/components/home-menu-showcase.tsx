@@ -25,7 +25,7 @@ export function HomeMenuShowcase({
       products.some((p) => p.categorySlug === c.slug),
     );
     return [
-      { id: "bestsellers", label: "Signature Bestsellers" },
+      { id: "bestsellers", label: "Bestsellers" },
       ...validCategories.map((c) => ({ id: c.slug, label: c.title })),
     ];
   }, [categories, products]);
@@ -48,37 +48,32 @@ export function HomeMenuShowcase({
       ? "/shop"
       : `/shop?category=${encodeURIComponent(activeTab)}`;
   const activeLabel =
-    tabs.find((t) => t.id === activeTab)?.label ?? "Full Menu";
+    tabs.find((t) => t.id === activeTab)?.label ?? "Menu";
 
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold tracking-[0.16em] text-caramel uppercase">
-            100% Eggless · Order Instant
-          </p>
-          <h2
-            id="featured-creations-heading"
-            className="mt-1 font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl"
-          >
-            Signature Creations
-          </h2>
-        </div>
+        <h2
+          id="featured-creations-heading"
+          className="font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl"
+        >
+          Signature Creations
+        </h2>
 
         <Link
           href={activeHref}
           className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold tracking-[0.12em] text-navy uppercase hover:text-caramel hover:underline"
         >
-          <span>View All {activeTab === "bestsellers" ? "Menu" : activeLabel}</span>
+          <span>Shop {activeTab === "bestsellers" ? "Full Menu" : activeLabel}</span>
           <ArrowRightIcon className="size-3.5" />
         </Link>
       </div>
 
-      {/* Interactive Category Tabs */}
+      {/* Quiet Editorial Tabs */}
       <div
         role="tablist"
         aria-label="Browse menu highlights by category"
-        className="bakinfy-no-scrollbar mt-5 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
+        className="bakinfy-no-scrollbar mt-5 flex flex-nowrap items-center gap-5 overflow-x-auto border-b border-border/70 pb-0.5 sm:gap-7"
       >
         {tabs.map((tab) => {
           const isSelected = tab.id === activeTab;
@@ -89,10 +84,10 @@ export function HomeMenuShowcase({
               role="tab"
               aria-selected={isSelected}
               onClick={() => setActiveTab(tab.id)}
-              className={`min-h-10 shrink-0 rounded-full border px-4 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors sm:text-sm ${
+              className={`shrink-0 border-b-2 pb-2.5 text-xs font-semibold whitespace-nowrap transition-colors sm:text-sm ${
                 isSelected
-                  ? "border-navy bg-navy text-ivory shadow-xs"
-                  : "border-border bg-background text-navy hover:border-gold"
+                  ? "border-navy text-navy"
+                  : "border-transparent text-cocoa hover:text-navy"
               }`}
             >
               {tab.label}
@@ -101,7 +96,7 @@ export function HomeMenuShowcase({
         })}
       </div>
 
-      <ul className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 lg:gap-6">
+      <ul className="mt-7 grid grid-cols-2 gap-3.5 sm:mt-10 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4 lg:gap-7">
         {visibleProducts.map((product, index) => (
           <li key={product.slug}>
             <ProductCard product={product} eager={index < 4} />
