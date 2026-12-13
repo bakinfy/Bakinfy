@@ -141,7 +141,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
           return (
             <div
               key={`${slide.headlineItalic}-${itemUrl}-${idx}`}
-              className="relative min-h-[420px] w-full shrink-0 snap-center snap-always sm:min-h-[500px] lg:min-h-[560px]"
+              className="relative min-h-[500px] w-full shrink-0 snap-center snap-always sm:min-h-[580px] lg:min-h-[650px]"
             >
               {isVideo ? (
                 <video
@@ -190,7 +190,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-y-0 left-0 z-10 w-3/4 bg-gradient-to-r from-black/55 via-black/20 to-transparent"
                   />
-                  <div className="relative z-10 mx-auto flex min-h-[420px] w-full max-w-7xl flex-col justify-end px-4 pb-12 pt-16 sm:min-h-[500px] sm:px-8 sm:pb-14 lg:min-h-[560px] lg:px-20 lg:pb-16">
+                  <div className="relative z-10 mx-auto flex min-h-[500px] w-full max-w-7xl flex-col justify-end px-4 pb-12 pt-16 sm:min-h-[580px] sm:px-8 sm:pb-14 lg:min-h-[650px] lg:px-20 lg:pb-16">
                     <div className="max-w-xl">
                       <h1 className="text-balance font-display text-4xl font-medium leading-[1.08] tracking-[-0.02em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)] sm:text-6xl lg:text-7xl">
                         {slide.headlineStart}{" "}
