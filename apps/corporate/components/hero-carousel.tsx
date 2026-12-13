@@ -184,9 +184,9 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
                 <>
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1/2 bg-gradient-to-t from-black/75 via-black/35 to-transparent"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-3/5 bg-gradient-to-t from-black/80 via-black/45 to-transparent"
                   />
-                  <div className="relative z-10 mx-auto flex min-h-[420px] w-full max-w-7xl flex-col justify-end px-4 pb-12 pt-16 sm:min-h-[500px] sm:px-6 sm:pb-14 lg:min-h-[560px] lg:px-8 lg:pb-16">
+                  <div className="relative z-10 mx-auto flex min-h-[420px] w-full max-w-7xl flex-col justify-end px-4 pb-12 pt-16 sm:min-h-[500px] sm:px-6 sm:pb-14 lg:min-h-[560px] lg:px-16 lg:pb-16">
                     <div className="max-w-xl">
                       <h1 className="text-balance font-display text-4xl font-medium leading-[1.08] tracking-[-0.02em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)] sm:text-6xl lg:text-7xl">
                         {slide.headlineStart}{" "}
@@ -224,7 +224,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
             type="button"
             onClick={() => scrollToSlide(safeIndex - 1)}
             aria-label="Previous slide"
-            className="hidden lg:inline-flex lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-150 absolute left-4 top-1/2 z-20 size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-lg font-bold text-white backdrop-blur-xs hover:bg-black/65"
+            className="hidden lg:inline-flex lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-150 absolute left-3 top-1/2 z-20 size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-lg font-bold text-white backdrop-blur-xs hover:bg-black/70"
           >
             ‹
           </button>
@@ -232,7 +232,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
             type="button"
             onClick={() => scrollToSlide(safeIndex + 1)}
             aria-label="Next slide"
-            className="hidden lg:inline-flex lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-150 absolute right-4 top-1/2 z-20 size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-lg font-bold text-white backdrop-blur-xs hover:bg-black/65"
+            className="hidden lg:inline-flex lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-150 absolute right-3 top-1/2 z-20 size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-lg font-bold text-white backdrop-blur-xs hover:bg-black/70"
           >
             ›
           </button>

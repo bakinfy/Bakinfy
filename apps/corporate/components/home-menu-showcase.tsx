@@ -97,9 +97,9 @@ export function HomeMenuShowcase({
       </div>
 
       <ul className="mt-7 grid grid-cols-2 gap-3.5 sm:mt-10 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4 lg:gap-7">
-        {visibleProducts.map((product, index) => (
+        {visibleProducts.map((product) => (
           <li key={product.slug}>
-            <ProductCard product={product} eager={index < 4} />
+            <ProductCard product={product} eager />
           </li>
         ))}
       </ul>
