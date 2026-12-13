@@ -155,23 +155,23 @@ export function CorporateShell({ children }: { children: ReactNode }) {
 
       {/* Deep Navy Editorial Footer */}
       <footer className="bg-navy text-ivory">
-        <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-10 sm:px-6 sm:pb-12 lg:px-8">
-          <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-start">
+        <div className="mx-auto w-full max-w-7xl px-4 pb-6 pt-7 sm:px-6 sm:pb-12 sm:pt-10 lg:px-8">
+          <div className="flex flex-col justify-between gap-6 sm:gap-8 lg:flex-row lg:items-start">
             <div className="max-w-sm">
-              <p className="font-display text-3xl font-medium italic tracking-[-0.01em] text-gold sm:text-4xl">
+              <p className="font-display text-2xl font-medium italic tracking-[-0.01em] text-gold sm:text-4xl">
                 Baked Fresh. Made With Love.
               </p>
-              <p className="mt-2.5 text-sm leading-6 text-ivory/90">
+              <p className="mt-1.5 text-xs leading-5 text-ivory/90 sm:mt-2.5 sm:text-sm sm:leading-6">
                 {BAKINFY_BRAND.egglessNote} · {BAKINFY_BRAND.tagline}
               </p>
-              <p className="mt-1 text-xs leading-5 text-ivory/75">
+              <p className="mt-0.5 text-[11px] leading-4 text-ivory/75 sm:mt-1 sm:text-xs sm:leading-5">
                 Official Storefront:{" "}
                 <span className="text-ivory">{CANONICAL_HOSTS.corporate}</span>
               </p>
-              <div className="mt-3">
+              <div className="mt-2.5 sm:mt-3">
                 <DeliveryPlatformBadges variant="dark" prefix="Also available on:" />
               </div>
-              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-base font-medium text-ivory">
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium text-ivory sm:mt-4 sm:gap-x-5 sm:gap-y-2 sm:text-base">
                 <a href={BAKINFY_CONTACT.emailHref} className="hover:text-gold">
                   {BAKINFY_CONTACT.email}
                 </a>
@@ -179,7 +179,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                   {BAKINFY_CONTACT.phoneDisplay}
                 </a>
               </div>
-              <div className="mt-4 flex flex-wrap items-center gap-2.5">
+              <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-4 sm:gap-2.5">
                 {BAKINFY_CONTACT.socials.map((s) => (
                   <a
                     key={s.label}
@@ -188,7 +188,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                     rel="noopener noreferrer"
                     aria-label={`BAKINFY on ${s.label} (${s.handle})`}
                     title={`${s.label} (${s.handle})`}
-                    className="inline-flex size-10 items-center justify-center rounded-full border border-white/25 bg-white/10 text-ivory transition-colors hover:border-gold hover:bg-gold hover:text-navy"
+                    className="inline-flex size-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-ivory transition-colors hover:border-gold hover:bg-gold hover:text-navy sm:size-10"
                   >
                     <SocialBrandIcon label={s.label} />
                   </a>
@@ -199,7 +199,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                   rel="noopener noreferrer"
                   aria-label={`Order on WhatsApp with BAKINFY (${BAKINFY_CONTACT.phoneDisplay})`}
                   title={`Order on WhatsApp (${BAKINFY_CONTACT.phoneDisplay})`}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-full border border-gold bg-gold px-4 py-1.5 text-xs font-semibold text-navy transition-colors hover:bg-ivory"
+                  className="inline-flex min-h-9 items-center gap-2 rounded-full border border-gold bg-gold px-3.5 py-1 text-xs font-semibold text-navy transition-colors hover:bg-ivory sm:min-h-10 sm:px-4 sm:py-1.5"
                 >
                   <SocialBrandIcon label="WhatsApp" />
                   <span>Order on WhatsApp</span>
@@ -207,39 +207,39 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 sm:gap-8 lg:max-w-3xl">
+            <div className="grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-4 sm:gap-8 lg:max-w-3xl">
               <div>
-                <h2 className="text-sm font-semibold tracking-[0.14em] text-gold uppercase">
+                <h2 className="text-xs font-semibold tracking-[0.14em] text-gold uppercase sm:text-sm">
                   Shop
                 </h2>
-                <ul className="mt-3 flex flex-col gap-2 text-base text-ivory/90">
+                <ul className="mt-2 flex flex-col gap-0.5 text-[13px] text-ivory/90 sm:mt-3 sm:gap-2 sm:text-base">
                   <li>
-                    <Link href={links.shop} className="inline-flex min-h-8 items-center hover:text-gold">
+                    <Link href={links.shop} className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
                       All Menu
                     </Link>
                   </li>
                   <li>
-                    <Link href={links.categoryUrl("cakes")} className="inline-flex min-h-8 items-center hover:text-gold">
+                    <Link href={links.categoryUrl("cakes")} className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
                       Whole Cakes
                     </Link>
                   </li>
                   <li>
-                    <Link href={links.categoryUrl("pastries")} className="inline-flex min-h-8 items-center hover:text-gold">
+                    <Link href={links.categoryUrl("pastries")} className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
                       Fresh Pastries
                     </Link>
                   </li>
                   <li>
-                    <Link href={links.categoryUrl("cheesecakes")} className="inline-flex min-h-8 items-center hover:text-gold">
+                    <Link href={links.categoryUrl("cheesecakes")} className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
                       Whole Cheesecakes
                     </Link>
                   </li>
                   <li>
-                    <Link href={links.categoryUrl("cheesecake-slices")} className="inline-flex min-h-8 items-center hover:text-gold">
+                    <Link href={links.categoryUrl("cheesecake-slices")} className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
                       Cheesecake Slices
                     </Link>
                   </li>
                   <li>
-                    <Link href={links.customCakes} className="inline-flex min-h-8 items-center hover:text-gold">
+                    <Link href={links.customCakes} className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
                       Custom Cakes
                     </Link>
                   </li>
@@ -247,42 +247,42 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               </div>
 
               <div>
-                <h2 className="text-sm font-semibold tracking-[0.14em] text-gold uppercase">
+                <h2 className="text-xs font-semibold tracking-[0.14em] text-gold uppercase sm:text-sm">
                   Bakery
                 </h2>
-                <ul className="mt-3 flex flex-col gap-2 text-base text-ivory/90">
+                <ul className="mt-2 flex flex-col gap-0.5 text-[13px] text-ivory/90 sm:mt-3 sm:gap-2 sm:text-base">
                   <li>
-                    <Link href="/our-kitchen" className="inline-flex min-h-8 items-center hover:text-gold">
+                    <Link href="/our-kitchen" className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
                       Our Kitchen
                     </Link>
                   </li>
                   <li>
-                    <Link href="/about" className="inline-flex min-h-8 items-center hover:text-gold">
+                    <Link href="/about" className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
                       Our Story
                     </Link>
                   </li>
                   <li>
-                    <Link href="/faq" className="inline-flex min-h-8 items-center hover:text-gold">
+                    <Link href="/faq" className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
                       FAQ
                     </Link>
                   </li>
                   <li>
-                    <Link href="/contact" className="inline-flex min-h-8 items-center hover:text-gold">
+                    <Link href="/contact" className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
                       Contact
                     </Link>
                   </li>
                   <li>
-                    <Link href="/track-order" className="inline-flex min-h-8 items-center hover:text-gold">
+                    <Link href="/track-order" className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
                       Track Order
                     </Link>
                   </li>
                   <li>
-                    <Link href={links.locations} className="inline-flex min-h-8 items-center hover:text-gold">
+                    <Link href={links.locations} className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
                       Locations
                     </Link>
                   </li>
                   <li>
-                    <Link href="/partners" className="inline-flex min-h-8 items-center hover:text-gold">
+                    <Link href="/partners" className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
                       Partners &amp; Franchise
                     </Link>
                   </li>
@@ -290,15 +290,15 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               </div>
 
               <div>
-                <h2 className="text-sm font-semibold tracking-[0.14em] text-gold uppercase">
+                <h2 className="text-xs font-semibold tracking-[0.14em] text-gold uppercase sm:text-sm">
                   Policies
                 </h2>
-                <ul className="mt-3 flex flex-col gap-2 text-sm text-ivory/90">
+                <ul className="mt-2 flex flex-col gap-0.5 text-xs text-ivory/90 sm:mt-3 sm:gap-2 sm:text-sm">
                   {CORPORATE_POLICY_LIST.map((policy) => (
                     <li key={policy.slug}>
                       <Link
                         href={`/policies/${policy.slug}`}
-                        className="inline-flex min-h-8 items-center leading-snug hover:text-gold"
+                        className="inline-flex min-h-7 items-center leading-snug hover:text-gold sm:min-h-8"
                       >
                         {policy.title}
                       </Link>
@@ -310,14 +310,14 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               <Suspense
                 fallback={
                   <div>
-                    <h2 className="text-sm font-semibold tracking-[0.14em] text-gold uppercase">
+                    <h2 className="text-xs font-semibold tracking-[0.14em] text-gold uppercase sm:text-sm">
                       Company
                     </h2>
-                    <div className="mt-3">
-                      <h3 className="text-xs font-semibold tracking-[0.08em] text-ivory uppercase">
+                    <div className="mt-2 sm:mt-3">
+                      <h3 className="text-[11px] font-semibold tracking-[0.08em] text-ivory uppercase sm:text-xs">
                         Copyright &amp; Address
                       </h3>
-                      <p className="mt-2 text-xs leading-5 text-ivory/80 sm:text-sm">
+                      <p className="mt-1 text-[11px] leading-4 text-ivory/80 sm:mt-2 sm:text-sm sm:leading-5">
                         © 2026 BAKINFY · 100% Eggless Artisan Bakery · Varanasi, India
                       </p>
                     </div>
@@ -329,10 +329,10 @@ export function CorporateShell({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <div className="mt-10 overflow-hidden border-t border-white/10 pb-2 pt-7 text-center">
+          <div className="mt-6 overflow-hidden border-t border-white/10 pb-0 pt-4 text-center sm:mt-10 sm:pb-2 sm:pt-7">
             <p
               aria-hidden="true"
-              className="select-none bg-gradient-to-b from-ivory/35 via-ivory/18 to-ivory/[0.04] bg-clip-text font-display text-[clamp(2.9rem,15.5vw,11.5rem)] font-semibold leading-[0.86] tracking-[0.08em] text-transparent sm:tracking-[0.11em]"
+              className="select-none bg-gradient-to-b from-ivory/35 via-ivory/18 to-ivory/[0.04] bg-clip-text font-display text-[clamp(2.4rem,13vw,11.5rem)] font-semibold leading-[0.86] tracking-[0.08em] text-transparent sm:tracking-[0.11em]"
             >
               BAKINFY
             </p>
