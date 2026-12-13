@@ -1,13 +1,21 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { getProductBySlug } from "../lib/catalogue-data";
+import { getProductBySlug, type CatalogueProduct } from "../lib/catalogue-data";
 import { ProductCard } from "./product-card";
 import { useStorefront } from "./storefront-provider";
 
 const noopSubscribe = () => () => {};
 
-export function RecentlyViewedStrip({ currentSlug }: { currentSlug: string }) {
+export function RecentlyViewedStrip({
+  currentSlug,
+  catalogProducts,
+  contained = false,
+}: {
+  currentSlug?: string;
+  catalogProducts?: readonly CatalogueProduct[];
+  contained?: boolean;
+}) {
   const { recentlyViewedSlugs, recordProductView } = useStorefront();
   const hydrated = useSyncExternalStore(
     noopSubscribe,
@@ -16,7 +24,9 @@ export function RecentlyViewedStrip({ currentSlug }: { currentSlug: string }) {
   );
 
   useEffect(() => {
-    recordProductView(currentSlug);
+    if (currentSlug) {
+      recordProductView(currentSlug);
+    }
     // recordProductView is stable enough for slug change tracking
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentSlug]);
@@ -26,8 +36,12 @@ export function RecentlyViewedStrip({ currentSlug }: { currentSlug: string }) {
   }
 
   const items = recentlyViewedSlugs
-    .filter((slug) => slug !== currentSlug)
-    .map((slug) => getProductBySlug(slug))
+    .filter((slug) => !currentSlug || slug !== currentSlug)
+    .map(
+      (slug) =>
+        catalogProducts?.find((product) => product.slug === slug) ??
+        getProductBySlug(slug),
+    )
     .filter((item): item is NonNullable<typeof item> => Boolean(item))
     .slice(0, 4);
 
@@ -38,11 +52,15 @@ export function RecentlyViewedStrip({ currentSlug }: { currentSlug: string }) {
   return (
     <section
       aria-labelledby="recently-viewed-heading"
-      className="mt-14 border-t border-border pt-12"
+      className={
+        contained
+          ? "mx-auto w-full max-w-7xl border-t border-border px-4 py-10 sm:px-6 lg:px-8"
+          : "mt-14 border-t border-border pt-12"
+      }
     >
       <h2
         id="recently-viewed-heading"
-        className="font-display text-3xl font-medium tracking-[-0.02em] text-navy"
+        className="font-display text-2xl font-medium tracking-[-0.02em] text-navy sm:text-3xl"
       >
         Recently Viewed
       </h2>

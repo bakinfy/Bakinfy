@@ -3,9 +3,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { HeroCarousel } from "../components/hero-carousel";
+import {
+  HomeCategoryStrip,
+  HomePromiseBand,
+} from "../components/home-discovery-bands";
 import { HomeMenuShowcase } from "../components/home-menu-showcase";
 import { ArrowRightIcon } from "../components/icons";
 import { JsonLd } from "../components/json-ld";
+import { RecentlyViewedStrip } from "../components/recently-viewed-strip";
 import { getEcosystemLinks } from "../lib/corporate-data";
 import {
   fetchLiveCatalogue,
@@ -60,15 +65,25 @@ async function LiveHomeContent() {
       {/* 1. Clean Editorial Hero */}
       <HeroCarousel slides={siteContent.heroSlides} />
 
-      {/* 2. Signature Creations (Directly below Hero, zero folder boxes) */}
+      {/* 2. Sleek Visual Category Photo Strip */}
+      <HomeCategoryStrip
+        categories={categories}
+        products={products}
+        customCakesHref={links.customCakes}
+      />
+
+      {/* 3. Signature Creations */}
       <section
         aria-labelledby="featured-creations-heading"
-        className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16"
+        className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
       >
         <HomeMenuShowcase categories={categories} products={products} />
       </section>
 
-      {/* 3. Slim Bespoke Custom Cake Ribbon */}
+      {/* 4. 4-Pillar Trust Strip */}
+      <HomePromiseBand />
+
+      {/* 5. Slim Bespoke Custom Cake Ribbon */}
       <section className="bg-navy py-10 text-ivory">
         <div className="mx-auto flex w-full max-w-7xl flex-col items-start justify-between gap-5 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <p className="font-display text-2xl font-medium tracking-[-0.01em] text-white sm:text-3xl">
@@ -172,6 +187,9 @@ async function LiveHomeContent() {
           </div>
         </div>
       </section>
+
+      {/* 7. Returning Visitor Resume Row (hidden until user views items) */}
+      <RecentlyViewedStrip catalogProducts={products} contained />
     </>
   );
 }
