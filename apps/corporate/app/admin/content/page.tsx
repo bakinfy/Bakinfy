@@ -116,7 +116,7 @@ export default function AdminContentPage() {
                         ctaLabel: "Order Now",
                         ctaHref: "/shop",
                         mediaType: "image",
-                        mediaUrl: "/images/hero-showcase.jpg",
+                        mediaUrl: "/images/hero-slide-cakes.jpg",
                         mediaAlt: "BAKINFY cake showcase",
                         showTextOverlay: false,
                       },

@@ -27,8 +27,8 @@ const DEFAULT_HERO_SLIDES: readonly HeroSlide[] = [
     ctaLabel: "Explore Menu",
     ctaHref: "/shop",
     mediaType: "image",
-    mediaUrl: "/images/hero-showcase.jpg",
-    mediaAlt: "Bakinfy 100% eggless chocolate truffle layer cake",
+    mediaUrl: "/images/hero-slide-cakes.jpg",
+    mediaAlt: "Bakinfy 100% eggless Belgian chocolate ganache truffle cake with gold leaf",
   },
   {
     headlineStart: "Velvety layers,",
@@ -37,8 +37,8 @@ const DEFAULT_HERO_SLIDES: readonly HeroSlide[] = [
     ctaLabel: "Shop Cheesecakes",
     ctaHref: "/categories/cheesecakes",
     mediaType: "image",
-    mediaUrl: "/images/cat-tiramisu.jpg",
-    mediaAlt: "Bakinfy 100% eggless gourmet cheesecake collection",
+    mediaUrl: "/images/hero-slide-cheesecakes.jpg",
+    mediaAlt: "Bakinfy 100% eggless Lotus Biscoff cheesecake and fresh berry cheesecake slice",
   },
   {
     headlineStart: "Fresh pastries,",
@@ -47,8 +47,8 @@ const DEFAULT_HERO_SLIDES: readonly HeroSlide[] = [
     ctaLabel: "Explore Pastries",
     ctaHref: "/categories/pastries",
     mediaType: "image",
-    mediaUrl: "/images/cat-pastries.jpg",
-    mediaAlt: "Bakinfy 100% eggless fresh pastries plated daily",
+    mediaUrl: "/images/hero-slide-pastries.jpg",
+    mediaAlt: "Bakinfy 100% eggless Belgian chocolate, red velvet, and rasmalai fresh pastries",
   },
 ];
 
@@ -131,7 +131,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
       >
         {activeSlides.map((slide, idx) => {
           const itemUrl =
-            slide.mediaUrl ?? slide.imageSrc ?? "/images/hero-showcase.jpg";
+            slide.mediaUrl ?? slide.imageSrc ?? "/images/hero-slide-cakes.jpg";
           const itemAlt =
             slide.mediaAlt ?? slide.imageAlt ?? slide.headlineStart;
           const isVideo = slide.mediaType === "video";
@@ -158,7 +158,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
                   src={itemUrl}
                   alt={itemAlt}
                   draggable={false}
-                  className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover object-center"
+                  className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover object-[72%_center] sm:object-center"
                 />
               ) : (
                 <Image
@@ -169,7 +169,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
                   loading={idx === 0 ? "eager" : "lazy"}
                   fetchPriority={idx === 0 ? "high" : "auto"}
                   sizes="100vw"
-                  className="pointer-events-none select-none object-cover object-center"
+                  className="pointer-events-none select-none object-cover object-[72%_center] sm:object-center"
                 />
               )}
 

@@ -169,8 +169,8 @@ export const SERVER_DEFAULT_SITE_CONTENT: ServerSiteContent = {
       ctaLabel: "Explore Menu",
       ctaHref: "/shop",
       mediaType: "image",
-      mediaUrl: "/images/hero-showcase.jpg",
-      mediaAlt: "Bakinfy 100% eggless chocolate truffle layer cake",
+      mediaUrl: "/images/hero-slide-cakes.jpg",
+      mediaAlt: "Bakinfy 100% eggless Belgian chocolate ganache truffle cake with gold leaf",
     },
     {
       id: "hero-2",
@@ -180,8 +180,8 @@ export const SERVER_DEFAULT_SITE_CONTENT: ServerSiteContent = {
       ctaLabel: "Shop Cheesecakes",
       ctaHref: "/categories/cheesecakes",
       mediaType: "image",
-      mediaUrl: "/images/cat-tiramisu.jpg",
-      mediaAlt: "Bakinfy 100% eggless gourmet cheesecake collection",
+      mediaUrl: "/images/hero-slide-cheesecakes.jpg",
+      mediaAlt: "Bakinfy 100% eggless Lotus Biscoff cheesecake and fresh berry cheesecake slice",
     },
     {
       id: "hero-3",
@@ -191,8 +191,8 @@ export const SERVER_DEFAULT_SITE_CONTENT: ServerSiteContent = {
       ctaLabel: "Explore Pastries",
       ctaHref: "/categories/pastries",
       mediaType: "image",
-      mediaUrl: "/images/cat-pastries.jpg",
-      mediaAlt: "Bakinfy 100% eggless fresh pastries plated daily",
+      mediaUrl: "/images/hero-slide-pastries.jpg",
+      mediaAlt: "Bakinfy 100% eggless Belgian chocolate, red velvet, and rasmalai fresh pastries",
     },
   ],
   kitchenSection: {

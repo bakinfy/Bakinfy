@@ -419,7 +419,18 @@ export class AdminService {
       this.categories.splice(0, this.categories.length, ...parsed.categories);
     }
     if (parsed.siteContent?.heroSlides && parsed.siteContent?.kitchenSection) {
-      this.siteContent = parsed.siteContent;
+      const legacyHeroMediaMap: Record<string, string> = {
+        "/images/hero-showcase.jpg": "/images/hero-slide-cakes.jpg",
+        "/images/cat-tiramisu.jpg": "/images/hero-slide-cheesecakes.jpg",
+        "/images/cat-pastries.jpg": "/images/hero-slide-pastries.jpg",
+      };
+      this.siteContent = {
+        ...parsed.siteContent,
+        heroSlides: parsed.siteContent.heroSlides.map((slide) => {
+          const upgradedUrl = legacyHeroMediaMap[slide.mediaUrl];
+          return upgradedUrl ? { ...slide, mediaUrl: upgradedUrl } : slide;
+        }),
+      };
     }
     if (Array.isArray(parsed.outlets)) {
       this.outlets.splice(0, this.outlets.length, ...parsed.outlets);
