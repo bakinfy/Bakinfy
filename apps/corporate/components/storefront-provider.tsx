@@ -49,6 +49,8 @@ interface StorefrontContextValue {
   setLocationModalOpen: (open: boolean) => void;
   isSearchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
+  isMobileNavOpen: boolean;
+  setMobileNavOpen: (open: boolean) => void;
   bagItems: readonly PreviewBagItem[];
   totalBagCount: number;
   subtotalPaise: number;
@@ -81,6 +83,7 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
     useState<SelectedServiceLocation | null>(null);
   const [isLocationModalOpen, setLocationModalOpen] = useState(false);
   const [isSearchOpen, setSearchOpen] = useState(false);
+  const [isMobileNavOpen, setMobileNavOpen] = useState(false);
   const [bagItems, setBagItems] = useState<PreviewBagItem[]>([]);
   const [isBagOpen, setBagOpen] = useState(false);
   const [wishlistSlugs, setWishlistSlugs] = useState<string[]>([]);
@@ -288,6 +291,8 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
       setLocationModalOpen,
       isSearchOpen,
       setSearchOpen,
+      isMobileNavOpen,
+      setMobileNavOpen,
       bagItems: visibleBagItems,
       totalBagCount,
       subtotalPaise,
@@ -308,6 +313,7 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
       visibleLocation,
       isLocationModalOpen,
       isSearchOpen,
+      isMobileNavOpen,
       visibleBagItems,
       totalBagCount,
       subtotalPaise,

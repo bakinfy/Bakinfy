@@ -98,8 +98,8 @@ export function CorporateShell({ children }: { children: ReactNode }) {
       <SkipLink />
 
       {/* Deep Navy Header Matching Footer */}
-      <header className="bakinfy-glass-header-navy sticky top-0 z-30 border-b border-white/15 pt-[env(safe-area-inset-top)] text-ivory">
-        <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:h-[68px] sm:gap-4 sm:px-6 lg:px-8">
+      <header className="bakinfy-glass-header-navy sticky top-0 z-40 border-b border-white/15 pt-[env(safe-area-inset-top)] text-ivory">
+        <div className="mx-auto flex h-13 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:h-[68px] sm:gap-4 sm:px-6 lg:px-8">
           <Link
             href="/"
             className="inline-flex min-h-10 shrink-0 items-center rounded-md px-1 py-1 text-ivory"
@@ -155,7 +155,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
 
       {/* Deep Navy Editorial Footer */}
       <footer className="bg-navy text-ivory">
-        <div className="mx-auto w-full max-w-7xl px-4 pb-6 pt-10 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-10 sm:px-6 sm:pb-12 lg:px-8">
           <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-start">
             <div className="max-w-sm">
               <p className="font-display text-3xl font-medium italic tracking-[-0.01em] text-gold sm:text-4xl">
@@ -293,12 +293,12 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                 <h2 className="text-sm font-semibold tracking-[0.14em] text-gold uppercase">
                   Policies
                 </h2>
-                <ul className="mt-3 flex flex-col gap-2 text-base text-ivory/90">
+                <ul className="mt-3 flex flex-col gap-2 text-sm text-ivory/90">
                   {CORPORATE_POLICY_LIST.map((policy) => (
                     <li key={policy.slug}>
                       <Link
                         href={`/policies/${policy.slug}`}
-                        className="inline-flex min-h-8 items-center hover:text-gold"
+                        className="inline-flex min-h-8 items-center leading-snug hover:text-gold"
                       >
                         {policy.title}
                       </Link>
@@ -332,7 +332,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
           <div className="mt-10 overflow-hidden border-t border-white/10 pb-2 pt-7 text-center">
             <p
               aria-hidden="true"
-              className="select-none bg-gradient-to-b from-ivory/25 via-ivory/12 to-ivory/[0.02] bg-clip-text font-display text-[clamp(2.9rem,15.5vw,11.5rem)] font-semibold leading-[0.86] tracking-[0.08em] text-transparent sm:tracking-[0.11em]"
+              className="select-none bg-gradient-to-b from-ivory/35 via-ivory/18 to-ivory/[0.04] bg-clip-text font-display text-[clamp(2.9rem,15.5vw,11.5rem)] font-semibold leading-[0.86] tracking-[0.08em] text-transparent sm:tracking-[0.11em]"
             >
               BAKINFY
             </p>

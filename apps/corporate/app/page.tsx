@@ -38,14 +38,27 @@ async function LiveHomeContent() {
     fetchLiveDeliverySummary(),
   ]);
 
-  const collectionCards = categories.map((cat) => ({
-    slug: cat.slug,
-    title: cat.title,
-    badge: cat.badge,
-    imageSrc: cat.imageSrc,
-    imageAlt: cat.imageAlt,
-    href: links.categoryUrl(cat.slug),
-  }));
+  const collectionCards = categories.map((cat) => {
+    const uploadedProductCover = products.find(
+      (p) => p.categorySlug === cat.slug && !p.imageSrc.startsWith("/images/"),
+    );
+    const resolvedImgSrc =
+      cat.imageSrc.startsWith("/images/") && uploadedProductCover
+        ? uploadedProductCover.imageSrc
+        : cat.imageSrc;
+    const resolvedImgAlt =
+      cat.imageSrc.startsWith("/images/") && uploadedProductCover
+        ? uploadedProductCover.imageAlt || cat.imageAlt
+        : cat.imageAlt;
+    return {
+      slug: cat.slug,
+      title: cat.title,
+      badge: cat.badge,
+      imageSrc: resolvedImgSrc,
+      imageAlt: resolvedImgAlt,
+      href: links.categoryUrl(cat.slug),
+    };
+  });
 
   const kitchenImgSrc = siteContent.kitchenSection.imageSrc;
   const isDynamicKitchenImg =
@@ -72,13 +85,13 @@ async function LiveHomeContent() {
       {/* 2. Pure 4-Card Category Showcase */}
       <section
         aria-labelledby="collections-heading"
-        className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-24"
+        className="mx-auto w-full max-w-7xl px-4 py-9 sm:px-6 sm:py-14 lg:px-8 lg:py-16"
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2
               id="collections-heading"
-              className="font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl"
+              className="font-display text-[26px] leading-[1.15] font-medium tracking-[-0.02em] text-navy sm:text-5xl"
             >
               100% Eggless,{" "}
               <span className="italic text-cocoa">Crafted Fresh Daily</span>
@@ -162,7 +175,7 @@ async function LiveHomeContent() {
       {/* 3. Signature Creations */}
       <section
         aria-labelledby="featured-creations-heading"
-        className="border-t border-border bg-surface py-12 sm:py-16 lg:py-24"
+        className="border-t border-border bg-surface py-10 sm:py-14 lg:py-16"
       >
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <HomeMenuShowcase categories={categories} products={products} />
@@ -187,28 +200,35 @@ async function LiveHomeContent() {
       </section>
 
       {/* 5. Editorial Kitchen Story + Quiet Partner Link */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-24">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-16">
+      <section className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-14">
           <div className="min-w-0 lg:col-span-6">
             <p className="text-xs font-semibold tracking-[0.16em] text-cocoa uppercase">
               Our Central Kitchen
             </p>
-            <h2 className="mt-3 text-balance font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl">
+            <h2 className="mt-2.5 text-balance font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl">
               {kitchenHeading}
             </h2>
             <p className="mt-3 text-sm leading-6 text-cocoa sm:text-base">
               {siteContent.kitchenSection.description}
             </p>
 
-            <ul className="mt-8 divide-y divide-border border-y border-border">
+            <ul className="mt-6 divide-y divide-border border-y border-border">
               {siteContent.kitchenSection.points.map((point) => (
-                <li key={point} className="py-4 text-sm font-medium text-navy sm:text-base">
-                  {point}
+                <li
+                  key={point}
+                  className="flex items-start gap-2.5 py-3.5 text-sm font-medium text-navy sm:text-base"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="mt-2 size-1.5 shrink-0 rounded-full bg-gold"
+                  />
+                  <span>{point}</span>
                 </li>
               ))}
             </ul>
 
-            <div className="mt-8">
+            <div className="mt-7">
               <Link
                 href="/our-kitchen"
                 className="bakinfy-pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-xs font-semibold tracking-[0.12em] text-primary-foreground uppercase"
@@ -241,7 +261,7 @@ async function LiveHomeContent() {
           </div>
         </div>
 
-        <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-8 text-sm">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-sm">
           <p className="text-cocoa">
             <strong className="font-semibold text-navy">Partner With BAKINFY:</strong>{" "}
             Open a franchise outlet or stock 100% eggless pastries in your café or shop.

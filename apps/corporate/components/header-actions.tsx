@@ -6,10 +6,10 @@ import { BagIcon, ChevronDownIcon, MapPinIcon, SearchIcon } from "./icons";
 import { useStorefront } from "./storefront-provider";
 
 const HEADER_SEARCH_PROMPTS = [
-  'Search "Chocolate Cake"…',
-  'Search "Cheesecake Slice"…',
-  'Search "Biscoff Pastry"…',
-  'Search "Red Velvet"…',
+  'Search "Chocolate"',
+  'Search "Cheesecake"',
+  'Search "Pastries"',
+  'Search "Red Velvet"',
 ] as const;
 
 const noopSubscribe = () => () => {};
@@ -52,7 +52,7 @@ export function HeaderLocationButton({
       <button
         type="button"
         onClick={() => setLocationModalOpen(true)}
-        className="flex w-full items-center justify-between gap-2 py-2 text-left text-xs text-ivory/95"
+        className="flex min-h-9 w-full items-center justify-between gap-2 py-1 text-left text-xs text-ivory/95"
         aria-label={
           loc
             ? `Change location, currently ${loc.label}`
@@ -131,10 +131,10 @@ export function HeaderSearchButton() {
       onClick={() => setSearchOpen(true)}
       aria-label="Search cakes, cheesecakes, and pastries"
       title="Search BAKINFY menu"
-      className="inline-flex h-9 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-2.5 text-xs font-medium text-ivory transition-colors hover:border-gold hover:text-gold sm:h-10 sm:px-3.5"
+      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-2.5 text-xs font-medium text-ivory transition-colors hover:border-gold hover:text-gold sm:h-10 sm:min-h-10 sm:min-w-0 sm:px-3.5"
     >
       <SearchIcon className="size-4 shrink-0" />
-      <span className="hidden lg:inline min-w-[148px] text-left text-ivory/80">
+      <span className="hidden lg:inline lg:min-w-[144px] text-left text-ivory/85">
         {HEADER_SEARCH_PROMPTS[promptIdx]}
       </span>
     </button>
@@ -151,7 +151,7 @@ export function HeaderBagButton() {
       type="button"
       onClick={() => setBagOpen(true)}
       aria-label={`Open cart (${count} ${count === 1 ? "item" : "items"})`}
-      className="relative inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 text-xs font-semibold text-ivory transition-colors hover:border-gold sm:min-h-10 sm:px-3"
+      className="relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 text-xs font-semibold text-ivory transition-colors hover:border-gold sm:min-h-10 sm:min-w-0 sm:px-3"
     >
       <BagIcon className="size-4 shrink-0 text-gold" />
       <span className="inline-flex min-w-3.5 items-center justify-center text-xs font-semibold text-ivory">

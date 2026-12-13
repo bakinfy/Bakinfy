@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavItem } from "./corporate-shell";
-import { ArrowUpRightIcon, CloseIcon, MenuIcon } from "./icons";
+import { ArrowUpRightIcon, CloseIcon, MapPinIcon, MenuIcon, SearchIcon } from "./icons";
+import { useStorefront } from "./storefront-provider";
 
 export function MobileNavDrawer({
   items,
@@ -13,7 +14,13 @@ export function MobileNavDrawer({
   items: readonly NavItem[];
   shopHref: string;
 }) {
-  const [open, setOpen] = useState(false);
+  const {
+    isMobileNavOpen: open,
+    setMobileNavOpen: setOpen,
+    setSearchOpen,
+    setLocationModalOpen,
+    selectedLocation,
+  } = useStorefront();
   const pathname = usePathname();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -57,7 +64,7 @@ export function MobileNavDrawer({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open]);
+  }, [open, setOpen]);
 
   const handleClose = () => {
     setOpen(false);
@@ -72,8 +79,8 @@ export function MobileNavDrawer({
         aria-expanded={open}
         aria-controls="corporate-mobile-drawer"
         aria-label={open ? "Close navigation menu" : "Open navigation menu"}
-        onClick={() => setOpen((prev) => !prev)}
-        className="bakinfy-pressable inline-flex size-9 items-center justify-center rounded-lg border border-ivory/25 bg-white/10 text-ivory sm:size-11"
+        onClick={() => setOpen(!open)}
+        className="bakinfy-pressable inline-flex size-11 items-center justify-center rounded-lg border border-ivory/25 bg-white/10 text-ivory"
       >
         {open ? <CloseIcon /> : <MenuIcon />}
       </button>
@@ -110,7 +117,34 @@ export function MobileNavDrawer({
               </button>
             </div>
 
-            <nav aria-label="Mobile navigation" className="mt-6 flex flex-1 flex-col gap-1 overflow-y-auto">
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  setSearchOpen(true);
+                }}
+                className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-semibold text-navy hover:border-gold"
+              >
+                <SearchIcon className="size-3.5" />
+                <span>Search Menu</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  setLocationModalOpen(true);
+                }}
+                className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-semibold text-navy hover:border-gold"
+              >
+                <MapPinIcon className="size-3.5 text-caramel" />
+                <span className="truncate">
+                  {selectedLocation ? selectedLocation.pincode || selectedLocation.label : "Set Location"}
+                </span>
+              </button>
+            </div>
+
+            <nav aria-label="Mobile navigation" className="mt-4 flex flex-1 flex-col gap-1 overflow-y-auto">
               {items.map((item) => {
                 if (item.external) {
                   return (

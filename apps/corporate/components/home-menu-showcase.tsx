@@ -32,16 +32,42 @@ export function HomeMenuShowcase({
 
   const visibleProducts = useMemo(() => {
     if (activeTab === "bestsellers") {
-      return [
-        ...products.filter((p) => p.isFeatured),
-        ...products.filter((p) => !p.isFeatured),
-      ].slice(0, MAX_CARDS_PER_TAB);
+      // Interleave across all live categories so Bestsellers mixes Cakes, Pastries, Cheesecakes & Slices
+      const buckets = categories
+        .map((cat) =>
+          products
+            .filter((p) => p.categorySlug === cat.slug)
+            .sort((a, b) => {
+              const featDiff = (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
+              return featDiff !== 0 ? featDiff : a.featuredRank - b.featuredRank;
+            }),
+        )
+        .filter((list) => list.length > 0);
+
+      const mixed: CatalogueProduct[] = [];
+      const seen = new Set<string>();
+      let round = 0;
+      while (mixed.length < MAX_CARDS_PER_TAB) {
+        let addedInRound = false;
+        for (const bucket of buckets) {
+          const candidate = bucket[round];
+          if (candidate && !seen.has(candidate.slug)) {
+            seen.add(candidate.slug);
+            mixed.push(candidate);
+            addedInRound = true;
+            if (mixed.length >= MAX_CARDS_PER_TAB) break;
+          }
+        }
+        if (!addedInRound) break;
+        round += 1;
+      }
+      return mixed;
     }
     return products
       .filter((p) => p.categorySlug === activeTab)
       .sort((a, b) => a.featuredRank - b.featuredRank)
       .slice(0, MAX_CARDS_PER_TAB);
-  }, [activeTab, products]);
+  }, [activeTab, categories, products]);
 
   const activeHref =
     activeTab === "bestsellers"
@@ -69,31 +95,37 @@ export function HomeMenuShowcase({
         </Link>
       </div>
 
-      {/* Quiet Editorial Tabs */}
-      <div
-        role="tablist"
-        aria-label="Browse menu highlights by category"
-        className="bakinfy-no-scrollbar mt-5 flex flex-nowrap items-center gap-5 overflow-x-auto border-b border-border/70 pb-0.5 sm:gap-7"
-      >
-        {tabs.map((tab) => {
-          const isSelected = tab.id === activeTab;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              onClick={() => setActiveTab(tab.id)}
-              className={`shrink-0 border-b-2 pb-2.5 text-xs font-semibold whitespace-nowrap transition-colors sm:text-sm ${
-                isSelected
-                  ? "border-navy text-navy"
-                  : "border-transparent text-cocoa hover:text-navy"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+      {/* Quiet Editorial Tabs with mobile right fade cue */}
+      <div className="relative mt-5">
+        <div
+          role="tablist"
+          aria-label="Browse menu highlights by category"
+          className="bakinfy-no-scrollbar flex flex-nowrap items-center gap-5 overflow-x-auto border-b border-border/70 pb-0.5 pr-8 sm:gap-7 sm:pr-0"
+        >
+          {tabs.map((tab) => {
+            const isSelected = tab.id === activeTab;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => setActiveTab(tab.id)}
+                className={`min-h-10 shrink-0 border-b-2 pb-2 text-xs font-semibold whitespace-nowrap transition-colors sm:text-sm ${
+                  isSelected
+                    ? "border-navy text-navy"
+                    : "border-transparent text-cocoa hover:text-navy"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-surface to-transparent sm:hidden"
+        />
       </div>
 
       <ul className="mt-7 grid grid-cols-2 gap-3.5 sm:mt-10 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4 lg:gap-7">

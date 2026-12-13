@@ -1,13 +1,11 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { BAKINFY_CONTACT } from "../lib/corporate-data";
 import { useStorefront } from "./storefront-provider";
 
 const noopSubscribe = () => () => {};
-const BUBBLE_FADE_MS = 3700;
-const BUBBLE_REMOVE_MS = 4000;
 
 const HIDDEN_PREFIXES = [
   "/admin",
@@ -79,30 +77,21 @@ function buildWhatsAppOrderMessage(params: {
 
 export function FloatingWhatsAppDongle() {
   const pathname = usePathname();
-  const { bagItems, totalBagCount, selectedLocation, isBagOpen, isSearchOpen, isLocationModalOpen } =
-    useStorefront();
-  const [bubbleDismissed, setBubbleDismissed] = useState(false);
-  const [bubbleFading, setBubbleFading] = useState(false);
+  const {
+    bagItems,
+    totalBagCount,
+    selectedLocation,
+    isBagOpen,
+    isSearchOpen,
+    isLocationModalOpen,
+    isMobileNavOpen,
+  } = useStorefront();
 
   const hydrated = useSyncExternalStore(
     noopSubscribe,
     () => true,
     () => false,
   );
-
-  useEffect(() => {
-    if (!hydrated || bubbleDismissed) return;
-    const fadeTimer = window.setTimeout(() => {
-      setBubbleFading(true);
-    }, BUBBLE_FADE_MS);
-    const hideTimer = window.setTimeout(() => {
-      setBubbleDismissed(true);
-    }, BUBBLE_REMOVE_MS);
-    return () => {
-      window.clearTimeout(fadeTimer);
-      window.clearTimeout(hideTimer);
-    };
-  }, [hydrated, bubbleDismissed]);
 
   if (!hydrated) {
     return null;
@@ -112,7 +101,8 @@ export function FloatingWhatsAppDongle() {
     HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
     isBagOpen ||
     isSearchOpen ||
-    isLocationModalOpen
+    isLocationModalOpen ||
+    isMobileNavOpen
   ) {
     return null;
   }
@@ -141,49 +131,17 @@ export function FloatingWhatsAppDongle() {
 
   return (
     <div
-      className={`fixed right-3 bottom-4 z-40 items-center gap-2 sm:right-5 sm:bottom-5 ${
+      className={`fixed right-3 bottom-3 z-30 items-center sm:right-5 sm:bottom-5 ${
         hasMobileBottomBar ? "hidden sm:flex" : "flex"
       }`}
     >
-      {!bubbleDismissed ? (
-        <div
-          className={`flex items-center gap-1.5 rounded-full border border-gold/65 bg-surface/95 py-1.5 pl-3.5 pr-2 text-navy shadow-elevated backdrop-blur-md transition-all duration-300 ${
-            bubbleFading
-              ? "pointer-events-none translate-x-2 opacity-0"
-              : "bakinfy-glass-enter opacity-100"
-          }`}
-        >
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-left"
-          >
-            <p className="text-[11px] font-bold leading-tight text-navy sm:text-xs">
-              Order from WhatsApp
-            </p>
-            <p className="text-[10px] leading-tight text-cocoa">
-              1-tap quick cake order
-            </p>
-          </a>
-          <button
-            type="button"
-            onClick={() => setBubbleDismissed(true)}
-            aria-label="Hide WhatsApp order pop-out text"
-            className="inline-flex size-5 items-center justify-center rounded-full text-[11px] text-cocoa hover:bg-background hover:text-navy"
-          >
-            ✕
-          </button>
-        </div>
-      ) : null}
-
       <a
         href={whatsappUrl}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Order from WhatsApp with pre-filled message"
         title="Order from WhatsApp"
-        className="bakinfy-pressable inline-flex size-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-elevated ring-2 ring-white/90 hover:bg-[#1ebe5d] sm:size-13"
+        className="bakinfy-pressable inline-flex size-11 items-center justify-center rounded-full bg-[#25D366] text-white shadow-elevated ring-2 ring-white/90 hover:bg-[#1ebe5d] sm:size-12"
       >
         <svg
           viewBox="0 0 24 24"
