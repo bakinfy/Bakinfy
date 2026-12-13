@@ -79,18 +79,23 @@ export function HomeMenuShowcase({
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h2
-          id="featured-creations-heading"
-          className="font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl"
-        >
-          Signature Creations
-        </h2>
+        <div>
+          <h2
+            id="featured-creations-heading"
+            className="font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl"
+          >
+            Signature Creations
+          </h2>
+          <p className="mt-1.5 text-sm text-cocoa sm:text-base">
+            100% Eggless Whole Cakes, Fresh Pastries &amp; Cheesecakes crafted daily.
+          </p>
+        </div>
 
         <Link
           href={activeHref}
           className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold tracking-[0.12em] text-navy uppercase hover:text-caramel hover:underline"
         >
-          <span>Shop {activeTab === "bestsellers" ? "Full Menu" : activeLabel}</span>
+          <span>{activeTab === "bestsellers" ? "Explore Full Menu" : `Shop ${activeLabel}`}</span>
           <ArrowRightIcon className="size-3.5" />
         </Link>
       </div>
@@ -124,7 +129,7 @@ export function HomeMenuShowcase({
         </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-surface to-transparent sm:hidden"
+          className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-background to-transparent sm:hidden"
         />
       </div>
 
