@@ -52,11 +52,11 @@ function renderTierSubgroups(
     <div className="mt-6 flex flex-col gap-10">
       {subgroups.map((group) => (
         <div key={group.key}>
-          <div className="flex items-center justify-between border-b border-border/70 pb-2.5">
+          <div className="flex items-center justify-between gap-3 border-b border-border/70 pb-2.5">
             <h3 className="font-display text-xl font-medium text-navy sm:text-2xl">
               {group.label}
             </h3>
-            <span className="text-xs font-semibold text-cocoa">
+            <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-cocoa">
               {group.list.length} {group.list.length === 1 ? "item" : "items"}
             </span>
           </div>

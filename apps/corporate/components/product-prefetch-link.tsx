@@ -22,7 +22,7 @@ export function ProductPrefetchLink({
   return (
     <Link
       {...props}
-      prefetch={eager || primed ? true : "auto"}
+      prefetch={eager || primed ? true : false}
       onMouseEnter={(e) => {
         if (!primed) setPrimed(true);
         onMouseEnter?.(e);

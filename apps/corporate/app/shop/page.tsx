@@ -53,9 +53,9 @@ export default function ShopPage({
     <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-4 sm:px-6 sm:pb-20 sm:pt-8 lg:px-8 lg:pb-24 lg:pt-12">
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Shop" }]} />
 
-      <header className="mt-2.5 flex items-center justify-between gap-3 sm:mt-4 sm:items-end">
+      <header className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:mt-4 sm:items-end">
         <div className="min-w-0">
-          <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-navy sm:text-4xl lg:text-5xl">
+          <h1 className="font-display text-[26px] leading-tight font-medium tracking-[-0.02em] text-navy sm:text-4xl lg:text-5xl">
             BAKINFY Menu
           </h1>
           <p className="mt-1 hidden max-w-xl text-sm text-cocoa sm:block">
@@ -65,7 +65,7 @@ export default function ShopPage({
 
         <Link
           href="/custom-cakes"
-          className="inline-flex h-8.5 shrink-0 items-center justify-center rounded-full border border-navy px-3.5 text-[11px] font-semibold tracking-[0.08em] text-navy uppercase hover:bg-navy hover:text-ivory sm:min-h-10 sm:px-5 sm:text-xs"
+          className="inline-flex h-8.5 shrink-0 items-center justify-center rounded-full border border-navy px-3 text-[11px] font-semibold tracking-[0.06em] whitespace-nowrap text-navy uppercase hover:bg-navy hover:text-ivory sm:min-h-10 sm:px-5 sm:text-xs sm:tracking-[0.08em]"
         >
           Custom Cakes
         </Link>

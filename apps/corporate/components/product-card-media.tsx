@@ -26,8 +26,10 @@ export function ProductCardMediaCarousel({
 }) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [galleryEngaged, setGalleryEngaged] = useState(false);
 
   const handleScroll = () => {
+    if (!galleryEngaged) setGalleryEngaged(true);
     const track = trackRef.current;
     if (!track || track.clientWidth <= 0) return;
     const nextIdx = Math.round(track.scrollLeft / track.clientWidth);
@@ -37,6 +39,7 @@ export function ProductCardMediaCarousel({
   };
 
   const scrollTo = (index: number) => {
+    setGalleryEngaged(true);
     const clamped = Math.max(0, Math.min(media.length - 1, index));
     setActiveIndex(clamped);
     const track = trackRef.current;
@@ -49,7 +52,15 @@ export function ProductCardMediaCarousel({
   };
 
   return (
-    <div className="relative h-full w-full">
+    <div
+      className="relative h-full w-full"
+      onMouseEnter={() => {
+        if (!galleryEngaged) setGalleryEngaged(true);
+      }}
+      onTouchStart={() => {
+        if (!galleryEngaged) setGalleryEngaged(true);
+      }}
+    >
       <div
         ref={trackRef}
         onScroll={handleScroll}
@@ -59,11 +70,23 @@ export function ProductCardMediaCarousel({
         {media.map((item, idx) => {
           const isVideo = item.type === "video" || isVideoUrl(item.url);
           const dynamic = isDynamicUrl(item.url);
+          const shouldRenderMedia = idx === 0 || galleryEngaged;
+
+          if (!shouldRenderMedia) {
+            return (
+              <div
+                key={`${slug}-card-media-${item.id}-${idx}`}
+                aria-hidden="true"
+                className="relative block h-full w-full shrink-0 snap-center snap-always bg-surface"
+              />
+            );
+          }
+
           return (
             <ProductPrefetchLink
               key={`${slug}-card-media-${item.id}-${idx}`}
               href={`/products/${slug}`}
-              eager={eager}
+              eager={eager && idx === 0}
               tabIndex={-1}
               aria-hidden="true"
               className="relative block h-full w-full shrink-0 snap-center snap-always"

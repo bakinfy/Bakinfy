@@ -109,14 +109,7 @@ export function ShopFilterBar({
   const isSortActive = activeSort !== "featured";
   const isCollectionActive = normalizedTag !== "all";
 
-  // Bakingo-style pinning: move active category right after Sort & Collection on mobile/desktop
-  const orderedCategories =
-    activeCategory !== "all"
-      ? [
-          ...categories.filter((c) => c.slug === activeCategory),
-          ...categories.filter((c) => c.slug !== activeCategory),
-        ]
-      : categories;
+  const orderedCategories = categories;
 
   const getCategoryHref = (slug: string) => {
     if (routeMode === "category-page") {
@@ -148,10 +141,10 @@ export function ShopFilterBar({
 
   return (
     <>
-      {/* Single sleek horizontal rail — inspired by Bakingo mobile filter bar */}
-      <div className="relative mt-3 sm:mt-5">
+      {/* Clean wrapping filter rail — all categories always readable with zero horizontal clipping */}
+      <div className="mt-3 sm:mt-5">
         <div
-          className="bakinfy-no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto py-0.5 pr-7 sm:flex-wrap sm:gap-2.5 sm:overflow-visible sm:pr-0"
+          className="flex flex-wrap items-center gap-1.5 sm:gap-2.5"
           role="region"
           aria-label="Filter and sort menu"
         >
@@ -161,7 +154,7 @@ export function ShopFilterBar({
             onClick={() => setOpenSheet("sort")}
             aria-haspopup="dialog"
             aria-expanded={openSheet === "sort"}
-            className={`inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
+            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
               isSortActive
                 ? "border-navy bg-gold/25 text-navy"
                 : "border-border bg-surface text-navy hover:border-gold"
@@ -171,13 +164,13 @@ export function ShopFilterBar({
             <span>{isSortActive ? activeSortMeta.label : "Sort"}</span>
           </button>
 
-          {/* 2. Collections Chip (replaces bulky second row of range pills on phone) */}
+          {/* 2. Collections Chip */}
           <button
             type="button"
             onClick={() => setOpenSheet("collection")}
             aria-haspopup="dialog"
             aria-expanded={openSheet === "collection"}
-            className={`inline-flex h-8.5 shrink-0 items-center gap-1 rounded-lg border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
+            className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
               isCollectionActive
                 ? "border-navy bg-gold/25 text-navy"
                 : "border-border bg-surface text-navy hover:border-gold"
@@ -193,22 +186,17 @@ export function ShopFilterBar({
             <div
               className={
                 hideCategories === "desktop"
-                  ? "flex flex-nowrap items-center gap-2 md:hidden"
-                  : "flex flex-nowrap items-center gap-2 sm:flex-wrap sm:gap-2.5"
+                  ? "flex basis-full flex-wrap items-center gap-1.5 pt-1 md:hidden"
+                  : "flex flex-wrap items-center gap-1.5 sm:gap-2.5"
               }
             >
-              <span
-                aria-hidden="true"
-                className="mx-0.5 h-4 w-px shrink-0 bg-border"
-              />
-
-              {/* 3. Category Pills inline on the same single rail */}
               {onFilterChange ? (
                 <>
                   <button
                     type="button"
+                    aria-pressed={activeCategory === "all"}
                     onClick={() => applyFilter({ category: "all" })}
-                    className={`inline-flex h-8.5 shrink-0 items-center rounded-lg border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
+                    className={`inline-flex h-8 shrink-0 items-center rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
                       activeCategory === "all"
                         ? "border-navy bg-navy text-ivory"
                         : "border-border bg-surface text-navy hover:border-gold"
@@ -222,8 +210,9 @@ export function ShopFilterBar({
                       <button
                         key={cat.slug}
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => applyFilter({ category: cat.slug })}
-                        className={`inline-flex h-8.5 shrink-0 items-center rounded-lg border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
+                        className={`inline-flex h-8 shrink-0 items-center rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
                           selected
                             ? "border-navy bg-navy text-ivory"
                             : "border-border bg-surface text-navy hover:border-gold"
@@ -238,7 +227,7 @@ export function ShopFilterBar({
                 <>
                   <Link
                     href={getCategoryHref("all")}
-                    className={`inline-flex h-8.5 shrink-0 items-center rounded-lg border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
+                    className={`inline-flex h-8 shrink-0 items-center rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
                       activeCategory === "all"
                         ? "border-navy bg-navy text-ivory"
                         : "border-border bg-surface text-navy hover:border-gold"
@@ -253,7 +242,7 @@ export function ShopFilterBar({
                       <Link
                         key={cat.slug}
                         href={getCategoryHref(cat.slug)}
-                        className={`inline-flex h-8.5 shrink-0 items-center rounded-lg border px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
+                        className={`inline-flex h-8 shrink-0 items-center rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
                           selected
                             ? "border-navy bg-navy text-ivory"
                             : "border-border bg-surface text-navy hover:border-gold"
@@ -268,10 +257,6 @@ export function ShopFilterBar({
             </div>
           ) : null}
         </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent sm:hidden"
-        />
       </div>
 
       {/* Bottom Sheet (mobile) / Clean Centered Popover (desktop) — never clipped by scroll rail */}

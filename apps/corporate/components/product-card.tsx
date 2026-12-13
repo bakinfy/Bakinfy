@@ -96,13 +96,13 @@ export function ProductCard({
         ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col justify-between p-3 sm:p-4">
+      <div className="flex flex-1 flex-col justify-between p-2.5 sm:p-4">
         <ProductPrefetchLink
           href={`/products/${product.slug}`}
           eager={eager}
           className="block"
         >
-          <h3 className="line-clamp-2 min-h-[2.35rem] font-sans text-[14px] leading-[1.3] font-semibold tracking-[-0.015em] text-navy transition-colors group-hover:text-caramel sm:min-h-[2.75rem] sm:text-[17px] sm:leading-[1.3]">
+          <h3 className="line-clamp-2 min-h-[2.25rem] font-sans text-[13px] leading-[1.3] font-semibold tracking-[-0.015em] text-navy transition-colors group-hover:text-caramel sm:min-h-[2.75rem] sm:text-[17px] sm:leading-[1.3]">
             {product.title}
           </h3>
         </ProductPrefetchLink>

@@ -52,8 +52,11 @@ export function LocationAvailabilityBar({ className = "" }: { className?: string
             )}
           </p>
         ) : (
-          <p className="truncate text-cocoa">
-            Select your pincode or shop pickup for delivery fees &amp; today&apos;s slots.
+          <p className="text-cocoa leading-snug">
+            <span className="sm:hidden">Set pincode or pickup for delivery slots.</span>
+            <span className="hidden sm:inline">
+              Select your pincode or shop pickup for delivery fees &amp; today&apos;s slots.
+            </span>
           </p>
         )}
       </div>

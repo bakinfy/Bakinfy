@@ -73,7 +73,7 @@ export function ProductCardQuickAdd({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => setSelectedVariantId(variant.id)}
-                className={`min-h-7 rounded-md border px-2 py-1 text-[11px] tracking-[-0.01em] transition-colors sm:min-h-8 sm:px-2.5 sm:text-xs ${
+                className={`min-h-6.5 rounded-md border px-1.5 py-0.5 text-[10px] tracking-[-0.01em] whitespace-nowrap transition-colors sm:min-h-8 sm:px-2.5 sm:py-1 sm:text-xs ${
                   isSelected
                     ? "border-navy bg-navy font-semibold text-ivory"
                     : "border-border bg-background font-medium text-navy hover:border-gold"
@@ -86,12 +86,12 @@ export function ProductCardQuickAdd({
         </div>
       ) : null}
 
-      <div className="flex min-h-10 items-center justify-between gap-1 sm:min-h-11 sm:gap-3">
+      <div className="flex min-h-9 items-center justify-between gap-1.5 sm:min-h-11 sm:gap-3">
         <div className="min-w-0 flex-1">
-          <p className="font-sans text-[15px] font-bold leading-tight tracking-[-0.02em] text-navy tabular-nums sm:text-[19px]">
+          <p className="font-sans text-[14px] font-bold leading-tight tracking-[-0.02em] text-navy tabular-nums sm:text-[19px]">
             {formatInrFromPaise(activeVariant.amountPaise)}
           </p>
-          <p className="mt-0.5 truncate text-[11px] font-medium leading-tight text-cocoa sm:text-xs">
+          <p className="mt-0.5 truncate text-[10px] font-medium leading-tight text-cocoa sm:text-xs">
             {variants.length > 1
               ? activeVariant.packDetail
               : activeVariant.label}
@@ -101,25 +101,25 @@ export function ProductCardQuickAdd({
         {quantity > 0 && matchingItem ? (
           <div className="shrink-0">
             <div
-              className="inline-flex h-8 items-center rounded-full border border-navy bg-navy text-[11px] font-semibold text-ivory shadow-soft sm:h-10 sm:text-xs"
+              className="inline-flex h-7.5 items-center rounded-full border border-navy bg-navy text-[10px] font-semibold text-ivory shadow-soft sm:h-10 sm:text-xs"
               aria-label={`Quantity in cart for ${title} (${activeVariant.label})`}
             >
               <button
                 type="button"
                 onClick={() => updateBagQuantity(matchingItem.key, -1)}
                 aria-label={`Decrease quantity of ${title} (${activeVariant.label})`}
-                className="inline-flex size-8 items-center justify-center rounded-l-full text-xs font-bold hover:bg-white/10 sm:size-10 sm:text-sm"
+                className="inline-flex size-7.5 items-center justify-center rounded-l-full text-xs font-bold hover:bg-white/10 sm:size-10 sm:text-sm"
               >
                 −
               </button>
-              <span className="min-w-4 text-center font-mono text-[11px] sm:min-w-5 sm:text-xs">
+              <span className="min-w-3.5 text-center font-mono text-[10px] sm:min-w-5 sm:text-xs">
                 {quantity}
               </span>
               <button
                 type="button"
                 onClick={() => updateBagQuantity(matchingItem.key, 1)}
                 aria-label={`Increase quantity of ${title} (${activeVariant.label})`}
-                className="inline-flex size-8 items-center justify-center rounded-r-full text-xs font-bold hover:bg-white/10 sm:size-10 sm:text-sm"
+                className="inline-flex size-7.5 items-center justify-center rounded-r-full text-xs font-bold hover:bg-white/10 sm:size-10 sm:text-sm"
               >
                 +
               </button>
@@ -148,7 +148,7 @@ export function ProductCardQuickAdd({
               setJustAdded(true);
             }}
             aria-label={`Add ${title} (${activeVariant.label}) to cart`}
-            className="bakinfy-pressable inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full border border-navy bg-primary px-2.5 text-[11px] font-semibold tracking-[0.04em] whitespace-nowrap text-primary-foreground uppercase shadow-soft sm:h-10 sm:px-4 sm:text-xs sm:tracking-[0.08em]"
+            className="bakinfy-pressable inline-flex h-7.5 shrink-0 items-center gap-0.5 rounded-full border border-navy bg-primary px-2.5 text-[10px] font-semibold tracking-[0.04em] whitespace-nowrap text-primary-foreground uppercase shadow-soft sm:h-10 sm:px-4 sm:text-xs sm:tracking-[0.08em]"
           >
             <span>+ Add</span>
           </button>
