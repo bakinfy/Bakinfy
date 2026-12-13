@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import {
   getDefaultVariant,
@@ -14,36 +13,6 @@ import {
   buildShopFilterHref,
   ShopFilterBar,
 } from "./shop-filter-bar";
-
-function CategoryThumb({
-  src,
-  alt,
-}: {
-  src: string;
-  alt: string;
-}) {
-  const isDynamic = src.startsWith("/api/media/") || src.startsWith("http");
-  if (isDynamic) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={src}
-        alt={alt}
-        loading="lazy"
-        className="h-full w-full object-cover"
-      />
-    );
-  }
-  return (
-    <Image
-      src={src || "/images/cat-cakes.jpg"}
-      alt={alt}
-      fill
-      sizes="48px"
-      className="object-cover"
-    />
-  );
-}
 
 export function ShopInstantCatalog({
   categories,
@@ -153,91 +122,33 @@ export function ShopInstantCatalog({
     });
   }, [allProducts, activeCategory, activeTag, activeSort, activeQuery]);
 
-  const defaultThumb = categories[0]?.imageSrc || "/images/cat-cakes.jpg";
-
   return (
     <div className="mt-3.5 sm:mt-5">
       <LocationAvailabilityBar />
 
-      {/* Mobile Visual Category Rail (< md) — keeps 2-column product grid full width */}
-      <div
-        role="region"
-        aria-label="Browse categories"
-        className="bakinfy-no-scrollbar mt-3 flex gap-2.5 overflow-x-auto pb-1 md:hidden"
-      >
-        <button
-          type="button"
-          onClick={() => handleFilterChange({ category: "all" })}
-          aria-pressed={activeCategory === "all"}
-          className={`flex w-18 shrink-0 flex-col items-center gap-1 rounded-xl border p-1.5 text-center transition-colors ${
-            activeCategory === "all"
-              ? "border-navy bg-navy text-ivory shadow-xs"
-              : "border-border bg-surface text-navy"
-          }`}
-        >
-          <span className="relative size-10 overflow-hidden rounded-lg bg-background">
-            <CategoryThumb src={defaultThumb} alt="All Menu" />
-          </span>
-          <span className="line-clamp-2 text-[10px] font-semibold leading-tight">
-            All ({allProducts.length})
-          </span>
-        </button>
-
-        {categories.map((cat) => {
-          const selected = activeCategory === cat.slug;
-          return (
-            <button
-              key={cat.slug}
-              type="button"
-              onClick={() => handleFilterChange({ category: cat.slug })}
-              aria-pressed={selected}
-              className={`flex w-18 shrink-0 flex-col items-center gap-1 rounded-xl border p-1.5 text-center transition-colors ${
-                selected
-                  ? "border-navy bg-navy text-ivory shadow-xs"
-                  : "border-border bg-surface text-navy"
-              }`}
-            >
-              <span className="relative size-10 overflow-hidden rounded-lg bg-background">
-                <CategoryThumb src={cat.imageSrc} alt={cat.title} />
-              </span>
-              <span className="line-clamp-2 text-[10px] font-semibold leading-tight">
-                {cat.title}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Desktop Split-Rail Master-Detail Layout (md+) */}
-      <div className="mt-4 md:mt-6 md:grid md:grid-cols-[204px_minmax(0,1fr)] md:items-start md:gap-6 lg:grid-cols-[224px_minmax(0,1fr)]">
+      {/* Clean Desktop Split-Rail + Mobile Single Sleek Filter Rail */}
+      <div className="mt-2 md:mt-6 md:grid md:grid-cols-[204px_minmax(0,1fr)] md:items-start md:gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside
           aria-label="Menu categories"
-          className="hidden md:sticky md:top-24 md:flex md:flex-col md:gap-1.5 md:rounded-2xl md:border md:border-border md:bg-surface md:p-2.5"
+          className="hidden md:sticky md:top-24 md:flex md:flex-col md:gap-1 md:rounded-2xl md:border md:border-border md:bg-surface md:p-2.5"
         >
           <button
             type="button"
             onClick={() => handleFilterChange({ category: "all" })}
             aria-pressed={activeCategory === "all"}
-            className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
+            className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition-colors ${
               activeCategory === "all"
                 ? "bg-navy text-ivory shadow-xs"
                 : "text-navy hover:bg-background"
             }`}
           >
-            <span className="relative size-9 shrink-0 overflow-hidden rounded-lg border border-border/60 bg-background">
-              <CategoryThumb src={defaultThumb} alt="All Menu" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-xs font-semibold">
-                All Menu
-              </span>
-              <span
-                className={`block text-[10px] ${
-                  activeCategory === "all" ? "text-gold" : "text-cocoa"
-                }`}
-              >
-                {allProducts.length} items
-              </span>
+            <span className="truncate text-xs font-semibold">All Menu</span>
+            <span
+              className={`shrink-0 text-[11px] font-medium tabular-nums ${
+                activeCategory === "all" ? "text-gold" : "text-cocoa"
+              }`}
+            >
+              {allProducts.length}
             </span>
           </button>
 
@@ -250,26 +161,21 @@ export function ShopInstantCatalog({
                 type="button"
                 onClick={() => handleFilterChange({ category: cat.slug })}
                 aria-pressed={selected}
-                className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition-colors ${
                   selected
                     ? "bg-navy text-ivory shadow-xs"
                     : "text-navy hover:bg-background"
                 }`}
               >
-                <span className="relative size-9 shrink-0 overflow-hidden rounded-lg border border-border/60 bg-background">
-                  <CategoryThumb src={cat.imageSrc} alt={cat.title} />
+                <span className="truncate text-xs font-semibold">
+                  {cat.title}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-semibold">
-                    {cat.title}
-                  </span>
-                  <span
-                    className={`block text-[10px] ${
-                      selected ? "text-gold" : "text-cocoa"
-                    }`}
-                  >
-                    {count} {count === 1 ? "item" : "items"}
-                  </span>
+                <span
+                  className={`shrink-0 text-[11px] font-medium tabular-nums ${
+                    selected ? "text-gold" : "text-cocoa"
+                  }`}
+                >
+                  {count}
                 </span>
               </button>
             );
@@ -277,7 +183,7 @@ export function ShopInstantCatalog({
         </aside>
 
         <div className="min-w-0">
-          {/* Quick Sort & Collection Chips + Single-Serve Shortcuts */}
+          {/* Quick Sort & Collection Chips (plus inline category pills on mobile) */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <ShopFilterBar
               categories={categories}
@@ -286,7 +192,7 @@ export function ShopInstantCatalog({
               activeSort={activeSort}
               activeQuery={activeQuery}
               routeMode="shop"
-              hideCategories
+              hideCategories="desktop"
               onFilterChange={handleFilterChange}
             />
 

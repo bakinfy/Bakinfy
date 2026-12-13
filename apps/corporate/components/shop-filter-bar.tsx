@@ -80,7 +80,7 @@ export function ShopFilterBar({
   activeSort?: string;
   activeQuery?: string;
   routeMode?: "shop" | "category-page";
-  hideCategories?: boolean;
+  hideCategories?: boolean | "desktop";
   onFilterChange?: (next: {
     category?: string;
     tag?: string;
@@ -189,8 +189,14 @@ export function ShopFilterBar({
             <ChevronDownIcon className="size-3.5 shrink-0 opacity-75" />
           </button>
 
-          {!hideCategories ? (
-            <>
+          {hideCategories !== true ? (
+            <div
+              className={
+                hideCategories === "desktop"
+                  ? "flex flex-nowrap items-center gap-2 md:hidden"
+                  : "flex flex-nowrap items-center gap-2 sm:flex-wrap sm:gap-2.5"
+              }
+            >
               <span
                 aria-hidden="true"
                 className="mx-0.5 h-4 w-px shrink-0 bg-border"
@@ -259,7 +265,7 @@ export function ShopFilterBar({
                   })}
                 </>
               )}
-            </>
+            </div>
           ) : null}
         </div>
         <div
