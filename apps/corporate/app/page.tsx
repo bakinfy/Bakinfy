@@ -154,7 +154,7 @@ async function LiveHomeContent() {
                   src={kitchenImgSrc}
                   alt={siteContent.kitchenSection.imageAlt}
                   fill
-                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  sizes="(min-width: 1024px) 600px, 100vw"
                   className="object-cover"
                 />
               )}

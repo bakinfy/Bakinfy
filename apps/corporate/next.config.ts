@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
     "@bakinfy/utilities",
   ],
   images: {
+    formats: ["image/avif", "image/webp"],
+    deviceSizes: [390, 640, 768, 1080, 1280, 1536],
     remotePatterns: [
       {
         protocol: "https",

@@ -40,7 +40,8 @@ export default function AboutPage() {
               src="/images/cat-cakes.jpg"
               alt="100% eggless vanilla bean and berry pistachio layer cake on a ceramic stand"
               fill
-              sizes="(max-width: 1024px) 100vw, 50vw"
+              priority
+              sizes="(min-width: 1024px) 600px, 100vw"
               className="object-cover"
             />
           </div>
