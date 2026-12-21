@@ -63,7 +63,7 @@ export function HeaderSearch() {
       </form>
 
       {isOpen && trimmed.length > 0 ? (
-        <div className="bakinfy-glass-floating bakinfy-glass-enter absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-white/60 p-4">
+        <div className="bakinfy-glass-floating bakinfy-glass-enter absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-border p-4">
           {matches.length > 0 ? (
             <>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

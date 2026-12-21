@@ -104,7 +104,7 @@ export function DesktopNavLinks({ items }: { items: readonly NavItem[] }) {
             </Link>
 
             {megaMenu && openMenu === item.label ? (
-              <div className="bakinfy-glass-floating bakinfy-glass-enter absolute left-0 top-full z-40 mt-2 w-[360px] rounded-2xl border border-white/60 p-5 text-navy">
+              <div className="bakinfy-glass-floating bakinfy-glass-enter absolute left-0 top-full z-40 mt-2 w-[360px] rounded-2xl border border-border p-5 text-navy">
                 <div className="grid grid-cols-2 gap-5">
                   {megaMenu.map((col) => (
                     <div key={col.heading}>

@@ -299,7 +299,7 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
 
       {/* Sticky Mobile Purchase Bar (single clear CTA; visible only when primary CTA scrolls out of view) */}
       {!isPrimaryCtaVisible ? (
-        <div className="bakinfy-glass-bar fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-white/70 px-4 py-3 lg:hidden">
+        <div className="bakinfy-glass-bar fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-border px-4 py-3 lg:hidden">
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold text-navy">
               {matchingBagItem

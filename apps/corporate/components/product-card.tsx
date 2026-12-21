@@ -32,7 +32,7 @@ export function ProductCard({
     mediaUrl.startsWith("/api/media/") || mediaUrl.startsWith("http");
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border/80 bg-surface shadow-[0_2px_10px_rgba(24,45,113,0.04)] transition-all duration-200 hover:border-gold hover:shadow-[0_10px_28px_rgba(24,45,113,0.10)] sm:rounded-2xl">
+    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors duration-200 hover:border-navy/45 sm:rounded-2xl">
       <div className="relative aspect-[4/5] w-full overflow-hidden bg-background">
         {orderedMedia.length > 1 ? (
           <ProductCardMediaCarousel
@@ -90,7 +90,7 @@ export function ProductCard({
         </span>
 
         {product.isFeatured ? (
-          <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-navy/90 px-2 py-0.5 text-[9px] font-semibold tracking-[0.06em] text-gold uppercase shadow-xs backdrop-blur-xs sm:left-3 sm:top-3 sm:px-2.5 sm:py-0.5 sm:text-[10px]">
+          <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-navy px-2 py-0.5 text-[9px] font-semibold tracking-[0.06em] text-gold uppercase sm:left-3 sm:top-3 sm:px-2.5 sm:py-0.5 sm:text-[10px]">
             Bestseller
           </span>
         ) : null}

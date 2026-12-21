@@ -60,7 +60,7 @@ export function FloatingCheckoutBar() {
       <div
         role="region"
         aria-label="Quick checkout bar"
-        className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-3 rounded-2xl border border-gold/45 bg-navy/95 px-4 py-2.5 text-ivory shadow-elevated backdrop-blur-md"
+        className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-3 rounded-2xl border border-gold/40 bg-navy px-4 py-2.5 text-ivory shadow-elevated"
       >
         <button
           type="button"

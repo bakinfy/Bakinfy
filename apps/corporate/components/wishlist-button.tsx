@@ -33,7 +33,7 @@ export function WishlistButton({
         event.stopPropagation();
         toggleWishlist(slug);
       }}
-      className={`bakinfy-pressable bakinfy-glass-badge inline-flex size-11 items-center justify-center rounded-full border border-white/70 text-navy transition-colors hover:border-gold ${className}`}
+      className={`bakinfy-pressable bakinfy-glass-badge inline-flex size-11 items-center justify-center rounded-full border border-border text-navy transition-colors hover:border-navy/50 ${className}`}
     >
       <HeartIcon
         filled={isSaved}

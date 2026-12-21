@@ -76,7 +76,7 @@ export function ProductCardQuickAdd({
                 className={`min-h-6.5 rounded-md border px-1.5 py-0.5 text-[10px] tracking-[-0.01em] whitespace-nowrap transition-colors sm:min-h-8 sm:px-2.5 sm:py-1 sm:text-xs ${
                   isSelected
                     ? "border-navy bg-navy font-semibold text-ivory"
-                    : "border-border bg-background font-medium text-navy hover:border-gold"
+                    : "border-border bg-background font-medium text-navy hover:border-navy/45"
                 }`}
               >
                 {variant.label}
@@ -84,7 +84,13 @@ export function ProductCardQuickAdd({
             );
           })}
         </div>
-      ) : null}
+      ) : (
+        <div className="mb-2 flex min-h-6.5 items-center sm:min-h-8">
+          <span className="truncate text-[10px] font-medium tracking-[0.02em] text-cocoa sm:text-xs">
+            {activeVariant.packDetail || "Single Serve"} · 100% Eggless
+          </span>
+        </div>
+      )}
 
       <div className="flex min-h-9 items-center justify-between gap-1.5 sm:min-h-11 sm:gap-3">
         <div className="min-w-0 flex-1">

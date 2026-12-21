@@ -1467,7 +1467,7 @@ export function CheckoutClient({
             role="dialog"
             aria-modal="true"
             aria-label="Razorpay Checkout"
-            className="bakinfy-glass-floating bakinfy-glass-enter w-full max-w-md rounded-2xl border border-white/60 p-6"
+            className="bakinfy-glass-floating bakinfy-glass-enter w-full max-w-md rounded-2xl border border-border p-6"
           >
             <span className="inline-block rounded-sm bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground">
               Secured by Razorpay

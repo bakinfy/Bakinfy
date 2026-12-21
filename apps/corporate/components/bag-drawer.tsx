@@ -68,7 +68,7 @@ export function BagDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="Shopping Cart"
-        className="bakinfy-glass-floating bakinfy-glass-enter flex h-dvh w-[calc(100vw-2rem)] max-w-md flex-col border-l border-white/60"
+        className="bakinfy-glass-floating bakinfy-glass-enter flex h-dvh w-[calc(100vw-2rem)] max-w-md flex-col border-l border-border"
       >
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div>

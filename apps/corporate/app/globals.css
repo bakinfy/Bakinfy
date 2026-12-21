@@ -76,74 +76,55 @@ button,
   }
 }
 
-/* Deep editorial navy matching footer #182D71 (no washed-out skyblue tint) */
+/* Matte quiet-luxury surfaces — solid opaque ink/ivory with crisp hairline edges (no frosted blur/glitter) */
 .bakinfy-glass-header-navy {
-  background-color: rgb(24 45 113 / 0.98);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.12);
+  background-color: var(--color-navy);
+  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.14);
 }
 
 .bakinfy-glass-bar {
-  background-color: rgb(255 255 255 / 0.78);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.72),
-    0 8px 24px rgb(24 45 113 / 0.06);
+  background-color: #ffffff;
+  box-shadow: 0 -4px 18px rgb(24 45 113 / 0.06);
 }
 
 .bakinfy-glass-floating {
-  background-color: rgb(255 255 255 / 0.84);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.85),
-    0 16px 40px rgb(24 45 113 / 0.16);
+  background-color: #ffffff;
+  box-shadow: 0 12px 32px rgb(24 45 113 / 0.12);
 }
 
 .bakinfy-glass-badge {
-  background-color: rgb(255 255 255 / 0.82);
-  -webkit-backdrop-filter: blur(12px) saturate(150%);
-  backdrop-filter: blur(12px) saturate(150%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8);
+  background-color: #ffffff;
+  box-shadow: 0 2px 8px rgb(24 45 113 / 0.06);
 }
 
 .bakinfy-glass-dark {
-  background-color: rgb(24 45 113 / 0.62);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  backdrop-filter: blur(14px) saturate(160%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
+  background-color: var(--color-navy);
 }
 
 @keyframes bakinfy-materialize {
   from {
     opacity: 0;
-    transform: translateY(4px) scale(0.97);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .bakinfy-glass-enter {
-  animation: bakinfy-materialize 180ms var(--ease-out) both;
+  animation: bakinfy-materialize 160ms var(--ease-out) both;
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .bakinfy-glass-header-navy,
   .bakinfy-glass-dark {
     background-color: var(--color-navy);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
   .bakinfy-glass-bar,
   .bakinfy-glass-floating,
   .bakinfy-glass-badge {
     background-color: #ffffff;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 }
 
