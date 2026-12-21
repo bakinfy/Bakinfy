@@ -33,7 +33,7 @@ const DEFAULT_HERO_SLIDES: readonly HeroSlide[] = [
   {
     headlineStart: "Velvety layers,",
     headlineItalic: "baked eggless.",
-    microLine: "Whole Cheesecakes & Slices at ₹79 · Handcrafted Daily",
+    microLine: "Slices ₹79 · Whole cakes from ₹249 · Handcrafted Daily",
     ctaLabel: "Shop Cheesecakes",
     ctaHref: "/categories/cheesecakes",
     mediaType: "image",
@@ -43,7 +43,7 @@ const DEFAULT_HERO_SLIDES: readonly HeroSlide[] = [
   {
     headlineStart: "Fresh pastries,",
     headlineItalic: "crafted daily.",
-    microLine: "Classic ₹39–₹49 · Signature ₹59–₹69 · Exotic ₹69–₹79",
+    microLine: "Classic ₹39–₹49 · Signature ₹59 · Exotic ₹69",
     ctaLabel: "Explore Pastries",
     ctaHref: "/categories/pastries",
     mediaType: "image",

@@ -84,7 +84,7 @@ async function LiveHomeContent() {
       <HomePromiseBand />
 
       {/* 5. Slim Bespoke Custom Cake Ribbon */}
-      <section className="bg-navy py-10 text-ivory">
+      <section className="bg-navy py-8 text-ivory sm:py-10">
         <div className="mx-auto flex w-full max-w-7xl flex-col items-start justify-between gap-5 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <p className="font-display text-2xl font-medium tracking-[-0.01em] text-white sm:text-3xl">
             Celebrating something bespoke?{" "}
@@ -101,7 +101,7 @@ async function LiveHomeContent() {
       </section>
 
       {/* 4. Editorial Kitchen Story + Quiet Partner Link */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
+      <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-14">
           <div className="min-w-0 lg:col-span-6">
             <p className="text-xs font-semibold tracking-[0.16em] text-cocoa uppercase">

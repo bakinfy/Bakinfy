@@ -134,19 +134,19 @@ export function FloatingWhatsAppDongle() {
   }
 
   return (
-    <div className="fixed right-3 bottom-3 z-30 flex items-center sm:right-5 sm:bottom-5">
+    <div className="fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex items-center sm:right-5 sm:bottom-5">
       <a
         href={whatsappUrl}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Order from WhatsApp with pre-filled message"
         title="Order from WhatsApp"
-        className="bakinfy-pressable inline-flex size-11 items-center justify-center rounded-full bg-[#25D366] text-white shadow-elevated ring-2 ring-white/90 hover:bg-[#1ebe5d] sm:size-12"
+        className="bakinfy-pressable inline-flex size-10 items-center justify-center rounded-full bg-[#25D366] text-white shadow-elevated ring-2 ring-white/90 hover:bg-[#1ebe5d] sm:size-11"
       >
         <svg
           viewBox="0 0 24 24"
           fill="currentColor"
-          className="size-6 sm:size-6.5"
+          className="size-5 sm:size-5.5"
           aria-hidden="true"
         >
           <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.4 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1a14 14 0 0 1-5.8-4.9c-.6-.8-1.4-2-1.4-3.1 0-1.1.6-1.6.8-1.9.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.4l.8 1.9c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.5 1.5.3.1.5.1.7-.1l.9-1c.2-.2.4-.2.6-.1l1.9.9c.3.1.5.2.5.4.1.2.1 1-.1 1.6z" />

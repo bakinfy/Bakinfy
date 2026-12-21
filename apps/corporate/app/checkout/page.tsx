@@ -31,7 +31,7 @@ async function CheckoutWithSession() {
 
 export default function CheckoutPage() {
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-16">
+    <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-3 sm:px-6 sm:pt-6 lg:px-8 lg:py-10">
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },
@@ -40,16 +40,16 @@ export default function CheckoutPage() {
         ]}
       />
 
-      <header className="mt-6 border-b border-border pb-6">
-        <h1 className="font-display text-4xl font-medium tracking-[-0.03em] text-navy sm:text-5xl">
+      <header className="mt-3 border-b border-border pb-3 sm:mt-4 sm:pb-4">
+        <h1 className="font-display text-2xl font-medium tracking-[-0.02em] text-navy sm:text-4xl">
           Checkout
         </h1>
-        <p className="mt-2 text-sm text-cocoa sm:text-base">
+        <p className="mt-0.5 text-xs text-cocoa sm:text-sm">
           Quick 3-step checkout · UPI, Cards, or Cash on Delivery.
         </p>
       </header>
 
-      <div className="mt-8">
+      <div className="mt-4 sm:mt-6">
         <Suspense
           fallback={
             <div className="grid animate-pulse grid-cols-1 gap-8 lg:grid-cols-12">

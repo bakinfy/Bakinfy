@@ -30,7 +30,7 @@ const CATEGORY_MEGA_MENUS: Record<string, readonly MegaMenuColumn[]> = {
       ],
     },
   ],
-  Cakes: [
+  "Whole Cakes": [
     {
       heading: "Popular Flavours",
       links: [

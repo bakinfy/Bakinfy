@@ -165,19 +165,42 @@ export function MobileNavDrawer({
                       : pathname.startsWith(item.href);
 
                 return (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={() => setOpen(false)}
-                    className={`flex min-h-12 items-center rounded-md px-3 py-2 text-base font-medium ${
-                      isActive
-                        ? "bg-background font-semibold text-navy"
-                        : "text-navy hover:bg-background"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
+                  <div key={item.label}>
+                    <Link
+                      href={item.href}
+                      aria-current={isActive ? "page" : undefined}
+                      onClick={() => setOpen(false)}
+                      className={`flex min-h-11 items-center rounded-md px-3 py-2 text-base font-medium ${
+                        isActive
+                          ? "bg-background font-semibold text-navy"
+                          : "text-navy hover:bg-background"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                    {item.children && item.children.length > 0 ? (
+                      <div className="mb-1 ml-3 flex flex-col border-l border-border pl-3">
+                        {item.children.map((child) => {
+                          const childActive = pathname.startsWith(child.href);
+                          return (
+                            <Link
+                              key={child.href}
+                              href={child.href}
+                              aria-current={childActive ? "page" : undefined}
+                              onClick={() => setOpen(false)}
+                              className={`flex min-h-10 items-center rounded-md px-2.5 py-1.5 text-sm ${
+                                childActive
+                                  ? "bg-background font-semibold text-navy"
+                                  : "text-cocoa hover:bg-background hover:text-navy"
+                              }`}
+                            >
+                              {child.label}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
                 );
               })}
             </nav>

@@ -137,7 +137,7 @@ export function ProductGallery({
                 aria-label={`Show ${thumbIsVideo ? "video" : "photo"} ${index + 1} of ${title}`}
                 aria-pressed={isSelected}
                 onClick={() => scrollToIndex(index)}
-                className={`relative aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-xl border bg-surface transition-colors sm:w-20 ${
+                className={`relative aspect-square w-16 shrink-0 overflow-hidden rounded-xl border bg-surface transition-colors sm:w-20 ${
                   isSelected
                     ? "border-navy ring-2 ring-gold"
                     : "border-border hover:border-gold"
@@ -181,7 +181,7 @@ export function ProductGallery({
         </div>
       ) : null}
 
-      <div className="group relative aspect-[4/5] w-full flex-1 overflow-hidden rounded-2xl border border-border bg-surface">
+      <div className="group relative aspect-square w-full flex-1 overflow-hidden rounded-2xl border border-border bg-surface">
         <div
           ref={trackRef}
           onScroll={handleTrackScroll}
@@ -231,13 +231,6 @@ export function ProductGallery({
 
         {items.length > 1 ? (
           <>
-            <span
-              aria-live="polite"
-              className="pointer-events-none absolute right-4 top-4 rounded-full bg-navy/80 px-2.5 py-1 font-mono text-[11px] font-semibold text-ivory backdrop-blur-xs"
-            >
-              {selectedIndex + 1} / {items.length}
-            </span>
-
             <button
               type="button"
               onClick={() =>
@@ -262,22 +255,6 @@ export function ProductGallery({
             >
               ›
             </button>
-
-            <div className="pointer-events-auto absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-navy/70 px-2.5 py-1.5 backdrop-blur-xs">
-              {items.map((item, idx) => (
-                <button
-                  key={`${title}-dot-${item.id}-${idx}`}
-                  type="button"
-                  aria-label={`Go to image ${idx + 1} of ${items.length}`}
-                  onClick={() => scrollToIndex(idx)}
-                  className={`h-1.5 rounded-full transition-all ${
-                    idx === selectedIndex
-                      ? "w-4 bg-gold"
-                      : "w-1.5 bg-white/55 hover:bg-white/85"
-                  }`}
-                />
-              ))}
-            </div>
           </>
         ) : null}
       </div>

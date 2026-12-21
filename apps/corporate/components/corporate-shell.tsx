@@ -30,6 +30,7 @@ export interface NavItem {
   label: string;
   href: string;
   external?: boolean;
+  children?: readonly { label: string; href: string }[];
 }
 
 function SocialBrandIcon({ label }: { label: string }) {
@@ -72,23 +73,32 @@ function SocialBrandIcon({ label }: { label: string }) {
 export function CorporateShell({ children }: { children: ReactNode }) {
   const links = getEcosystemLinks();
 
-  // Single-row luxury navigation (The Hazelnut Factory minimalist discipline)
+  // Single-row luxury navigation (consistent category names across site)
   const headerNav: NavItem[] = [
     { label: "Shop", href: links.shop },
-    { label: "Cakes", href: links.categoryUrl("cakes") },
+    { label: "Whole Cakes", href: links.categoryUrl("cakes") },
     { label: "Custom Cakes", href: links.customCakes },
     { label: "Our Kitchen", href: "/our-kitchen" },
     { label: "Locations", href: links.locations },
   ];
 
   const mobileNav: NavItem[] = [
-    ...headerNav,
-    { label: "Fresh Pastries", href: links.categoryUrl("pastries") },
-    { label: "Whole Cheesecakes", href: links.categoryUrl("cheesecakes") },
-    { label: "Cheesecake Slices", href: links.categoryUrl("cheesecake-slices") },
-    { label: "Sign In / My Orders", href: "/account" },
+    {
+      label: "Shop",
+      href: links.shop,
+      children: [
+        { label: "Whole Cakes", href: links.categoryUrl("cakes") },
+        { label: "Fresh Pastries", href: links.categoryUrl("pastries") },
+        { label: "Whole Cheesecakes", href: links.categoryUrl("cheesecakes") },
+        { label: "Cheesecake Slices", href: links.categoryUrl("cheesecake-slices") },
+      ],
+    },
+    { label: "Custom Cakes", href: links.customCakes },
+    { label: "Our Kitchen", href: "/our-kitchen" },
+    { label: "Locations", href: links.locations },
     { label: "About", href: "/about" },
     { label: "Contact", href: "/contact" },
+    { label: "Sign In", href: "/account" },
   ];
 
   return (
@@ -152,8 +162,8 @@ export function CorporateShell({ children }: { children: ReactNode }) {
 
       {/* Deep Navy Editorial Footer Matching Header */}
       <footer className="border-t border-gold/25 bg-navy text-ivory">
-        <div className="mx-auto w-full max-w-7xl px-4 pb-8 pt-10 sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
-          <div className="flex flex-col justify-between gap-8 sm:gap-10 lg:flex-row lg:items-start">
+        <div className="mx-auto w-full max-w-7xl px-4 pb-6 pt-8 sm:px-6 sm:pb-10 sm:pt-12 lg:px-8">
+          <div className="flex flex-col justify-between gap-6 sm:gap-10 lg:flex-row lg:items-start">
             <div className="max-w-sm">
               <p className="font-display text-2xl font-medium italic tracking-[-0.01em] text-gold sm:text-[34px] sm:leading-tight">
                 Baked Fresh. Made With Love.
@@ -204,7 +214,72 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-2 sm:gap-9 lg:max-w-3xl lg:grid-cols-4">
+            {/* Mobile accordions for Shop, Bakery, Policies + Single Company block */}
+            <div className="flex flex-col gap-0 sm:hidden">
+              <details className="group border-b border-white/15 py-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">
+                  <span>Shop</span>
+                  <span className="text-sm text-ivory/70 transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <ul className="mt-2.5 flex flex-col gap-1 text-[13px] text-ivory/90">
+                  <li><Link href={links.shop} className="inline-flex min-h-8 items-center hover:text-gold">All Menu</Link></li>
+                  <li><Link href={links.categoryUrl("cakes")} className="inline-flex min-h-8 items-center hover:text-gold">Whole Cakes</Link></li>
+                  <li><Link href={links.categoryUrl("pastries")} className="inline-flex min-h-8 items-center hover:text-gold">Fresh Pastries</Link></li>
+                  <li><Link href={links.categoryUrl("cheesecakes")} className="inline-flex min-h-8 items-center hover:text-gold">Whole Cheesecakes</Link></li>
+                  <li><Link href={links.categoryUrl("cheesecake-slices")} className="inline-flex min-h-8 items-center hover:text-gold">Cheesecake Slices</Link></li>
+                  <li><Link href={links.customCakes} className="inline-flex min-h-8 items-center hover:text-gold">Custom Cakes</Link></li>
+                </ul>
+              </details>
+              <details className="group border-b border-white/15 py-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">
+                  <span>Bakery</span>
+                  <span className="text-sm text-ivory/70 transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <ul className="mt-2.5 flex flex-col gap-1 text-[13px] text-ivory/90">
+                  <li><Link href="/our-kitchen" className="inline-flex min-h-8 items-center hover:text-gold">Our Kitchen</Link></li>
+                  <li><Link href="/about" className="inline-flex min-h-8 items-center hover:text-gold">Our Story</Link></li>
+                  <li><Link href="/faq" className="inline-flex min-h-8 items-center hover:text-gold">FAQ</Link></li>
+                  <li><Link href="/contact" className="inline-flex min-h-8 items-center hover:text-gold">Contact</Link></li>
+                  <li><Link href="/track-order" className="inline-flex min-h-8 items-center hover:text-gold">Track Order</Link></li>
+                  <li><Link href="/account" className="inline-flex min-h-8 items-center hover:text-gold">Sign In</Link></li>
+                  <li><Link href={links.locations} className="inline-flex min-h-8 items-center hover:text-gold">Locations</Link></li>
+                  <li><Link href="/partners" className="inline-flex min-h-8 items-center hover:text-gold">Partners &amp; Franchise</Link></li>
+                </ul>
+              </details>
+              <details className="group border-b border-white/15 py-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">
+                  <span>Policies</span>
+                  <span className="text-sm text-ivory/70 transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <ul className="mt-2.5 flex flex-col gap-1 text-xs text-ivory/90">
+                  {CORPORATE_POLICY_LIST.map((policy) => (
+                    <li key={policy.slug}>
+                      <Link href={`/policies/${policy.slug}`} className="inline-flex min-h-8 items-center leading-snug hover:text-gold">
+                        {policy.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+              <div className="pt-4">
+                <Suspense
+                  fallback={
+                    <div>
+                      <h2 className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">
+                        Company
+                      </h2>
+                      <p className="mt-1.5 text-xs leading-5 text-ivory/80">
+                        © 2026 BAKINFY · 100% Eggless Artisan Bakery · Varanasi, India
+                      </p>
+                    </div>
+                  }
+                >
+                  <FooterLegalMeta />
+                </Suspense>
+              </div>
+            </div>
+
+            <div className="hidden gap-x-6 gap-y-7 sm:grid sm:grid-cols-2 sm:gap-9 lg:max-w-3xl lg:grid-cols-4">
               <div>
                 <h2 className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase sm:text-xs">
                   Shop
@@ -331,10 +406,10 @@ export function CorporateShell({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <div className="mt-8 border-t border-gold/20 pb-1 pt-6 text-center sm:mt-12 sm:pb-3 sm:pt-8">
+          <div className="mt-6 border-t border-gold/20 pb-0.5 pt-4 text-center sm:mt-10 sm:pb-2 sm:pt-6">
             <p
               aria-hidden="true"
-              className="select-none bg-gradient-to-b from-ivory/30 via-ivory/15 to-ivory/[0.04] bg-clip-text font-display text-[clamp(2.4rem,13vw,11rem)] font-semibold leading-[0.98] tracking-[0.14em] text-transparent sm:tracking-[0.16em]"
+              className="select-none bg-gradient-to-b from-ivory/25 via-ivory/12 to-ivory/[0.04] bg-clip-text font-display text-[clamp(1.75rem,7vw,4.5rem)] font-semibold leading-none tracking-[0.2em] text-transparent"
             >
               BAKINFY
             </p>

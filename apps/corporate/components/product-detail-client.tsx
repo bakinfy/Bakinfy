@@ -100,21 +100,32 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
 
   return (
     <>
-      <div className="flex flex-col gap-6 pb-24 lg:pb-0">
-        {/* Clean Price Summary (customer-facing, no internal SKU badge) */}
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4">
-          <div>
-            <p className="text-xs font-semibold tracking-[0.08em] text-cocoa uppercase">
-              100% Eggless · Fresh Bake
-            </p>
-            <p className="mt-1 font-sans text-2xl font-bold tracking-[-0.025em] text-navy tabular-nums sm:text-3xl">
-              {activeVariant ? formatInrFromPaise(activeVariant.amountPaise) : ""}{" "}
-              <span className="text-xs font-medium tracking-normal text-cocoa">
-                (Inclusive of GST)
-              </span>
-            </p>
+      <div className="flex flex-col gap-4 pb-20 lg:gap-5 lg:pb-0">
+        {/* Compact Title · Price · Wishlist Row + single "100% Eggless" note */}
+        <div className="border-b border-border pb-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-balance font-display text-2xl font-semibold leading-tight tracking-[-0.02em] text-navy sm:text-4xl">
+                {product.title}
+              </h1>
+              <div className="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                <span className="font-sans text-xl font-bold tracking-[-0.02em] text-navy tabular-nums sm:text-2xl">
+                  {activeVariant ? formatInrFromPaise(activeVariant.amountPaise) : ""}
+                </span>
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800">
+                  <span className="inline-flex size-3 items-center justify-center rounded-[2px] border border-emerald-700">
+                    <span className="size-1.5 rounded-full bg-emerald-700" />
+                  </span>
+                  100% Eggless
+                </span>
+                <span className="text-[11px] text-cocoa">Incl. GST</span>
+              </div>
+            </div>
+            <WishlistButton slug={product.slug} title={product.title} />
           </div>
-          <WishlistButton slug={product.slug} title={product.title} />
+          <p className="mt-1.5 text-sm leading-5 text-cocoa">
+            {product.shortDescription}
+          </p>
         </div>
 
         {/* Portion / Weight Chips — compact 3-up horizontal row on mobile & desktop */}
@@ -267,9 +278,6 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
               </svg>
             </span>
             <span>Order on WhatsApp</span>
-            <span className="text-xs font-medium text-cocoa group-hover:text-white/90">
-              · Sends your selections
-            </span>
           </a>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-cocoa">

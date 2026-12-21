@@ -511,11 +511,24 @@ export class AdminService {
         "/images/cat-tiramisu.jpg": "/images/hero-slide-cheesecakes.jpg",
         "/images/cat-pastries.jpg": "/images/hero-slide-pastries.jpg",
       };
+      const legacyHeroMicroLineMap: Record<string, string> = {
+        "Whole Cheesecakes & Cheesecake Slices at ₹79 · Order Direct or on Zomato & Swiggy":
+          "Slices ₹79 · Whole cakes from ₹249 · Order Direct or on Zomato & Swiggy",
+        "Whole Cheesecakes & Slices at ₹79 · Handcrafted Daily":
+          "Slices ₹79 · Whole cakes from ₹249 · Handcrafted Daily",
+        "Classic ₹39–₹49 · Signature ₹59–₹69 · Exotic ₹69–₹79":
+          "Classic ₹39–₹49 · Signature ₹59 · Exotic ₹69",
+      };
       this.siteContent = {
         ...parsed.siteContent,
         heroSlides: parsed.siteContent.heroSlides.map((slide) => {
           const upgradedUrl = legacyHeroMediaMap[slide.mediaUrl];
-          return upgradedUrl ? { ...slide, mediaUrl: upgradedUrl } : slide;
+          const upgradedMicro = legacyHeroMicroLineMap[slide.microLine];
+          return {
+            ...slide,
+            ...(upgradedUrl ? { mediaUrl: upgradedUrl } : {}),
+            ...(upgradedMicro ? { microLine: upgradedMicro } : {}),
+          };
         }),
       };
     }

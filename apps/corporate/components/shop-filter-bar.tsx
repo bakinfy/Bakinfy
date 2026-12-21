@@ -141,20 +141,19 @@ export function ShopFilterBar({
 
   return (
     <>
-      {/* Clean wrapping filter rail — all categories always readable with zero horizontal clipping */}
-      <div className="mt-3 sm:mt-5">
+      {/* Sticky single-row swipeable category chips + compact Sort / Collections */}
+      <div className="sticky top-16 z-20 -mx-4 border-b border-border/70 bg-background/95 px-4 py-2.5 backdrop-blur-xs sm:top-[76px] sm:mx-0 sm:border-b-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none md:static">
         <div
-          className="flex flex-wrap items-center gap-1.5 sm:gap-2.5"
+          className="flex items-center gap-2"
           role="region"
           aria-label="Filter and sort menu"
         >
-          {/* 1. Sort Chip (opens clean bottom sheet on phone / modal on desktop) */}
           <button
             type="button"
             onClick={() => setOpenSheet("sort")}
             aria-haspopup="dialog"
             aria-expanded={openSheet === "sort"}
-            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
+            className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold whitespace-nowrap sm:h-9 sm:px-3.5 sm:text-xs ${
               isSortActive
                 ? "border-navy bg-gold/25 text-navy"
                 : "border-border bg-surface text-navy hover:border-gold"
@@ -164,13 +163,12 @@ export function ShopFilterBar({
             <span>{isSortActive ? activeSortMeta.label : "Sort"}</span>
           </button>
 
-          {/* 2. Collections Chip */}
           <button
             type="button"
             onClick={() => setOpenSheet("collection")}
             aria-haspopup="dialog"
             aria-expanded={openSheet === "collection"}
-            className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
+            className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold whitespace-nowrap sm:h-9 sm:px-3.5 sm:text-xs ${
               isCollectionActive
                 ? "border-navy bg-gold/25 text-navy"
                 : "border-border bg-surface text-navy hover:border-gold"
@@ -179,81 +177,94 @@ export function ShopFilterBar({
             <span>
               {isCollectionActive ? activeCollectionMeta.label : "Collections"}
             </span>
-            <ChevronDownIcon className="size-3.5 shrink-0 opacity-75" />
+            <ChevronDownIcon className="size-3 shrink-0 opacity-75" />
           </button>
 
           {hideCategories !== true ? (
             <div
               className={
                 hideCategories === "desktop"
-                  ? "flex basis-full flex-wrap items-center gap-1.5 pt-1 md:hidden"
-                  : "flex flex-wrap items-center gap-1.5 sm:gap-2.5"
+                  ? "relative min-w-0 flex-1 md:hidden"
+                  : "relative min-w-0 flex-1"
               }
             >
-              {onFilterChange ? (
-                <>
-                  <button
-                    type="button"
-                    aria-pressed={activeCategory === "all"}
-                    onClick={() => applyFilter({ category: "all" })}
-                    className={`inline-flex h-8 shrink-0 items-center rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
-                      activeCategory === "all"
-                        ? "border-navy bg-navy text-ivory"
-                        : "border-border bg-surface text-navy hover:border-gold"
-                    }`}
-                  >
-                    All Menu
-                  </button>
-                  {orderedCategories.map((cat) => {
-                    const selected = activeCategory === cat.slug;
-                    return (
-                      <button
-                        key={cat.slug}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => applyFilter({ category: cat.slug })}
-                        className={`inline-flex h-8 shrink-0 items-center rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
-                          selected
-                            ? "border-navy bg-navy text-ivory"
-                            : "border-border bg-surface text-navy hover:border-gold"
-                        }`}
-                      >
-                        {cat.title}
-                      </button>
-                    );
-                  })}
-                </>
-              ) : (
-                <>
-                  <Link
-                    href={getCategoryHref("all")}
-                    className={`inline-flex h-8 shrink-0 items-center rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
-                      activeCategory === "all"
-                        ? "border-navy bg-navy text-ivory"
-                        : "border-border bg-surface text-navy hover:border-gold"
-                    }`}
-                  >
-                    All Menu
-                  </Link>
+              <div className="bakinfy-no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pr-6 sm:gap-2">
+                {onFilterChange ? (
+                  <>
+                    <button
+                      type="button"
+                      aria-pressed={activeCategory === "all"}
+                      onClick={() => applyFilter({ category: "all" })}
+                      className={`inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-[11px] font-semibold whitespace-nowrap sm:h-9 sm:px-3.5 sm:text-xs ${
+                        activeCategory === "all"
+                          ? "border-navy bg-navy text-ivory"
+                          : "border-border bg-surface text-navy hover:border-gold"
+                      }`}
+                    >
+                      All Menu
+                    </button>
+                    {orderedCategories.map((cat) => {
+                      const selected = activeCategory === cat.slug;
+                      return (
+                        <button
+                          key={cat.slug}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={(e) => {
+                            applyFilter({ category: cat.slug });
+                            e.currentTarget.scrollIntoView({
+                              behavior: "smooth",
+                              inline: "center",
+                              block: "nearest",
+                            });
+                          }}
+                          className={`inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-[11px] font-semibold whitespace-nowrap sm:h-9 sm:px-3.5 sm:text-xs ${
+                            selected
+                              ? "border-navy bg-navy text-ivory"
+                              : "border-border bg-surface text-navy hover:border-gold"
+                          }`}
+                        >
+                          {cat.title}
+                        </button>
+                      );
+                    })}
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href={getCategoryHref("all")}
+                      className={`inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-[11px] font-semibold whitespace-nowrap sm:h-9 sm:px-3.5 sm:text-xs ${
+                        activeCategory === "all"
+                          ? "border-navy bg-navy text-ivory"
+                          : "border-border bg-surface text-navy hover:border-gold"
+                      }`}
+                    >
+                      All Menu
+                    </Link>
 
-                  {orderedCategories.map((cat) => {
-                    const selected = activeCategory === cat.slug;
-                    return (
-                      <Link
-                        key={cat.slug}
-                        href={getCategoryHref(cat.slug)}
-                        className={`inline-flex h-8 shrink-0 items-center rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap sm:h-9.5 sm:px-3.5 sm:text-[13px] ${
-                          selected
-                            ? "border-navy bg-navy text-ivory"
-                            : "border-border bg-surface text-navy hover:border-gold"
-                        }`}
-                      >
-                        {cat.title}
-                      </Link>
-                    );
-                  })}
-                </>
-              )}
+                    {orderedCategories.map((cat) => {
+                      const selected = activeCategory === cat.slug;
+                      return (
+                        <Link
+                          key={cat.slug}
+                          href={getCategoryHref(cat.slug)}
+                          className={`inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-[11px] font-semibold whitespace-nowrap sm:h-9 sm:px-3.5 sm:text-xs ${
+                            selected
+                              ? "border-navy bg-navy text-ivory"
+                              : "border-border bg-surface text-navy hover:border-gold"
+                          }`}
+                        >
+                          {cat.title}
+                        </Link>
+                      );
+                    })}
+                  </>
+                )}
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-background to-transparent sm:hidden"
+              />
             </div>
           ) : null}
         </div>

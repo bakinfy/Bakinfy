@@ -70,7 +70,7 @@ export const metadata: Metadata = {
     template: "%s | BAKINFY",
   },
   description:
-    "BAKINFY is India's 100% eggless artisan bakery brand, handcrafted fresh daily in Varanasi and expanding across India. Order Whole Cakes from ₹249, Cheesecakes, Cheesecake Slices (₹79), Fresh Pastries (from ₹39), and Custom Celebration Cakes.",
+    "BAKINFY is India's 100% eggless artisan bakery brand, handcrafted fresh daily in Varanasi and expanding across India. Order Whole Cakes from ₹199, Cheesecakes, Cheesecake Slices (₹79), Fresh Pastries (from ₹39), and Custom Celebration Cakes.",
   applicationName: "BAKINFY",
   keywords: [
     "BAKINFY",
@@ -97,7 +97,7 @@ export const metadata: Metadata = {
     site: "@bakinfy",
     title: "BAKINFY — 100% Eggless Bakery in India",
     description:
-      "100% eggless Whole Cakes from ₹249, Cheesecakes, Slices (₹79) & Pastries (₹39). Launching Varanasi, expanding across India.",
+      "100% eggless Whole Cakes from ₹199, Cheesecakes, Slices (₹79) & Pastries (₹39). Launching Varanasi, expanding across India.",
   },
 };
 

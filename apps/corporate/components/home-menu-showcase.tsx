@@ -78,7 +78,7 @@ export function HomeMenuShowcase({
 
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-4">
         <div>
           <h2
             id="featured-creations-heading"
@@ -86,26 +86,26 @@ export function HomeMenuShowcase({
           >
             Signature Creations
           </h2>
-          <p className="mt-1.5 text-sm text-cocoa sm:text-base">
+          <p className="mt-1 text-sm text-cocoa sm:mt-1.5 sm:text-base">
             100% Eggless Whole Cakes, Fresh Pastries &amp; Cheesecakes crafted daily.
           </p>
         </div>
 
         <Link
           href={activeHref}
-          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold tracking-[0.12em] text-navy uppercase hover:text-caramel hover:underline"
+          className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold tracking-[0.12em] text-navy uppercase hover:text-caramel hover:underline sm:min-h-11"
         >
           <span>{activeTab === "bestsellers" ? "Explore Full Menu" : `Shop ${activeLabel}`}</span>
           <ArrowRightIcon className="size-3.5" />
         </Link>
       </div>
 
-      {/* Quiet Editorial Tabs with mobile right fade cue */}
-      <div className="relative mt-5">
+      {/* Quiet Editorial Tabs with clear mobile right fade cue & auto-scroll into view */}
+      <div className="relative mt-3 sm:mt-4">
         <div
           role="tablist"
           aria-label="Browse menu highlights by category"
-          className="bakinfy-no-scrollbar flex flex-nowrap items-center gap-5 overflow-x-auto border-b border-border/70 pb-0.5 pr-8 sm:gap-7 sm:pr-0"
+          className="bakinfy-no-scrollbar flex flex-nowrap items-center gap-4 overflow-x-auto border-b border-border/70 pb-0.5 pr-10 sm:gap-7 sm:pr-0"
         >
           {tabs.map((tab) => {
             const isSelected = tab.id === activeTab;
@@ -115,8 +115,15 @@ export function HomeMenuShowcase({
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
-                onClick={() => setActiveTab(tab.id)}
-                className={`min-h-10 shrink-0 border-b-2 pb-2 text-xs font-semibold whitespace-nowrap transition-colors sm:text-sm ${
+                onClick={(event) => {
+                  setActiveTab(tab.id);
+                  event.currentTarget.scrollIntoView({
+                    behavior: "smooth",
+                    inline: "center",
+                    block: "nearest",
+                  });
+                }}
+                className={`min-h-9 shrink-0 border-b-2 pb-1.5 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-10 sm:pb-2 sm:text-sm ${
                   isSelected
                     ? "border-navy text-navy"
                     : "border-transparent text-cocoa hover:text-navy"
@@ -129,11 +136,11 @@ export function HomeMenuShowcase({
         </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-background to-transparent sm:hidden"
+          className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-background via-background/80 to-transparent sm:hidden"
         />
       </div>
 
-      <ul className="mt-7 grid grid-cols-2 gap-3.5 sm:mt-10 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4 lg:gap-7">
+      <ul className="mt-4 grid grid-cols-2 gap-3 sm:mt-8 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4 lg:gap-7">
         {visibleProducts.map((product) => (
           <li key={product.slug}>
             <ProductCard product={product} eager />

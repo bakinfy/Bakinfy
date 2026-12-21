@@ -33,7 +33,7 @@ export function ProductCard({
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors duration-200 hover:border-navy/45 sm:rounded-2xl">
-      <div className="relative aspect-[4/5] w-full overflow-hidden bg-background">
+      <div className="relative aspect-square w-full overflow-hidden bg-background">
         {orderedMedia.length > 1 ? (
           <ProductCardMediaCarousel
             slug={product.slug}
@@ -96,23 +96,25 @@ export function ProductCard({
         ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col justify-between p-2.5 sm:p-4">
+      <div className="flex flex-1 flex-col p-2.5 sm:p-4">
         <ProductPrefetchLink
           href={`/products/${product.slug}`}
           eager={eager}
           className="block"
         >
-          <h3 className="line-clamp-2 min-h-[2.25rem] font-sans text-[13px] leading-[1.3] font-semibold tracking-[-0.015em] text-navy transition-colors group-hover:text-caramel sm:min-h-[2.75rem] sm:text-[17px] sm:leading-[1.3]">
+          <h3 className="line-clamp-2 font-sans text-[13px] leading-[1.25] font-semibold tracking-[-0.015em] text-navy transition-colors group-hover:text-caramel sm:text-[16px] sm:leading-[1.3]">
             {product.title}
           </h3>
         </ProductPrefetchLink>
 
-        <ProductCardQuickAdd
-          slug={product.slug}
-          title={product.title}
-          imageSrc={mediaUrl}
-          variants={product.variants}
-        />
+        <div className="mt-auto">
+          <ProductCardQuickAdd
+            slug={product.slug}
+            title={product.title}
+            imageSrc={mediaUrl}
+            variants={product.variants}
+          />
+        </div>
       </div>
     </article>
   );

@@ -74,7 +74,7 @@ async function LiveProductDetailContent({
     .slice(0, 4);
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-28 pt-10 sm:px-6 lg:px-8 lg:py-16">
+    <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-3 sm:px-6 sm:pt-6 lg:px-8 lg:py-10">
       <JsonLd
         data={[
           buildProductJsonLd(product),
@@ -98,25 +98,17 @@ async function LiveProductDetailContent({
         </Link>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+      <div className="mt-3 grid grid-cols-1 gap-4 sm:mt-5 sm:gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
         <div className="lg:sticky lg:top-24 lg:col-span-6">
           <ProductGallery
             title={product.title}
             media={galleryMedia}
             alt={product.imageAlt}
+            badgeLabel={null}
           />
         </div>
 
-        <div className="flex flex-col gap-6 lg:col-span-6">
-          <div>
-            <h1 className="text-balance font-display text-3xl font-semibold tracking-[-0.025em] text-navy sm:text-5xl">
-              {product.title}
-            </h1>
-            <p className="mt-3 text-base leading-7 text-cocoa">
-              {product.shortDescription}
-            </p>
-          </div>
-
+        <div className="flex flex-col gap-3 sm:gap-5 lg:col-span-6">
           <ProductDetailClient product={product} />
 
           <div className="divide-y divide-border rounded-2xl border border-border bg-surface px-5">

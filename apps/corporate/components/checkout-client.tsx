@@ -1445,31 +1445,40 @@ export function CheckoutClient({
                 ))}
               </div>
               {slots.length > 0 ? (
-                <div className="mt-2 flex flex-wrap gap-2">
+                <div className="mt-2.5 flex flex-col gap-2">
                   {slots.map((slot) => {
                     const isSelected = deliverySlotId === slot.id;
+                    const slotFeeLabel =
+                      fulfilmentMode === "delivery" && slot.surchargePaise > 0
+                        ? `+${formatInrFromPaise(slot.surchargePaise)}`
+                        : "Free";
                     return (
                       <button
                         key={slot.id}
                         type="button"
                         onClick={() => setDeliverySlotId(slot.id)}
-                        className={`min-h-10 rounded-lg border px-3 py-1.5 text-left text-xs transition-colors ${
+                        className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-left text-xs transition-colors ${
                           isSelected
                             ? "border-navy bg-navy text-ivory"
                             : "border-border bg-background text-navy hover:border-gold"
                         }`}
                       >
-                        <span className="font-semibold">{slot.label}</span>{" "}
+                        <div className="min-w-0">
+                          <span className="block font-semibold">{slot.label}</span>
+                          <span
+                            className={`block text-[11px] ${
+                              isSelected ? "text-ivory/80" : "text-cocoa"
+                            }`}
+                          >
+                            {slot.windowLabel}
+                          </span>
+                        </div>
                         <span
-                          className={
-                            isSelected ? "text-ivory/80" : "text-cocoa"
-                          }
+                          className={`shrink-0 font-semibold tabular-nums ${
+                            isSelected ? "text-gold" : "text-navy"
+                          }`}
                         >
-                          ({slot.windowLabel})
-                          {fulfilmentMode === "delivery" &&
-                          slot.surchargePaise > 0
-                            ? ` +${formatInrFromPaise(slot.surchargePaise)}`
-                            : ""}
+                          {slotFeeLabel}
                         </span>
                       </button>
                     );

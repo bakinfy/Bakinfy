@@ -80,7 +80,7 @@ export const LAUNCH_PRODUCT_RANGES: readonly ProductRangeOverviewItem[] = [
     slug: "cakes",
     title: "Whole Cakes",
     badge: "250 g · 500 g · 1 kg",
-    summary: "Classic, Signature & Exotic 100% eggless celebration cakes from ₹249.",
+    summary: "Classic, Signature & Exotic 100% eggless celebration cakes from ₹199.",
     imageSrc: "/images/cat-cakes.jpg",
     imageAlt: "100% eggless celebration cakes freshly handcrafted by Bakinfy",
     hrefPath: "/categories/cakes",
