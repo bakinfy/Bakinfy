@@ -98,33 +98,33 @@ export function CorporateShell({ children }: { children: ReactNode }) {
           <div className="flex min-h-dvh flex-col bg-background text-foreground">
       <SkipLink />
 
-      {/* Deep Navy Header Matching Footer */}
-      <header className="bakinfy-glass-header-navy sticky top-0 z-40 border-b border-white/15 pt-[env(safe-area-inset-top)] text-ivory">
-        <div className="mx-auto flex h-13 w-full max-w-7xl items-center justify-between gap-1.5 px-3 sm:h-[68px] sm:gap-4 sm:px-6 lg:px-8">
+      {/* Deep Navy Quiet-Luxury Header Matching Footer */}
+      <header className="bakinfy-glass-header-navy sticky top-0 z-40 border-b border-gold/25 pt-[env(safe-area-inset-top)] text-ivory">
+        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:h-[76px] sm:gap-5 sm:px-6 lg:h-20 lg:px-8">
           <Link
             href="/"
-            className="inline-flex min-h-10 shrink-0 items-center rounded-md px-0.5 py-1 text-ivory sm:px-1"
+            className="inline-flex min-h-11 shrink-0 items-center py-1 text-ivory transition-opacity hover:opacity-90"
           >
-            <span className="font-display text-lg font-semibold tracking-[0.05em] text-ivory sm:text-3xl sm:tracking-[0.06em]">
+            <span className="font-display text-[22px] font-semibold tracking-[0.14em] text-ivory sm:text-[26px] lg:text-[28px] lg:tracking-[0.16em]">
               BAKINFY
             </span>
           </Link>
 
-          <div className="flex min-w-0 items-center gap-1 sm:gap-5 lg:gap-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-6 lg:gap-8">
             <Suspense fallback={<div className="hidden h-11 w-96 lg:block" />}>
               <DesktopNavLinks items={headerNav} />
             </Suspense>
 
-            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-0.5 sm:gap-2 lg:gap-3">
               <HeaderSearchButton />
               <Link
                 href="/account"
                 aria-label="Sign in or view my orders"
                 title="Sign In / My Account"
-                className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2 text-ivory transition-colors hover:border-gold hover:text-gold sm:px-3"
+                className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-md px-2 text-ivory/90 transition-colors hover:text-gold"
               >
-                <UserIcon className="size-4 shrink-0" />
-                <span className="hidden text-xs font-medium whitespace-nowrap lg:inline">
+                <UserIcon className="size-[19px] shrink-0" />
+                <span className="hidden text-[11px] font-medium tracking-[0.12em] whitespace-nowrap uppercase xl:inline">
                   Sign In
                 </span>
               </Link>
@@ -150,33 +150,33 @@ export function CorporateShell({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      {/* Deep Navy Editorial Footer */}
-      <footer className="bg-navy text-ivory">
-        <div className="mx-auto w-full max-w-7xl px-4 pb-6 pt-7 sm:px-6 sm:pb-12 sm:pt-10 lg:px-8">
-          <div className="flex flex-col justify-between gap-6 sm:gap-8 lg:flex-row lg:items-start">
+      {/* Deep Navy Editorial Footer Matching Header */}
+      <footer className="border-t border-gold/25 bg-navy text-ivory">
+        <div className="mx-auto w-full max-w-7xl px-4 pb-8 pt-10 sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
+          <div className="flex flex-col justify-between gap-8 sm:gap-10 lg:flex-row lg:items-start">
             <div className="max-w-sm">
-              <p className="font-display text-2xl font-medium italic tracking-[-0.01em] text-gold sm:text-4xl">
+              <p className="font-display text-2xl font-medium italic tracking-[-0.01em] text-gold sm:text-[34px] sm:leading-tight">
                 Baked Fresh. Made With Love.
               </p>
-              <p className="mt-1.5 text-xs leading-5 text-ivory/90 sm:mt-2.5 sm:text-sm sm:leading-6">
+              <p className="mt-2 text-xs leading-5 text-ivory/85 sm:mt-3 sm:text-sm sm:leading-6">
                 {BAKINFY_BRAND.egglessNote} · {BAKINFY_BRAND.tagline}
               </p>
-              <p className="mt-0.5 text-[11px] leading-4 text-ivory/75 sm:mt-1 sm:text-xs sm:leading-5">
+              <p className="mt-1 text-[11px] leading-4 text-ivory/70 sm:text-xs sm:leading-5">
                 Official Storefront:{" "}
-                <span className="text-ivory">{CANONICAL_HOSTS.corporate}</span>
+                <span className="text-ivory/95">{CANONICAL_HOSTS.corporate}</span>
               </p>
-              <div className="mt-2.5 sm:mt-3">
+              <div className="mt-3 sm:mt-4">
                 <DeliveryPlatformBadges variant="dark" prefix="Also available on:" />
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium text-ivory sm:mt-4 sm:gap-x-5 sm:gap-y-2 sm:text-base">
-                <a href={BAKINFY_CONTACT.emailHref} className="hover:text-gold">
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm font-medium text-ivory/95 sm:mt-5">
+                <a href={BAKINFY_CONTACT.emailHref} className="transition-colors hover:text-gold">
                   {BAKINFY_CONTACT.email}
                 </a>
-                <a href={BAKINFY_CONTACT.phoneHref} className="hover:text-gold">
+                <a href={BAKINFY_CONTACT.phoneHref} className="transition-colors hover:text-gold">
                   {BAKINFY_CONTACT.phoneDisplay}
                 </a>
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-4 sm:gap-2.5">
+              <div className="mt-4 flex flex-wrap items-center gap-1 sm:mt-5 sm:gap-2">
                 {BAKINFY_CONTACT.socials.map((s) => (
                   <a
                     key={s.label}
@@ -185,7 +185,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                     rel="noopener noreferrer"
                     aria-label={`BAKINFY on ${s.label} (${s.handle})`}
                     title={`${s.label} (${s.handle})`}
-                    className="inline-flex size-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-ivory transition-colors hover:border-gold hover:bg-gold hover:text-navy sm:size-10"
+                    className="inline-flex size-10 items-center justify-center rounded-md text-ivory/80 transition-colors hover:text-gold"
                   >
                     <SocialBrandIcon label={s.label} />
                   </a>
@@ -196,7 +196,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                   rel="noopener noreferrer"
                   aria-label={`Order on WhatsApp with BAKINFY (${BAKINFY_CONTACT.phoneDisplay})`}
                   title={`Order on WhatsApp (${BAKINFY_CONTACT.phoneDisplay})`}
-                  className="inline-flex min-h-9 items-center gap-2 rounded-full border border-gold bg-gold px-3.5 py-1 text-xs font-semibold text-navy transition-colors hover:bg-ivory sm:min-h-10 sm:px-4 sm:py-1.5"
+                  className="ml-1 inline-flex min-h-9 items-center gap-2 rounded-md border border-gold/65 bg-transparent px-3.5 py-1.5 text-xs font-medium tracking-[0.04em] text-gold transition-colors hover:bg-gold hover:text-navy sm:min-h-10 sm:px-4"
                 >
                   <SocialBrandIcon label="WhatsApp" />
                   <span>Order on WhatsApp</span>
@@ -204,9 +204,9 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-2 sm:gap-8 lg:max-w-3xl lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-2 sm:gap-9 lg:max-w-3xl lg:grid-cols-4">
               <div>
-                <h2 className="text-xs font-semibold tracking-[0.14em] text-gold uppercase sm:text-sm">
+                <h2 className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase sm:text-xs">
                   Shop
                 </h2>
                 <ul className="mt-2 flex flex-col gap-0.5 text-[13px] text-ivory/90 sm:mt-3 sm:gap-1.5 sm:text-sm">
@@ -244,7 +244,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               </div>
 
               <div>
-                <h2 className="text-xs font-semibold tracking-[0.14em] text-gold uppercase sm:text-sm">
+                <h2 className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase sm:text-xs">
                   Bakery
                 </h2>
                 <ul className="mt-2 flex flex-col gap-0.5 text-[13px] text-ivory/90 sm:mt-3 sm:gap-1.5 sm:text-sm">
@@ -292,7 +292,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               </div>
 
               <div>
-                <h2 className="text-xs font-semibold tracking-[0.14em] text-gold uppercase sm:text-sm">
+                <h2 className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase sm:text-xs">
                   Policies
                 </h2>
                 <ul className="mt-2 flex flex-col gap-0.5 text-xs text-ivory/90 sm:mt-3 sm:gap-2 sm:text-sm">
@@ -312,7 +312,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               <Suspense
                 fallback={
                   <div>
-                    <h2 className="text-xs font-semibold tracking-[0.14em] text-gold uppercase sm:text-sm">
+                    <h2 className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase sm:text-xs">
                       Company
                     </h2>
                     <div className="mt-2 sm:mt-3">
@@ -331,10 +331,10 @@ export function CorporateShell({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <div className="mt-6 border-t border-white/10 pb-1 pt-4 text-center sm:mt-10 sm:pb-3 sm:pt-7">
+          <div className="mt-8 border-t border-gold/20 pb-1 pt-6 text-center sm:mt-12 sm:pb-3 sm:pt-8">
             <p
               aria-hidden="true"
-              className="select-none bg-gradient-to-b from-ivory/35 via-ivory/18 to-ivory/[0.06] bg-clip-text font-display text-[clamp(2.4rem,13vw,11.5rem)] font-semibold leading-[0.98] tracking-[0.08em] text-transparent sm:tracking-[0.11em]"
+              className="select-none bg-gradient-to-b from-ivory/30 via-ivory/15 to-ivory/[0.04] bg-clip-text font-display text-[clamp(2.4rem,13vw,11rem)] font-semibold leading-[0.98] tracking-[0.14em] text-transparent sm:tracking-[0.16em]"
             >
               BAKINFY
             </p>

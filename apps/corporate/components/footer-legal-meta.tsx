@@ -33,7 +33,7 @@ export async function FooterLegalMeta() {
 
   return (
     <div>
-      <h2 className="text-xs font-semibold tracking-[0.14em] text-gold uppercase sm:text-sm">
+      <h2 className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase sm:text-xs">
         Company
       </h2>
       <div className="mt-2 sm:mt-3">

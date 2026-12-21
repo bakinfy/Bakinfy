@@ -57,7 +57,7 @@ export function DesktopNavLinks({ items }: { items: readonly NavItem[] }) {
   return (
     <nav
       aria-label="Primary navigation"
-      className="relative hidden lg:flex lg:items-center lg:gap-5"
+      className="relative hidden lg:flex lg:items-center lg:gap-7"
       onMouseLeave={() => setOpenMenu(null)}
     >
       {items.map((item) => {
@@ -95,8 +95,8 @@ export function DesktopNavLinks({ items }: { items: readonly NavItem[] }) {
               prefetch={true}
               aria-current={isActive ? "page" : undefined}
               onFocus={() => setOpenMenu(megaMenu ? item.label : null)}
-              className={`inline-flex min-h-11 items-center gap-1 text-xs font-medium tracking-[0.12em] uppercase transition-colors ${
-                isActive ? "text-gold" : "text-ivory/90 hover:text-gold"
+              className={`inline-flex min-h-11 items-center gap-1 text-[11px] font-medium tracking-[0.16em] uppercase transition-colors ${
+                isActive ? "text-gold" : "text-ivory/85 hover:text-gold"
               }`}
             >
               <span>{item.label}</span>

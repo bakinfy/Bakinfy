@@ -131,10 +131,10 @@ export function HeaderSearchButton() {
       onClick={() => setSearchOpen(true)}
       aria-label="Search cakes, cheesecakes, and pastries"
       title="Search BAKINFY menu"
-      className="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-2 text-xs font-medium text-ivory transition-colors hover:border-gold hover:text-gold sm:min-w-0 sm:px-3.5"
+      className="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-md px-2 text-xs font-medium text-ivory/90 transition-colors hover:text-gold"
     >
-      <SearchIcon className="size-4 shrink-0" />
-      <span className="hidden lg:inline lg:min-w-[144px] text-left text-ivory/85">
+      <SearchIcon className="size-[19px] shrink-0" />
+      <span className="hidden text-left text-[11px] font-medium tracking-[0.06em] text-ivory/70 whitespace-nowrap xl:inline xl:min-w-[132px]">
         {HEADER_SEARCH_PROMPTS[promptIdx]}
       </span>
     </button>
@@ -151,10 +151,10 @@ export function HeaderBagButton() {
       type="button"
       onClick={() => setBagOpen(true)}
       aria-label={`Open cart (${count} ${count === 1 ? "item" : "items"})`}
-      className="relative inline-flex h-10 min-w-10 items-center justify-center gap-1 rounded-full border border-white/20 bg-white/10 px-2 text-xs font-semibold text-ivory transition-colors hover:border-gold sm:min-w-0 sm:gap-1.5 sm:px-3"
+      className="relative inline-flex h-10 min-w-10 items-center justify-center gap-1 rounded-md px-2 text-xs font-medium text-ivory/90 transition-colors hover:text-gold"
     >
-      <BagIcon className="size-4 shrink-0 text-gold" />
-      <span className="inline-flex min-w-3.5 items-center justify-center text-xs font-semibold text-ivory">
+      <BagIcon className="size-[19px] shrink-0 text-gold" />
+      <span className="inline-flex min-w-3.5 items-center justify-center text-[11px] font-semibold text-ivory tabular-nums">
         {count}
       </span>
     </button>
