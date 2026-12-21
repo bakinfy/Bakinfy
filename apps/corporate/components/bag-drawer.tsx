@@ -7,37 +7,21 @@ import { formatInrFromPaise } from "@bakinfy/utilities";
 import { CloseIcon } from "./icons";
 import { useStorefront } from "./storefront-provider";
 
-const QUICK_COMPLEMENTS = [
-  {
-    slug: "chocolate-truffle-pastry",
-    variantId: "chocolate-truffle-pastry-pc",
-    title: "Chocolate Truffle Pastry",
-    variantLabel: "1 Piece",
-    packDetail: "Classic Pastry",
-    amountPaise: 4900,
-    imageSrc: "/images/cat-pastries.jpg",
-  },
-  {
-    slug: "lotus-biscoff-pastry",
-    variantId: "lotus-biscoff-pastry-pc",
-    title: "Lotus Biscoff Pastry",
-    variantLabel: "1 Piece",
-    packDetail: "Signature Pastry",
-    amountPaise: 6900,
-    imageSrc: "/images/cat-pastries.jpg",
-  },
-  {
-    slug: "classic-new-york-cheesecake-slice",
-    variantId: "classic-new-york-cheesecake-slice-pc",
-    title: "Classic New York Cheesecake Slice",
-    variantLabel: "1 Slice",
-    packDetail: "Per Piece",
-    amountPaise: 7900,
-    imageSrc: "/images/cat-brownies.jpg",
-  },
-] as const;
+export interface BagDrawerComplement {
+  slug: string;
+  variantId: string;
+  title: string;
+  variantLabel: string;
+  packDetail: string;
+  amountPaise: number;
+  imageSrc: string;
+}
 
-export function BagDrawer() {
+export function BagDrawer({
+  complements = [],
+}: {
+  complements?: readonly BagDrawerComplement[];
+}) {
   const {
     bagItems,
     totalBagCount,
@@ -286,61 +270,79 @@ export function BagDrawer() {
             </ul>
           )}
 
-          {bagItems.length > 0 ? (
+          {bagItems.length > 0 && complements.length > 0 ? (
             (() => {
-              const availableComplements = QUICK_COMPLEMENTS.filter(
-                (addon) => !bagItems.some((b) => b.slug === addon.slug),
-              );
+              const availableComplements = complements
+                .filter((addon) => !bagItems.some((b) => b.slug === addon.slug))
+                .slice(0, 2);
               if (availableComplements.length === 0) return null;
               return (
                 <div className="mt-4 rounded-xl border border-border bg-surface p-3">
                   <p className="text-[11px] font-semibold tracking-[0.1em] text-navy uppercase">
-                    Pair With a ₹49–₹79 Treat
+                    Pair With a Fresh Treat
                   </p>
-                  <div className="bakinfy-no-scrollbar mt-2 flex gap-2.5 overflow-x-auto pb-0.5">
-                    {availableComplements.map((addon) => (
-                      <div
-                        key={addon.slug}
-                        className="flex w-44 shrink-0 flex-col justify-between gap-2 rounded-lg border border-border bg-background p-2.5"
-                      >
-                        <div className="flex items-center gap-2">
-                          <div className="relative aspect-[4/5] w-10 shrink-0 overflow-hidden rounded-md border border-border bg-surface">
-                            <Image
-                              src={addon.imageSrc}
-                              alt={addon.title}
-                              fill
-                              sizes="40px"
-                              className="object-cover"
-                            />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="line-clamp-2 text-[11px] font-semibold leading-snug text-navy">
-                              {addon.title}
-                            </p>
-                            <p className="mt-0.5 text-[11px] font-bold text-navy tabular-nums">
-                              {formatInrFromPaise(addon.amountPaise)}
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            addToBag({
-                              slug: addon.slug,
-                              title: addon.title,
-                              variantId: addon.variantId,
-                              variantLabel: addon.variantLabel,
-                              packDetail: addon.packDetail,
-                              unitPricePaise: addon.amountPaise,
-                              imageSrc: addon.imageSrc,
-                            })
-                          }
-                          className="bakinfy-pressable inline-flex min-h-8 w-full items-center justify-center rounded-full border border-navy bg-surface text-xs font-semibold text-navy transition-colors hover:bg-navy hover:text-ivory"
+                  <div className="mt-2.5 flex flex-col gap-2">
+                    {availableComplements.map((addon) => {
+                      const isDynamicAddon =
+                        addon.imageSrc.startsWith("/api/media/") ||
+                        addon.imageSrc.startsWith("http");
+                      return (
+                        <div
+                          key={addon.slug}
+                          className="flex items-center justify-between gap-2.5 rounded-lg border border-border bg-background p-2"
                         >
-                          + Add · {formatInrFromPaise(addon.amountPaise)}
-                        </button>
-                      </div>
-                    ))}
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <div className="relative size-11 shrink-0 overflow-hidden rounded-md border border-border bg-surface">
+                              {isDynamicAddon ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={addon.imageSrc}
+                                  alt={addon.title}
+                                  loading="lazy"
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <Image
+                                  src={addon.imageSrc}
+                                  alt={addon.title}
+                                  fill
+                                  sizes="44px"
+                                  className="object-cover"
+                                />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-semibold text-navy">
+                                {addon.title}
+                              </p>
+                              <p className="mt-0.5 text-[11px] font-medium text-cocoa tabular-nums">
+                                {addon.variantLabel} ·{" "}
+                                <span className="font-bold text-navy">
+                                  {formatInrFromPaise(addon.amountPaise)}
+                                </span>
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              addToBag({
+                                slug: addon.slug,
+                                title: addon.title,
+                                variantId: addon.variantId,
+                                variantLabel: addon.variantLabel,
+                                packDetail: addon.packDetail,
+                                unitPricePaise: addon.amountPaise,
+                                imageSrc: addon.imageSrc,
+                              })
+                            }
+                            className="bakinfy-pressable inline-flex h-8 shrink-0 items-center justify-center rounded-full border border-navy bg-surface px-3 text-[11px] font-semibold whitespace-nowrap text-navy hover:bg-navy hover:text-ivory"
+                          >
+                            + Add
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               );

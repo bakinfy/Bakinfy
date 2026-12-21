@@ -313,7 +313,14 @@ export function ShopFilterBar({
               </ul>
             ) : (
               <ul className="mt-3 divide-y divide-border/70">
-                {SHOP_COLLECTION_FILTERS.map((chip) => {
+                {SHOP_COLLECTION_FILTERS.filter(
+                  (chip) =>
+                    !(
+                      chip.id === "single-serve" &&
+                      (activeCategory === "cakes" ||
+                        activeCategory === "cheesecakes")
+                    ),
+                ).map((chip) => {
                   const selected = normalizedTag === chip.id;
                   return (
                     <li key={chip.id}>

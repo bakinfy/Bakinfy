@@ -9,10 +9,13 @@ import {
   getEcosystemLinks,
 } from "../lib/corporate-data";
 import { AdminRouteBypass } from "./admin-route-bypass";
-import { BagDrawer } from "./bag-drawer";
+import { BagDrawerServer } from "./bag-drawer-server";
 import { DeliveryPlatformBadges } from "./delivery-platform-badges";
 import { DesktopNavLinks } from "./desktop-nav";
-import { FloatingCheckoutBar } from "./floating-checkout-bar";
+import {
+  CartClearanceSpacer,
+  FloatingCheckoutBar,
+} from "./floating-checkout-bar";
 import { FloatingWhatsAppDongle } from "./floating-whatsapp-dongle";
 import { FooterLegalMeta } from "./footer-legal-meta";
 import {
@@ -141,7 +144,9 @@ export function CorporateShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <BagDrawer />
+      <Suspense fallback={null}>
+        <BagDrawerServer />
+      </Suspense>
       <FloatingCheckoutBar />
       <FloatingWhatsAppDongle />
       <LocationModal />
@@ -337,6 +342,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               BAKINFY
             </p>
           </div>
+          <CartClearanceSpacer />
         </div>
       </footer>
     </div>

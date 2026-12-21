@@ -684,9 +684,9 @@ export function CheckoutClient({
                 Guest checkout ready ·{" "}
                 <Link
                   href="/login?next=%2Fcheckout"
-                  className="font-semibold text-navy underline hover:text-caramel"
+                  className="font-semibold whitespace-nowrap text-navy underline hover:text-caramel"
                 >
-                  Or sign in (Phone / Google)
+                  Sign in (Phone / Google)
                 </Link>
               </span>
             )}
@@ -1086,7 +1086,7 @@ export function CheckoutClient({
                     required
                     value={addressLine1}
                     onChange={(e) => setAddressLine1(e.target.value)}
-                    placeholder="House No, Street, Landmark"
+                    placeholder="House No, Flat, Street Name"
                     className="mt-1.5 min-h-12 w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-base text-navy"
                   />
                 </div>
@@ -1285,13 +1285,16 @@ export function CheckoutClient({
       </form>
 
       {/* Order Summary */}
-      <aside className="rounded-2xl border border-border bg-surface p-6 lg:col-span-5">
+      <aside className="rounded-2xl border border-border bg-surface p-6 lg:sticky lg:top-24 lg:col-span-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-2xl font-medium text-navy">
             Order Summary
           </h2>
           <span className="rounded-full bg-gold/25 px-2.5 py-0.5 text-xs font-semibold text-navy">
-            {bagItems.reduce((sum, i) => sum + i.quantity, 0)} items
+            {(() => {
+              const count = bagItems.reduce((sum, i) => sum + i.quantity, 0);
+              return `${count} ${count === 1 ? "item" : "items"}`;
+            })()}
           </span>
         </div>
         <ul className="mt-4 flex flex-col gap-3">
@@ -1301,13 +1304,23 @@ export function CheckoutClient({
               className="flex items-center gap-3 rounded-xl border border-border bg-background p-3"
             >
               <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-surface">
-                <Image
-                  src={item.imageSrc}
-                  alt={item.title}
-                  fill
-                  sizes="56px"
-                  className="object-cover"
-                />
+                {item.imageSrc.startsWith("/api/media/") ||
+                item.imageSrc.startsWith("http") ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={item.imageSrc}
+                    alt={item.title}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <Image
+                    src={item.imageSrc}
+                    alt={item.title}
+                    fill
+                    sizes="56px"
+                    className="object-cover"
+                  />
+                )}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-navy">

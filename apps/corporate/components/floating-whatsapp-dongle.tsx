@@ -127,14 +127,14 @@ export function FloatingWhatsAppDongle() {
   });
 
   const whatsappUrl = `${BAKINFY_CONTACT.whatsappHref}?text=${encodeURIComponent(message)}`;
-  const hasMobileBottomBar = totalBagCount > 0;
+  const hasActiveCheckoutBar = totalBagCount > 0;
+
+  if (hasActiveCheckoutBar) {
+    return null;
+  }
 
   return (
-    <div
-      className={`fixed right-3 bottom-3 z-30 items-center sm:right-5 sm:bottom-5 ${
-        hasMobileBottomBar ? "hidden sm:flex" : "flex"
-      }`}
-    >
+    <div className="fixed right-3 bottom-3 z-30 flex items-center sm:right-5 sm:bottom-5">
       <a
         href={whatsappUrl}
         target="_blank"

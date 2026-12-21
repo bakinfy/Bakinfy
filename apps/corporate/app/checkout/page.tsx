@@ -50,7 +50,14 @@ export default function CheckoutPage() {
       </header>
 
       <div className="mt-8">
-        <Suspense fallback={<CheckoutClient />}>
+        <Suspense
+          fallback={
+            <div className="grid animate-pulse grid-cols-1 gap-8 lg:grid-cols-12">
+              <div className="h-96 rounded-2xl border border-border bg-surface lg:col-span-7" />
+              <div className="h-80 rounded-2xl border border-border bg-surface lg:col-span-5" />
+            </div>
+          }
+        >
           <CheckoutWithSession />
         </Suspense>
       </div>

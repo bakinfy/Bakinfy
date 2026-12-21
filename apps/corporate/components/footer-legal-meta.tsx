@@ -16,7 +16,16 @@ export async function FooterLegalMeta() {
 
   const primaryOutlet = delivery.outlets[0] ?? null;
   const addressText = primaryOutlet
-    ? `${primaryOutlet.addressLine}, ${primaryOutlet.city}${primaryOutlet.pincode ? ` - ${primaryOutlet.pincode}` : ""}`
+    ? (() => {
+        const line = primaryOutlet.addressLine.trim();
+        const city = primaryOutlet.city.trim();
+        const needsCity =
+          city.length > 0 && !line.toLowerCase().includes(city.toLowerCase());
+        const base = needsCity ? `${line}, ${city}` : line;
+        return primaryOutlet.pincode
+          ? `${base} - ${primaryOutlet.pincode}`
+          : base;
+      })()
     : profile.addressLine;
 
   const hasFssai = isPopulatedValue(profile.fssai);

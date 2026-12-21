@@ -18,6 +18,26 @@ const HIDDEN_PREFIXES = [
   "/order/",
 ] as const;
 
+export function CartClearanceSpacer() {
+  const pathname = usePathname();
+  const { totalBagCount } = useStorefront();
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+
+  if (!hydrated || totalBagCount <= 0) {
+    return null;
+  }
+
+  if (HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+    return null;
+  }
+
+  return <div aria-hidden="true" className="h-24 w-full shrink-0" />;
+}
+
 export function FloatingCheckoutBar() {
   const pathname = usePathname();
   const { totalBagCount, subtotalPaise, setBagOpen } = useStorefront();

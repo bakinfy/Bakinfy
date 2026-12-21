@@ -33,7 +33,7 @@ const KITCHEN_STEPS = [
   {
     title: "Channel-matched handover",
     detail:
-      "Daily orders follow verified Varanasi delivery slots on shop.bakinfy.com; custom cakes follow confirmed quote lead times.",
+      "Daily orders follow verified Varanasi delivery slots at www.bakinfy.com/shop; custom cakes follow confirmed quote lead times.",
   },
 ] as const;
 
@@ -62,13 +62,13 @@ export default function OurKitchenPage() {
             src="/images/kitchen-craft.jpg"
             alt="Pastry chef hands smoothly glazing a chocolate cake on warm marble inside the BAKINFY kitchen"
             fill
-            sizes="100vw"
+            priority
+            sizes="(min-width: 1280px) 1216px, 100vw"
             className="object-cover"
           />
         </div>
         <div className="border-t border-border px-5 py-3 text-xs text-cocoa">
-          Launch kitchen craft visual — exact equipment lists, operating hours, and
-          statutory licence numbers will publish here upon founder sign-off.
+          Handcrafted inside our 100% eggless central kitchen in Varanasi.
         </div>
       </div>
 

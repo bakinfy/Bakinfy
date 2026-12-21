@@ -591,7 +591,7 @@ export function LocationSearchBox({
               void handleSelectExternalPlace(externalPlaces[0]!);
             }
           }}
-          placeholder="Search street, landmark, locality or pincode"
+          placeholder="Search locality or pincode"
           className="min-h-11 w-full rounded-lg border border-border bg-background pl-10 pr-10 text-sm text-navy placeholder:text-cocoa/70 focus:border-navy focus:outline-none"
         />
         {query ? (

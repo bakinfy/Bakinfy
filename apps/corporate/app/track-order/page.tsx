@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { formatInrFromPaise } from "@bakinfy/utilities";
+import { Breadcrumbs } from "../../components/breadcrumbs";
 
 interface TrackedOrder {
   publicReference: string;
@@ -73,8 +74,11 @@ export default function TrackOrderPage() {
     : 0;
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-      <p className="text-xs font-semibold tracking-[0.16em] text-cocoa uppercase">
+    <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
+      <Breadcrumbs
+        items={[{ label: "Home", href: "/" }, { label: "Track Order" }]}
+      />
+      <p className="mt-5 text-xs font-semibold tracking-[0.16em] text-cocoa uppercase">
         Live Kitchen &amp; Delivery Updates
       </p>
       <h1 className="mt-2 font-display text-4xl font-medium tracking-[-0.03em] text-navy sm:text-5xl">
