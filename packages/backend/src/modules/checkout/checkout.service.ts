@@ -22,13 +22,21 @@ import {
 
 export const CreateGuestOrderSchema = z.object({
   customerName: z.string().trim().min(2).max(120),
-  customerEmail: z.string().trim().email().max(254),
+  customerEmail: z
+    .string()
+    .trim()
+    .email()
+    .max(254)
+    .or(z.literal(""))
+    .optional()
+    .default(""),
   customerPhone: z
     .string()
     .trim()
     .refine((val) => /^\+?[1-9]\d{9,14}$/.test(val.replace(/[\s().-]/g, "")), {
       message: "Valid Indian mobile number required",
     }),
+  paymentMethod: z.enum(["razorpay", "cod"]).default("razorpay"),
   fulfilmentMode: z.enum(["delivery", "pickup"]).default("delivery"),
   pickupOutletId: z.string().trim().max(80).optional(),
   deliveryArea: z.string().trim().max(120).default(""),
@@ -152,6 +160,7 @@ export interface StoredOrderRecord {
   publicReference: string;
   guestTokenHash: string;
   orderStatus: OrderStatus;
+  paymentMethod?: "razorpay" | "cod";
   paymentStatus: PaymentStatus;
   fulfilmentStatus: FulfilmentStatus;
   subtotalPaise: number;
@@ -609,6 +618,83 @@ export class CheckoutService {
     const orderId = crypto.randomUUID();
     const publicReference = `ORD-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
     const guestToken = crypto.randomBytes(24).toString("hex");
+    const isCod = input.paymentMethod === "cod";
+
+    if (isCod) {
+      const record: StoredOrderRecord = {
+        id: orderId,
+        publicReference,
+        guestTokenHash: this.hashGuestToken(guestToken),
+        orderStatus: "confirmed",
+        paymentMethod: "cod",
+        paymentStatus: "pending",
+        fulfilmentStatus: "not_started",
+        subtotalPaise,
+        discountPaise,
+        couponCode: appliedCouponCode,
+        deliveryPaise,
+        totalPaise,
+        currency: "INR",
+        fulfilmentMode: input.fulfilmentMode,
+        ...(pickupOutletName ? { pickupOutletName } : {}),
+        customerName: input.customerName,
+        customerEmail: input.customerEmail,
+        customerPhone: input.customerPhone,
+        ...(input.recipientName ? { recipientName: input.recipientName } : {}),
+        ...(input.recipientPhone ? { recipientPhone: input.recipientPhone } : {}),
+        ...(input.giftNote ? { giftNote: input.giftNote } : {}),
+        deliveryArea: resolvedAreaLabel,
+        addressLine1: resolvedAddress,
+        landmark: input.landmark,
+        pincode: resolvedPincode,
+        deliveryDate: input.deliveryDate,
+        deliverySlotLabel: `${slotOption.label} (${slotOption.windowLabel})`,
+        items: lineItems,
+        paymentAttempts: [],
+        createdAt: new Date().toISOString(),
+      };
+
+      this.ordersByReference.set(publicReference, record);
+      this.persistOrders();
+
+      if (appliedCouponCode) {
+        const usedCoupon = this.coupons.find((c) => c.code === appliedCouponCode);
+        if (usedCoupon) {
+          usedCoupon.usedCount += 1;
+          this.persistCoupons();
+        }
+      }
+
+      await this.notificationService?.sendOrderPaidNotifications({
+        publicReference: record.publicReference,
+        customerName: record.customerName,
+        customerEmail: record.customerEmail,
+        customerPhone: record.customerPhone,
+        totalPaise: record.totalPaise,
+        deliveryArea: record.deliveryArea,
+        deliveryDate: record.deliveryDate,
+        deliverySlotLabel: record.deliverySlotLabel,
+        items: record.items,
+        guestToken,
+        paymentMethod: "cod",
+      });
+
+      return {
+        publicReference,
+        guestToken,
+        paymentMethod: "cod" as const,
+        orderStatus: record.orderStatus,
+        paymentStatus: record.paymentStatus,
+        fulfilmentStatus: record.fulfilmentStatus,
+        currency: record.currency,
+        subtotalPaise,
+        discountPaise,
+        couponCode: appliedCouponCode,
+        deliveryPaise,
+        totalPaise,
+      };
+    }
+
     let providerOrderId = `order_sandbox_${crypto.randomBytes(6).toString("hex")}`;
     let razorpayMode: "local_sandbox" | "razorpay_sandbox" | "razorpay_live" =
       "local_sandbox";
@@ -674,6 +760,7 @@ export class CheckoutService {
       publicReference,
       guestTokenHash: this.hashGuestToken(guestToken),
       orderStatus: "pending_payment",
+      paymentMethod: "razorpay",
       paymentStatus: "pending",
       fulfilmentStatus: "not_started",
       subtotalPaise,
@@ -717,6 +804,7 @@ export class CheckoutService {
     return {
       publicReference,
       guestToken,
+      paymentMethod: "razorpay" as const,
       currency: record.currency,
       subtotalPaise,
       discountPaise,
@@ -875,6 +963,7 @@ export class CheckoutService {
     return {
       publicReference: order.publicReference,
       orderStatus: order.orderStatus,
+      paymentMethod: order.paymentMethod ?? "razorpay",
       paymentStatus: order.paymentStatus,
       fulfilmentStatus: order.fulfilmentStatus,
       idempotentReplay: false,
@@ -929,10 +1018,8 @@ export class CheckoutService {
   ): boolean {
     if (!customer) return false;
     const normalizedEmail = customer.email?.trim().toLowerCase();
-    if (
-      normalizedEmail &&
-      order.customerEmail.trim().toLowerCase() === normalizedEmail
-    ) {
+    const orderEmail = order.customerEmail.trim().toLowerCase();
+    if (normalizedEmail && orderEmail && orderEmail === normalizedEmail) {
       return true;
     }
     const customerDigits = (customer.phone ?? "").replace(/\D/g, "").slice(-10);
@@ -973,6 +1060,7 @@ export class CheckoutService {
     return {
       publicReference: order.publicReference,
       orderStatus: order.orderStatus,
+      paymentMethod: order.paymentMethod ?? "razorpay",
       paymentStatus: order.paymentStatus,
       fulfilmentStatus: order.fulfilmentStatus,
       subtotalPaise: order.subtotalPaise,
@@ -1004,6 +1092,7 @@ export class CheckoutService {
       .map((order) => ({
         publicReference: order.publicReference,
         orderStatus: order.orderStatus,
+        paymentMethod: order.paymentMethod ?? "razorpay",
         paymentStatus: order.paymentStatus,
         fulfilmentStatus: order.fulfilmentStatus,
         subtotalPaise: order.subtotalPaise,
@@ -1024,6 +1113,52 @@ export class CheckoutService {
     return [...this.ordersByReference.values()].sort((a, b) =>
       b.createdAt.localeCompare(a.createdAt),
     );
+  }
+
+  markCodOrderPaidForAdmin(publicReference: string) {
+    const order = this.ordersByReference.get(publicReference);
+    if (!order) {
+      throw new CheckoutDomainError("NOT_FOUND", 404, "Order not found");
+    }
+    if ((order.paymentMethod ?? "razorpay") !== "cod") {
+      throw new CheckoutDomainError(
+        "CONFLICT",
+        409,
+        "Only Cash on Delivery orders can be manually marked as paid.",
+      );
+    }
+    if (order.orderStatus === "cancelled") {
+      throw new CheckoutDomainError(
+        "CONFLICT",
+        409,
+        "Cannot mark a cancelled order as paid.",
+      );
+    }
+    if (order.paymentStatus === "paid") {
+      return {
+        publicReference: order.publicReference,
+        orderStatus: order.orderStatus,
+        paymentMethod: "cod" as const,
+        paymentStatus: order.paymentStatus,
+        fulfilmentStatus: order.fulfilmentStatus,
+      };
+    }
+    if (!canTransitionPaymentStatus(order.paymentStatus, "paid")) {
+      throw new CheckoutDomainError(
+        "CONFLICT",
+        409,
+        `Cannot mark payment as paid from state '${order.paymentStatus}'.`,
+      );
+    }
+    order.paymentStatus = "paid";
+    this.persistOrders();
+    return {
+      publicReference: order.publicReference,
+      orderStatus: order.orderStatus,
+      paymentMethod: "cod" as const,
+      paymentStatus: order.paymentStatus,
+      fulfilmentStatus: order.fulfilmentStatus,
+    };
   }
 
   updateFulfilmentStatusForAdmin(
@@ -1060,6 +1195,7 @@ export class CheckoutService {
     return {
       publicReference: order.publicReference,
       orderStatus: order.orderStatus,
+      paymentMethod: order.paymentMethod ?? "razorpay",
       paymentStatus: order.paymentStatus,
       fulfilmentStatus: order.fulfilmentStatus,
     };
@@ -1094,7 +1230,8 @@ export class CheckoutService {
     const rawContact = parsed.data.contact.trim().toLowerCase();
     const contactDigits = rawContact.replace(/\D/g, "").slice(-10);
     const orderDigits = order.customerPhone.replace(/\D/g, "").slice(-10);
-    const matchesEmail = order.customerEmail.toLowerCase() === rawContact;
+    const orderEmail = order.customerEmail.trim().toLowerCase();
+    const matchesEmail = Boolean(orderEmail) && orderEmail === rawContact;
     const matchesPhone =
       contactDigits.length === 10 &&
       orderDigits.length === 10 &&
@@ -1111,6 +1248,7 @@ export class CheckoutService {
     return {
       publicReference: order.publicReference,
       orderStatus: order.orderStatus,
+      paymentMethod: order.paymentMethod ?? "razorpay",
       paymentStatus: order.paymentStatus,
       fulfilmentStatus: order.fulfilmentStatus,
       deliveryArea: order.deliveryArea,

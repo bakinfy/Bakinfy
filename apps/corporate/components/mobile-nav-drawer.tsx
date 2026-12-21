@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavItem } from "./corporate-shell";
@@ -22,9 +23,17 @@ export function MobileNavDrawer({
     selectedLocation,
   } = useStorefront();
   const pathname = usePathname();
+  const prevPathnameRef = useRef(pathname);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (prevPathnameRef.current !== pathname) {
+      prevPathnameRef.current = pathname;
+      if (open) setOpen(false);
+    }
+  }, [pathname, open, setOpen]);
 
   useEffect(() => {
     if (!open) {
@@ -80,28 +89,29 @@ export function MobileNavDrawer({
         aria-controls="corporate-mobile-drawer"
         aria-label={open ? "Close navigation menu" : "Open navigation menu"}
         onClick={() => setOpen(!open)}
-        className="bakinfy-pressable inline-flex size-11 items-center justify-center rounded-lg border border-ivory/25 bg-white/10 text-ivory"
+        className="bakinfy-pressable inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-ivory/25 bg-white/10 text-ivory sm:size-11"
       >
         {open ? <CloseIcon /> : <MenuIcon />}
       </button>
 
-      {open ? (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-navy/35"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              handleClose();
-            }
-          }}
-        >
-          <div
-            ref={dialogRef}
-            id="corporate-mobile-drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Site navigation"
-            className="flex h-dvh w-[calc(100vw-2rem)] max-w-xs flex-col overscroll-contain border-l border-border bg-surface p-6 shadow-lifted"
-          >
+      {open && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-50 flex justify-end bg-navy/45"
+              onClick={(event) => {
+                if (event.target === event.currentTarget) {
+                  handleClose();
+                }
+              }}
+            >
+              <div
+                ref={dialogRef}
+                id="corporate-mobile-drawer"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Site navigation"
+                className="flex h-dvh w-[calc(100vw-2rem)] max-w-xs flex-col overscroll-contain border-l border-border bg-surface px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] shadow-lifted"
+              >
             <div className="flex items-center justify-between border-b border-border pb-4">
               <span className="font-display text-2xl font-semibold text-navy">
                 BAKINFY
@@ -196,9 +206,11 @@ export function MobileNavDrawer({
                 <span>Shop Bakery Menu</span>
               </Link>
             </div>
-          </div>
-        </div>
-      ) : null}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

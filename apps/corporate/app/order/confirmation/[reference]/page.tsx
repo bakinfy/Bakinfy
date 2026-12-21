@@ -15,6 +15,7 @@ export const metadata: Metadata = {
 interface OrderDetailPayload {
   publicReference: string;
   orderStatus: string;
+  paymentMethod?: "razorpay" | "cod";
   paymentStatus: string;
   fulfilmentStatus: string;
   subtotalPaise: number;
@@ -96,6 +97,9 @@ async function OrderConfirmationContent({
     );
   }
 
+  const isCod = order.paymentMethod === "cod";
+  const isPaid = order.paymentStatus === "paid";
+
   return (
     <div className="mt-8 rounded-2xl border border-border bg-surface p-6 shadow-card sm:p-8">
       <div className="flex items-start gap-3">
@@ -105,7 +109,9 @@ async function OrderConfirmationContent({
             Order Reference: {order.publicReference}
           </span>
           <h1 className="mt-3 font-display text-3xl font-medium text-navy sm:text-5xl">
-            Thank you, {order.customerName}
+            {isCod && !isPaid
+              ? `Order Confirmed, ${order.customerName}`
+              : `Thank you, ${order.customerName}`}
           </h1>
           <p className="mt-2 text-sm text-cocoa">
             Delivering to {order.addressLine1}, {order.deliveryArea} ({order.pincode}) ·{" "}
@@ -130,9 +136,17 @@ async function OrderConfirmationContent({
           </p>
         </div>
         <div className="rounded-xl bg-background p-3.5">
-          <p className="text-xs font-semibold text-cocoa uppercase">Payment Status</p>
-          <p className="mt-1 font-semibold text-emerald-800 capitalize">
-            {order.paymentStatus.replace(/_/g, " ")}
+          <p className="text-xs font-semibold text-cocoa uppercase">Payment</p>
+          <p
+            className={`mt-1 font-semibold capitalize ${
+              isPaid ? "text-emerald-800" : isCod ? "text-caramel" : "text-navy"
+            }`}
+          >
+            {isCod
+              ? isPaid
+                ? "Cash on Delivery (Paid)"
+                : "Cash on Delivery"
+              : order.paymentStatus.replace(/_/g, " ")}
           </p>
         </div>
         <div className="rounded-xl bg-background p-3.5">
@@ -174,7 +188,9 @@ async function OrderConfirmationContent({
               {formatInrFromPaise(order.discountPaise)}
             </p>
           ) : null}
-          <span className="text-sm text-cocoa">Total Paid: </span>
+          <span className="text-sm text-cocoa">
+            {isCod && !isPaid ? "Pay on Delivery: " : "Total Paid: "}
+          </span>
           <span className="font-display text-2xl">
             {formatInrFromPaise(order.totalPaise)}
           </span>

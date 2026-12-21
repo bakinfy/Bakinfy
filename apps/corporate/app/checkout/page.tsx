@@ -45,7 +45,7 @@ export default function CheckoutPage() {
           Checkout
         </h1>
         <p className="mt-2 text-sm text-cocoa sm:text-base">
-          Instant UPI, cards, and netbanking powered by Razorpay.
+          Quick 3-step checkout · UPI, Cards, or Cash on Delivery.
         </p>
       </header>
 

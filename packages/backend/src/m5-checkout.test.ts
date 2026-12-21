@@ -535,4 +535,130 @@ describe("M5 Checkout, Razorpay Sandbox & Guest Order Security", () => {
       await app.close();
     }
   });
+
+  it("supports native Cash on Delivery orders with optional email and Admin mark-paid", async () => {
+    const app = await createBackendTestApp();
+    await app.init();
+
+    try {
+      const adminLogin = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/login",
+        payload: {
+          email: "admin@bakinfy.com",
+          passcode: "BakinfyAdmin#2026",
+          totpCode: "123456",
+        },
+      });
+      const adminHeaders = { "x-admin-session": adminLogin.json().data.token as string };
+
+      const adminSvc = app.get(AdminService);
+      adminSvc.createDeliveryArea({
+        label: "Lanka, Varanasi",
+        city: "Varanasi",
+        pincodePrefix: "221005",
+        deliveryFeePaise: 4900,
+      });
+
+      // Phone-only COD order (no email required)
+      const codRes = await app.inject({
+        method: "POST",
+        url: "/v1/checkout/orders",
+        payload: {
+          paymentMethod: "cod",
+          fulfilmentMode: "delivery",
+          customerName: "Amit Kumar",
+          customerPhone: "9876543299",
+          deliveryArea: "Lanka, Varanasi",
+          addressLine1: "14 Lanka Road, Varanasi",
+          pincode: "221005",
+          deliveryDate: "Tomorrow",
+          deliverySlotId: "standard",
+          items: [
+            {
+              slug: "black-forest-cake",
+              variantId: "black-forest-cake-500g",
+              quantity: 1,
+            },
+          ],
+        },
+      });
+      assert.equal(codRes.statusCode, 201);
+      const codOrder = codRes.json().data;
+      assert.equal(codOrder.paymentMethod, "cod");
+      assert.equal(codOrder.orderStatus, "confirmed");
+      assert.equal(codOrder.paymentStatus, "pending");
+      assert.equal(codOrder.subtotalPaise, 37900);
+      assert.equal(codOrder.deliveryPaise, 4900);
+      assert.equal(codOrder.totalPaise, 42800);
+      assert.equal(codOrder.razorpay, undefined);
+
+      // Empty email MUST NOT authorize guest order tracking
+      const badTrack = await app.inject({
+        method: "POST",
+        url: "/v1/orders/track",
+        payload: {
+          publicReference: codOrder.publicReference,
+          contact: "     ",
+        },
+      });
+      assert.equal(badTrack.statusCode, 400);
+
+      // Phone number tracks COD order and returns paymentMethod = cod
+      const okTrack = await app.inject({
+        method: "POST",
+        url: "/v1/orders/track",
+        payload: {
+          publicReference: codOrder.publicReference,
+          contact: "9876543299",
+        },
+      });
+      assert.equal(okTrack.statusCode, 200);
+      assert.equal(okTrack.json().data.paymentMethod, "cod");
+      assert.equal(okTrack.json().data.paymentStatus, "pending");
+
+      // Admin marks COD cash collected -> paid
+      const markPaidRes = await app.inject({
+        method: "PATCH",
+        url: `/v1/admin/orders/${codOrder.publicReference}/mark-paid`,
+        headers: adminHeaders,
+      });
+      assert.equal(markPaidRes.statusCode, 200);
+      assert.equal(markPaidRes.json().data.order.paymentStatus, "paid");
+
+      // Prepaid order MUST reject manual mark-paid
+      const prepaidRes = await app.inject({
+        method: "POST",
+        url: "/v1/checkout/orders",
+        payload: {
+          paymentMethod: "razorpay",
+          fulfilmentMode: "delivery",
+          customerName: "Sita Verma",
+          customerEmail: "sita@example.com",
+          customerPhone: "9876543288",
+          deliveryArea: "Lanka, Varanasi",
+          addressLine1: "18 Lanka Road, Varanasi",
+          pincode: "221005",
+          deliveryDate: "Tomorrow",
+          deliverySlotId: "standard",
+          items: [
+            {
+              slug: "black-forest-cake",
+              variantId: "black-forest-cake-500g",
+              quantity: 1,
+            },
+          ],
+        },
+      });
+      assert.equal(prepaidRes.statusCode, 201);
+      const rejectMarkPaid = await app.inject({
+        method: "PATCH",
+        url: `/v1/admin/orders/${prepaidRes.json().data.publicReference}/mark-paid`,
+        headers: adminHeaders,
+      });
+      assert.equal(rejectMarkPaid.statusCode, 409);
+    } finally {
+      await app.close();
+    }
+  });
 });

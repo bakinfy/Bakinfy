@@ -620,6 +620,23 @@ export class BakinfyEngine {
       if (
         method === "PATCH" &&
         cleanPath.startsWith("/admin/orders/") &&
+        cleanPath.endsWith("/mark-paid")
+      ) {
+        const claims = requireAdminClaims(adminToken, [
+          "owner",
+          "kitchen_dispatch",
+        ]);
+        const reference = decodeURIComponent(
+          cleanPath.slice("/admin/orders/".length, -"/mark-paid".length),
+        );
+        return ok({
+          order: this.adminService.markOrderCodPaid(reference, claims),
+        });
+      }
+
+      if (
+        method === "PATCH" &&
+        cleanPath.startsWith("/admin/orders/") &&
         cleanPath.endsWith("/fulfilment")
       ) {
         const claims = requireAdminClaims(adminToken, [

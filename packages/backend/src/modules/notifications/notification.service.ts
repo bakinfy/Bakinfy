@@ -333,7 +333,9 @@ export class NotificationService {
       quantity: number;
     }[];
     guestToken?: string;
+    paymentMethod?: "razorpay" | "cod";
   }) {
+    const isCod = params.paymentMethod === "cod";
     const baseUrl = this.getPublicSiteUrl();
     const orderLink = params.guestToken
       ? `${baseUrl}/order/confirmation/${encodeURIComponent(params.publicReference)}?token=${encodeURIComponent(params.guestToken)}`
@@ -358,7 +360,7 @@ export class NotificationService {
       <div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#182D71;background:#F7F2E8;padding:24px;border-radius:12px;">
         <p style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#A66C4C;margin:0;">BAKINFY · 100% Eggless Bakery</p>
         <h1 style="margin:8px 0 12px;font-size:24px;">Thank you, ${escapeHtml(params.customerName)}!</h1>
-        <p style="margin:0 0 12px;color:#563B32;">Your order <strong>${escapeHtml(params.publicReference)}</strong> (${escapeHtml(formattedTotal)}) is confirmed and queued for fresh preparation.</p>
+        <p style="margin:0 0 12px;color:#563B32;">Your order <strong>${escapeHtml(params.publicReference)}</strong> (${escapeHtml(formattedTotal)}${isCod ? " · Cash on Delivery" : ""}) is confirmed and queued for fresh preparation.</p>
         <ul style="color:#182D71;padding-left:18px;">${itemsHtml}</ul>
         <p style="margin:12px 0;color:#563B32;font-size:13px;">Schedule: ${escapeHtml(params.deliveryDate)} · ${escapeHtml(params.deliverySlotLabel)}<br/>Location: ${escapeHtml(params.deliveryArea)}</p>
         <p style="margin:18px 0 8px;">
@@ -370,22 +372,16 @@ export class NotificationService {
     `;
 
     const textMessage = [
-      `BAKINFY Order Confirmed: ${params.publicReference}`,
-      `Hi ${params.customerName}, we received ${formattedTotal} for: ${itemsSummary}.`,
+      `BAKINFY Order Confirmed: ${params.publicReference}${isCod ? " (Cash on Delivery)" : ""}`,
+      isCod
+        ? `Hi ${params.customerName}, your COD order is confirmed. Pay ${formattedTotal} by cash/UPI on delivery for: ${itemsSummary}.`
+        : `Hi ${params.customerName}, we received ${formattedTotal} for: ${itemsSummary}.`,
       `Schedule: ${params.deliveryDate} (${params.deliverySlotLabel}) · ${params.deliveryArea}`,
       `View Order: ${orderLink}`,
       `Invoice PDF: ${invoiceLink}`,
     ].join("\n");
 
-    await Promise.all([
-      this.sendEmail({
-        eventType: "order_paid",
-        referenceCode: params.publicReference,
-        toEmail: params.customerEmail,
-        subject: `BAKINFY Order Confirmed · ${params.publicReference} (${formattedTotal})`,
-        html: emailHtml,
-        text: textMessage,
-      }),
+    const tasks: Promise<void>[] = [
       this.sendWhatsAppMessage({
         eventType: "order_paid",
         referenceCode: params.publicReference,
@@ -398,7 +394,22 @@ export class NotificationService {
           invoiceLink,
         ],
       }),
-    ]);
+    ];
+
+    if (params.customerEmail.trim().length > 0) {
+      tasks.push(
+        this.sendEmail({
+          eventType: "order_paid",
+          referenceCode: params.publicReference,
+          toEmail: params.customerEmail,
+          subject: `BAKINFY Order Confirmed · ${params.publicReference} (${formattedTotal}${isCod ? " COD" : ""})`,
+          html: emailHtml,
+          text: textMessage,
+        }),
+      );
+    }
+
+    await Promise.all(tasks);
   }
 
   async sendQuoteUpdatedNotifications(params: {

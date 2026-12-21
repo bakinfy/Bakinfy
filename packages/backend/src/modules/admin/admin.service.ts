@@ -1205,6 +1205,7 @@ export class AdminService {
     return {
       publicReference: found.publicReference,
       orderStatus: found.orderStatus,
+      paymentMethod: found.paymentMethod ?? "razorpay",
       paymentStatus: found.paymentStatus,
       fulfilmentStatus: found.fulfilmentStatus,
       subtotalPaise: found.subtotalPaise,
@@ -1264,6 +1265,20 @@ export class AdminService {
       summary: `Updated GST/Invoice billing profile (GSTIN: ${this.invoiceProfile.gstin}, Tax: ${this.invoiceProfile.gstPercent}%).`,
     });
     return this.invoiceProfile;
+  }
+
+  markOrderCodPaid(reference: string, actor?: AdminSessionClaims) {
+    const updated = this.checkoutService.markCodOrderPaidForAdmin(reference);
+    this.controlService.recordAudit({
+      actorEmail: actor?.email ?? "admin@bakinfy.com",
+      actorRole: actor?.staffRole ?? "owner",
+      action: "MARK_COD_ORDER_PAID",
+      targetType: "customer_order",
+      targetId: reference,
+      severity: "info",
+      summary: `Marked Cash on Delivery order ${reference} as paid (cash/UPI collected).`,
+    });
+    return updated;
   }
 
   updateOrderFulfilment(

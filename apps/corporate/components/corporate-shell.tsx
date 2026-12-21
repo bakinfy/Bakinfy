@@ -102,22 +102,22 @@ export function CorporateShell({ children }: { children: ReactNode }) {
 
       {/* Deep Navy Header Matching Footer */}
       <header className="bakinfy-glass-header-navy sticky top-0 z-40 border-b border-white/15 pt-[env(safe-area-inset-top)] text-ivory">
-        <div className="mx-auto flex h-13 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:h-[68px] sm:gap-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-13 w-full max-w-7xl items-center justify-between gap-1.5 px-3 sm:h-[68px] sm:gap-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="inline-flex min-h-10 shrink-0 items-center rounded-md px-1 py-1 text-ivory"
+            className="inline-flex min-h-10 shrink-0 items-center rounded-md px-0.5 py-1 text-ivory sm:px-1"
           >
-            <span className="font-display text-xl font-semibold tracking-[0.06em] text-ivory sm:text-3xl">
+            <span className="font-display text-lg font-semibold tracking-[0.05em] text-ivory sm:text-3xl sm:tracking-[0.06em]">
               BAKINFY
             </span>
           </Link>
 
-          <div className="flex items-center gap-2 sm:gap-5 lg:gap-6">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-5 lg:gap-6">
             <Suspense fallback={<div className="hidden h-11 w-96 lg:block" />}>
               <DesktopNavLinks items={headerNav} />
             </Suspense>
 
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <div className="hidden sm:block">
                 <HeaderLocationButton compact />
               </div>
@@ -126,7 +126,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                 href="/account"
                 aria-label="Sign in or view my orders"
                 title="Sign In / My Account"
-                className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 text-ivory transition-colors hover:border-gold hover:text-gold sm:px-3"
+                className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2 text-ivory transition-colors hover:border-gold hover:text-gold sm:px-3"
               >
                 <UserIcon className="size-4 shrink-0" />
                 <span className="hidden text-xs font-medium whitespace-nowrap lg:inline">
@@ -215,12 +215,12 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-4 sm:gap-8 lg:max-w-3xl">
+            <div className="grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-2 sm:gap-8 lg:max-w-3xl lg:grid-cols-4">
               <div>
                 <h2 className="text-xs font-semibold tracking-[0.14em] text-gold uppercase sm:text-sm">
                   Shop
                 </h2>
-                <ul className="mt-2 flex flex-col gap-0.5 text-[13px] text-ivory/90 sm:mt-3 sm:gap-2 sm:text-base">
+                <ul className="mt-2 flex flex-col gap-0.5 text-[13px] text-ivory/90 sm:mt-3 sm:gap-1.5 sm:text-sm">
                   <li>
                     <Link href={links.shop} className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
                       All Menu
@@ -258,7 +258,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                 <h2 className="text-xs font-semibold tracking-[0.14em] text-gold uppercase sm:text-sm">
                   Bakery
                 </h2>
-                <ul className="mt-2 flex flex-col gap-0.5 text-[13px] text-ivory/90 sm:mt-3 sm:gap-2 sm:text-base">
+                <ul className="mt-2 flex flex-col gap-0.5 text-[13px] text-ivory/90 sm:mt-3 sm:gap-1.5 sm:text-sm">
                   <li>
                     <Link href="/our-kitchen" className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
                       Our Kitchen
@@ -342,10 +342,10 @@ export function CorporateShell({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <div className="mt-6 overflow-hidden border-t border-white/10 pb-0 pt-4 text-center sm:mt-10 sm:pb-2 sm:pt-7">
+          <div className="mt-6 border-t border-white/10 pb-1 pt-4 text-center sm:mt-10 sm:pb-3 sm:pt-7">
             <p
               aria-hidden="true"
-              className="select-none bg-gradient-to-b from-ivory/35 via-ivory/18 to-ivory/[0.04] bg-clip-text font-display text-[clamp(2.4rem,13vw,11.5rem)] font-semibold leading-[0.86] tracking-[0.08em] text-transparent sm:tracking-[0.11em]"
+              className="select-none bg-gradient-to-b from-ivory/35 via-ivory/18 to-ivory/[0.06] bg-clip-text font-display text-[clamp(2.4rem,13vw,11.5rem)] font-semibold leading-[0.98] tracking-[0.08em] text-transparent sm:tracking-[0.11em]"
             >
               BAKINFY
             </p>

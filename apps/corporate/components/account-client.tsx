@@ -10,6 +10,7 @@ import { useStorefront } from "./storefront-provider";
 export interface AccountOrderSummary {
   publicReference: string;
   orderStatus: string;
+  paymentMethod?: "razorpay" | "cod";
   paymentStatus: string;
   fulfilmentStatus: string;
   subtotalPaise: number;
@@ -196,8 +197,12 @@ export function AccountClient({
                       {formatInrFromPaise(order.totalPaise)}
                     </p>
                     <span className="mt-1 inline-block rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-navy capitalize">
-                      {order.paymentStatus} ·{" "}
-                      {order.fulfilmentStatus.replace(/_/g, " ")}
+                      {order.paymentMethod === "cod"
+                        ? order.paymentStatus === "paid"
+                          ? "COD paid"
+                          : "COD"
+                        : order.paymentStatus}{" "}
+                      · {order.fulfilmentStatus.replace(/_/g, " ")}
                     </span>
                   </div>
                 </div>

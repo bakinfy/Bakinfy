@@ -17,6 +17,7 @@ interface AdminOrder {
   deliverySlotLabel: string;
   totalPaise: number;
   orderStatus: string;
+  paymentMethod?: "razorpay" | "cod";
   paymentStatus: string;
   fulfilmentStatus: string;
   items: readonly {
@@ -69,6 +70,16 @@ export default function AdminOrdersPage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ fulfilmentStatus: nextStatus }),
       },
+    );
+    if (res.ok) {
+      await loadOrders();
+    }
+  };
+
+  const markCodPaid = async (reference: string) => {
+    const res = await fetch(
+      `/api/admin/orders/${encodeURIComponent(reference)}/mark-paid`,
+      { method: "PATCH" },
     );
     if (res.ok) {
       await loadOrders();
@@ -133,8 +144,20 @@ export default function AdminOrdersPage() {
                     <span className="rounded-sm bg-background px-2.5 py-1 text-xs font-semibold text-navy capitalize">
                       Order: {order.orderStatus.replace(/_/g, " ")}
                     </span>
-                    <span className="rounded-sm bg-background px-2.5 py-1 text-xs font-semibold text-emerald-800 capitalize">
-                      Payment: {order.paymentStatus}
+                    <span
+                      className={`rounded-sm bg-background px-2.5 py-1 text-xs font-semibold capitalize ${
+                        order.paymentStatus === "paid"
+                          ? "text-emerald-800"
+                          : order.paymentMethod === "cod"
+                            ? "text-caramel"
+                            : "text-navy"
+                      }`}
+                    >
+                      {order.paymentMethod === "cod"
+                        ? order.paymentStatus === "paid"
+                          ? "COD: Paid"
+                          : "COD: Collect"
+                        : `Payment: ${order.paymentStatus}`}
                     </span>
                     <span className="rounded-sm bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground capitalize">
                       Kitchen: {order.fulfilmentStatus.replace(/_/g, " ")}
@@ -174,6 +197,17 @@ export default function AdminOrdersPage() {
                     >
                       Print Invoice
                     </Link>
+                    {order.paymentMethod === "cod" &&
+                    order.paymentStatus !== "paid" &&
+                    order.orderStatus !== "cancelled" ? (
+                      <button
+                        type="button"
+                        onClick={() => markCodPaid(order.publicReference)}
+                        className="inline-flex min-h-11 items-center rounded-lg border border-emerald-700/40 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100"
+                      >
+                        Mark Cash Collected
+                      </button>
+                    ) : null}
                     {action ? (
                       <button
                         type="button"

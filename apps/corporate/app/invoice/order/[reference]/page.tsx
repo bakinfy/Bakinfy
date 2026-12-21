@@ -27,6 +27,7 @@ interface InvoiceProfile {
 interface OrderInvoicePayload {
   publicReference: string;
   orderStatus: string;
+  paymentMethod?: "razorpay" | "cod";
   paymentStatus: string;
   fulfilmentStatus: string;
   subtotalPaise: number;
@@ -194,7 +195,9 @@ async function OrderInvoiceContent({
               Date: {new Date(order.createdAt).toLocaleDateString("en-IN")}
             </p>
             <p className="mt-1 inline-block rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-navy uppercase">
-              Payment: {order.paymentStatus}
+              {order.paymentMethod === "cod"
+                ? `COD (${order.paymentStatus})`
+                : `Payment: ${order.paymentStatus}`}
             </p>
           </div>
         </header>
