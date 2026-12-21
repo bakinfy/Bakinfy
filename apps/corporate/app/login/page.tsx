@@ -12,7 +12,7 @@ import {
 export const metadata: Metadata = {
   title: "Sign In",
   description:
-    "Sign in to BAKINFY with Phone OTP, Email OTP, or Google to view order history and GST invoices, or continue directly with Guest Checkout.",
+    "Sign in to BAKINFY with Google or Email OTP to view order history and GST invoices, or continue directly with Guest Checkout.",
   robots: { index: false, follow: true },
 };
 
@@ -33,6 +33,7 @@ async function CustomerLoginContent({
   }
 
   const authStatus = getSupabaseCustomerAuthStatus();
+  const phoneOtpEnabled = process.env.NEXT_PUBLIC_ENABLE_PHONE_OTP === "true";
 
   return (
     <CustomerLoginClient
@@ -40,6 +41,7 @@ async function CustomerLoginContent({
       missingEnvKeys={authStatus.missingEnvKeys}
       initialError={initialError}
       nextPath={nextPath}
+      phoneOtpEnabled={phoneOtpEnabled}
     />
   );
 }

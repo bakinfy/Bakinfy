@@ -694,7 +694,7 @@ export function CheckoutClient({
                   href="/login?next=%2Fcheckout"
                   className="font-semibold whitespace-nowrap text-navy underline hover:text-caramel"
                 >
-                  Sign in (Phone / Google)
+                  Sign in (Google / Email)
                 </Link>
               </span>
             )}

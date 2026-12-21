@@ -33,14 +33,16 @@ export function CustomerLoginClient({
   missingEnvKeys,
   initialError,
   nextPath,
+  phoneOtpEnabled = false,
 }: {
   supabaseConfigured: boolean;
   missingEnvKeys: readonly string[];
   initialError?: string;
   nextPath: string;
+  phoneOtpEnabled?: boolean;
 }) {
   const router = useRouter();
-  const [authMethod, setAuthMethod] = useState<"phone" | "email">("phone");
+  const [authMethod, setAuthMethod] = useState<"phone" | "email">("email");
 
   const [phone, setPhone] = useState("");
   const [phoneOtpSent, setPhoneOtpSent] = useState(false);
@@ -227,42 +229,78 @@ export function CustomerLoginClient({
         </div>
       ) : null}
 
-      {/* Primary Method Toggle: 1st Phone OTP, 2nd Email OTP */}
-      <div
-        role="tablist"
-        aria-label="Sign-in method"
-        className="grid grid-cols-2 rounded-xl border border-border bg-background p-1 text-xs font-semibold"
+      {/* 1. Continue with Google (Fastest 1-Tap Login — Active Now) */}
+      <a
+        href={
+          supabaseConfigured
+            ? `/api/auth/customer/google?next=${encodeURIComponent(nextPath)}`
+            : "#google-setup-required"
+        }
+        aria-disabled={!supabaseConfigured}
+        onClick={(e) => {
+          if (!supabaseConfigured) {
+            e.preventDefault();
+            setErrorMessage(
+              `Configure ${missingEnvKeys.join(" and ")} in your environment to enable Google Sign-In.`,
+            );
+          }
+        }}
+        className={`bakinfy-pressable inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-border bg-background px-5 py-3 text-sm font-semibold text-navy shadow-soft transition-colors ${
+          supabaseConfigured
+            ? "hover:border-gold hover:bg-surface"
+            : "cursor-not-allowed opacity-70"
+        }`}
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={authMethod === "phone"}
-          onClick={() => switchMethod("phone")}
-          className={`min-h-10 rounded-lg px-3 transition-colors ${
-            authMethod === "phone"
-              ? "bg-primary text-primary-foreground shadow-soft"
-              : "text-cocoa hover:text-navy"
-          }`}
-        >
-          Phone Number (OTP)
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={authMethod === "email"}
-          onClick={() => switchMethod("email")}
-          className={`min-h-10 rounded-lg px-3 transition-colors ${
-            authMethod === "email"
-              ? "bg-primary text-primary-foreground shadow-soft"
-              : "text-cocoa hover:text-navy"
-          }`}
-        >
-          Email (OTP)
-        </button>
+        <GoogleLogoMark />
+        <span>Continue with Google</span>
+      </a>
+
+      <div className="flex items-center gap-3 text-[11px] font-semibold tracking-[0.12em] text-cocoa uppercase">
+        <span className="h-px flex-1 bg-border" />
+        <span>
+          {phoneOtpEnabled ? "Or Sign In With OTP" : "Or Sign In With Email OTP"}
+        </span>
+        <span className="h-px flex-1 bg-border" />
       </div>
 
-      {/* 1. Phone OTP Form */}
-      {authMethod === "phone" ? (
+      {/* Show method tabs only once SMS Phone OTP is enabled */}
+      {phoneOtpEnabled ? (
+        <div
+          role="tablist"
+          aria-label="Sign-in method"
+          className="grid grid-cols-2 rounded-xl border border-border bg-background p-1 text-xs font-semibold"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={authMethod === "email"}
+            onClick={() => switchMethod("email")}
+            className={`min-h-10 rounded-lg px-3 transition-colors ${
+              authMethod === "email"
+                ? "bg-primary text-primary-foreground shadow-soft"
+                : "text-cocoa hover:text-navy"
+            }`}
+          >
+            Email (OTP)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={authMethod === "phone"}
+            onClick={() => switchMethod("phone")}
+            className={`min-h-10 rounded-lg px-3 transition-colors ${
+              authMethod === "phone"
+                ? "bg-primary text-primary-foreground shadow-soft"
+                : "text-cocoa hover:text-navy"
+            }`}
+          >
+            Phone Number (OTP)
+          </button>
+        </div>
+      ) : null}
+
+      {/* Phone OTP Form (hidden until NEXT_PUBLIC_ENABLE_PHONE_OTP=true) */}
+      {phoneOtpEnabled && authMethod === "phone" ? (
         !phoneOtpSent ? (
           <form onSubmit={handleSendPhoneOtp} className="flex flex-col gap-3">
             <label className="flex flex-col gap-1.5 text-xs font-medium text-navy">
@@ -391,38 +429,6 @@ export function CustomerLoginClient({
           </button>
         </form>
       )}
-
-      <div className="flex items-center gap-3 text-[11px] font-semibold tracking-[0.12em] text-cocoa uppercase">
-        <span className="h-px flex-1 bg-border" />
-        <span>Or Quick Social Login</span>
-        <span className="h-px flex-1 bg-border" />
-      </div>
-
-      {/* 3. Continue with Google (PKCE via Supabase Auth) */}
-      <a
-        href={
-          supabaseConfigured
-            ? `/api/auth/customer/google?next=${encodeURIComponent(nextPath)}`
-            : "#google-setup-required"
-        }
-        aria-disabled={!supabaseConfigured}
-        onClick={(e) => {
-          if (!supabaseConfigured) {
-            e.preventDefault();
-            setErrorMessage(
-              `Configure ${missingEnvKeys.join(" and ")} in your environment to enable Google Sign-In.`,
-            );
-          }
-        }}
-        className={`bakinfy-pressable inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-border bg-background px-5 py-3 text-sm font-semibold text-navy shadow-soft transition-colors ${
-          supabaseConfigured
-            ? "hover:border-gold hover:bg-surface"
-            : "cursor-not-allowed opacity-70"
-        }`}
-      >
-        <GoogleLogoMark />
-        <span>Continue with Google</span>
-      </a>
 
       {/* Optional Guest Checkout */}
       <div className="border-t border-border pt-5 flex flex-col gap-3">
