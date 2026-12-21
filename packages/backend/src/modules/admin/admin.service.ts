@@ -399,6 +399,78 @@ export class AdminService {
       const seedBySlug = new Map(
         SERVER_CATALOGUE_PRODUCTS.map((seed) => [seed.slug, seed]),
       );
+      const legacyPriceMigrations: Record<
+        string,
+        Record<string, { from: number; to: number }>
+      > = {
+        "black-forest-cake": {
+          "250 g": { from: 24900, to: 19900 },
+          "500 g": { from: 49900, to: 37900 },
+          "1 kg": { from: 69900, to: 74900 },
+        },
+        "pineapple-cake": {
+          "250 g": { from: 24900, to: 19900 },
+          "500 g": { from: 49900, to: 37900 },
+          "1 kg": { from: 69900, to: 74900 },
+        },
+        "butterscotch-cake": {
+          "250 g": { from: 24900, to: 19900 },
+          "500 g": { from: 49900, to: 37900 },
+          "1 kg": { from: 69900, to: 74900 },
+        },
+        "strawberry-cake": {
+          "250 g": { from: 24900, to: 21900 },
+          "500 g": { from: 49900, to: 39900 },
+          "1 kg": { from: 69900, to: 79900 },
+        },
+        "fresh-fruit-cake": {
+          "250 g": { from: 24900, to: 21900 },
+          "500 g": { from: 49900, to: 39900 },
+          "1 kg": { from: 69900, to: 79900 },
+        },
+        "chocolate-truffle-cake": {
+          "250 g": { from: 24900, to: 21900 },
+          "500 g": { from: 49900, to: 39900 },
+          "1 kg": { from: 69900, to: 79900 },
+        },
+        "oreo-cake": {
+          "250 g": { from: 24900, to: 23900 },
+          "500 g": { from: 49900, to: 44900 },
+          "1 kg": { from: 99900, to: 89900 },
+        },
+        "choco-chips-cake": {
+          "250 g": { from: 24900, to: 23900 },
+          "500 g": { from: 49900, to: 44900 },
+          "1 kg": { from: 99900, to: 89900 },
+        },
+        "kitkat-cake": {
+          "250 g": { from: 24900, to: 23900 },
+          "500 g": { from: 49900, to: 44900 },
+          "1 kg": { from: 99900, to: 89900 },
+        },
+        "belgian-chocolate-cake": {
+          "250 g": { from: 24900, to: 23900 },
+          "500 g": { from: 49900, to: 44900 },
+          "1 kg": { from: 99900, to: 89900 },
+        },
+        "red-velvet-cake": {
+          "250 g": { from: 24900, to: 23900 },
+          "500 g": { from: 49900, to: 44900 },
+          "1 kg": { from: 99900, to: 89900 },
+        },
+        "lotus-biscoff-cake": {
+          "250 g": { from: 24900, to: 23900 },
+          "500 g": { from: 49900, to: 44900 },
+          "1 kg": { from: 99900, to: 89900 },
+        },
+        "belgian-chocolate-pastry": { "1 Piece": { from: 6900, to: 5900 } },
+        "red-velvet-pastry": { "1 Piece": { from: 6900, to: 5900 } },
+        "lotus-biscoff-pastry": { "1 Piece": { from: 6900, to: 5900 } },
+        "pistachio-pastry": { "1 Piece": { from: 7900, to: 6900 } },
+        "ferrero-rocher-pastry": { "1 Piece": { from: 7900, to: 6900 } },
+        "kesar-falooda-pastry": { "1 Piece": { from: 7900, to: 6900 } },
+      };
+
       const mergedProducts = parsed.products.map((saved) => {
         const seed = seedBySlug.get(saved.slug);
         const seedHasStudioSet = Boolean(
@@ -408,10 +480,25 @@ export class AdminService {
           Array.isArray(saved.media) &&
           saved.media.length > 0 &&
           saved.media.every((m) => legacyStockUrls.has(m.url));
-        if (seed && seedHasStudioSet && savedOnlyLegacy) {
-          return { ...saved, media: seed.media };
+        const base =
+          seed && seedHasStudioSet && savedOnlyLegacy
+            ? { ...saved, media: seed.media }
+            : saved;
+
+        const priceRule = legacyPriceMigrations[base.slug];
+        if (!priceRule || !Array.isArray(base.variants)) {
+          return base;
         }
-        return saved;
+        let changed = false;
+        const updatedVariants = base.variants.map((variant) => {
+          const rule = priceRule[variant.label];
+          if (rule && variant.amountPaise === rule.from) {
+            changed = true;
+            return { ...variant, amountPaise: rule.to };
+          }
+          return variant;
+        });
+        return changed ? { ...base, variants: updatedVariants } : base;
       });
       this.products.splice(0, this.products.length, ...mergedProducts);
     }

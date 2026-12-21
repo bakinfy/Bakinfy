@@ -102,9 +102,9 @@ describe("M5 Checkout, Razorpay Sandbox & Guest Order Security", () => {
       });
       assert.equal(pickupRes.statusCode, 201);
       assert.equal(pickupRes.json().data.deliveryPaise, 0);
-      assert.equal(pickupRes.json().data.totalPaise, 49900);
+      assert.equal(pickupRes.json().data.totalPaise, 44900);
 
-      // Create guest home delivery order (500 g Belgian Chocolate Cake = 49900 paise + Lanka 4900 paise = 54800 paise)
+      // Create guest home delivery order (500 g Belgian Chocolate Cake = 44900 paise + Lanka 4900 paise = 49800 paise)
       const createRes = await app.inject({
         method: "POST",
         url: "/v1/checkout/orders",
@@ -129,9 +129,9 @@ describe("M5 Checkout, Razorpay Sandbox & Guest Order Security", () => {
       });
       assert.equal(createRes.statusCode, 201);
       const created = createRes.json().data;
-      assert.equal(created.subtotalPaise, 49900);
+      assert.equal(created.subtotalPaise, 44900);
       assert.equal(created.deliveryPaise, 4900);
-      assert.equal(created.totalPaise, 54800);
+      assert.equal(created.totalPaise, 49800);
       assert.ok(created.publicReference.startsWith("ORD-"));
       assert.ok(created.guestToken.length >= 32);
 
@@ -212,7 +212,7 @@ describe("M5 Checkout, Razorpay Sandbox & Guest Order Security", () => {
       const orderDetail = authOrderRes.json().data;
       assert.equal(orderDetail.orderStatus, "confirmed");
       assert.equal(orderDetail.paymentStatus, "paid");
-      assert.equal(orderDetail.totalPaise, 54800);
+      assert.equal(orderDetail.totalPaise, 49800);
 
       // Webhook deduplication using rawBody HMAC
       const rawWebhook = JSON.stringify({ event: "payment.captured" });
@@ -298,7 +298,7 @@ describe("M5 Checkout, Razorpay Sandbox & Guest Order Security", () => {
       });
       assert.equal(lowPreview.statusCode, 400);
 
-      // Valid subtotal (₹499 -> 10% = ₹50 discount)
+      // Valid subtotal (₹399 -> 10% = ₹39.90 discount)
       const validPreview = await app.inject({
         method: "POST",
         url: "/v1/checkout/coupon-preview",
@@ -314,9 +314,9 @@ describe("M5 Checkout, Razorpay Sandbox & Guest Order Security", () => {
         },
       });
       assert.equal(validPreview.statusCode, 200);
-      assert.equal(validPreview.json().data.discountPaise, 4990);
+      assert.equal(validPreview.json().data.discountPaise, 3990);
 
-      // Checkout order with FIRST10 -> subtotal 49900 - discount 4990 + pickup 0 = 44910
+      // Checkout order with FIRST10 -> subtotal 39900 - discount 3990 + pickup 0 = 35910
       const adminSvc = app.get(AdminService);
       const testOutlet = adminSvc.createOutlet({
         name: "BAKINFY Lanka Boutique",
@@ -353,8 +353,8 @@ describe("M5 Checkout, Razorpay Sandbox & Guest Order Security", () => {
       });
       assert.equal(orderRes.statusCode, 201);
       const orderData = orderRes.json().data;
-      assert.equal(orderData.discountPaise, 4990);
-      assert.equal(orderData.totalPaise, 44910);
+      assert.equal(orderData.discountPaise, 3990);
+      assert.equal(orderData.totalPaise, 35910);
 
       // Verify payment (triggers NotificationService email + WhatsApp log entries)
       const verifyRes = await app.inject({

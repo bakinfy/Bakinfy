@@ -408,35 +408,37 @@ function cheesecakeSlice(
   };
 }
 
-const CLASSIC_CAKE: readonly [number, number, number] = [24900, 49900, 69900];
+const CLASSIC_CAKE_TIER_A: readonly [number, number, number] = [19900, 37900, 74900];
+const CLASSIC_CAKE_TIER_B: readonly [number, number, number] = [21900, 39900, 79900];
+const SIGNATURE_CAKE: readonly [number, number, number] = [23900, 44900, 89900];
 const PREMIUM_CAKE: readonly [number, number, number] = [24900, 49900, 99900];
 
 export const SERVER_CATALOGUE_PRODUCTS: readonly ServerCatalogueProduct[] = [
-  // Whole Cakes — Classic (₹249 / ₹499 / ₹699)
-  cake("black-forest-cake", "Black Forest Cake", "Classic", "Chocolate sponge with rich cream and cherries.", CLASSIC_CAKE, "/images/hero-showcase.jpg", 1),
-  cake("pineapple-cake", "Pineapple Cake", "Classic", "Fresh pineapple with light creamy frosting.", CLASSIC_CAKE, "/images/cat-cakes.jpg", 2),
-  cake("butterscotch-cake", "Butterscotch Cake", "Classic", "Rich butterscotch with caramel crunch.", CLASSIC_CAKE, "/images/cat-custom-cakes.jpg", 3),
-  cake("strawberry-cake", "Strawberry Cake", "Classic", "Soft fruity sponge with real strawberry flavour.", CLASSIC_CAKE, "/images/cat-cakes.jpg", 4),
-  cake("fresh-fruit-cake", "Fresh Fruit Cake", "Classic", "Creamy cake topped with fresh seasonal fruits.", CLASSIC_CAKE, "/images/cat-cakes.jpg", 5),
-  cake("chocolate-truffle-cake", "Chocolate Truffle Cake", "Classic", "Indulgent chocolate cake with silky truffle finish.", CLASSIC_CAKE, "/images/hero-showcase.jpg", 6, true),
+  // Whole Cakes — Classic (₹199/₹379/₹749 and ₹219/₹399/₹799)
+  cake("black-forest-cake", "Black Forest Cake", "Classic", "Chocolate sponge with rich cream and cherries.", CLASSIC_CAKE_TIER_A, "/images/hero-showcase.jpg", 1),
+  cake("pineapple-cake", "Pineapple Cake", "Classic", "Fresh pineapple with light creamy frosting.", CLASSIC_CAKE_TIER_A, "/images/cat-cakes.jpg", 2),
+  cake("butterscotch-cake", "Butterscotch Cake", "Classic", "Rich butterscotch with caramel crunch.", CLASSIC_CAKE_TIER_A, "/images/cat-custom-cakes.jpg", 3),
+  cake("strawberry-cake", "Strawberry Cake", "Classic", "Soft fruity sponge with real strawberry flavour.", CLASSIC_CAKE_TIER_B, "/images/cat-cakes.jpg", 4),
+  cake("fresh-fruit-cake", "Fresh Fruit Cake", "Classic", "Creamy cake topped with fresh seasonal fruits.", CLASSIC_CAKE_TIER_B, "/images/cat-cakes.jpg", 5),
+  cake("chocolate-truffle-cake", "Chocolate Truffle Cake", "Classic", "Indulgent chocolate cake with silky truffle finish.", CLASSIC_CAKE_TIER_B, "/images/hero-showcase.jpg", 6, true),
 
-  // Whole Cakes — Signature (₹249 / ₹499 / ₹999)
-  cake("oreo-cake", "Oreo Cake", "Signature", "Cookies and cream cake with real Oreo crunch.", PREMIUM_CAKE, "/images/hero-showcase.jpg", 7),
-  cake("choco-chips-cake", "Choco Chips Cake", "Signature", "Rich chocolate cake loaded with crunchy choco chips.", PREMIUM_CAKE, "/images/hero-showcase.jpg", 8),
-  cake("kitkat-cake", "KitKat Cake", "Signature", "Chocolate cake with a crunchy KitKat wafer layer.", PREMIUM_CAKE, "/images/cat-brownies.jpg", 9),
-  cake("belgian-chocolate-cake", "Belgian Chocolate Cake", "Signature", "Decadent cake crafted with premium Belgian chocolate.", PREMIUM_CAKE, "/images/hero-showcase.jpg", 10, true),
+  // Whole Cakes — Signature (₹239 / ₹449 / ₹899)
+  cake("oreo-cake", "Oreo Cake", "Signature", "Cookies and cream cake with real Oreo crunch.", SIGNATURE_CAKE, "/images/hero-showcase.jpg", 7),
+  cake("choco-chips-cake", "Choco Chips Cake", "Signature", "Rich chocolate cake loaded with crunchy choco chips.", SIGNATURE_CAKE, "/images/hero-showcase.jpg", 8),
+  cake("kitkat-cake", "KitKat Cake", "Signature", "Chocolate cake with a crunchy KitKat wafer layer.", SIGNATURE_CAKE, "/images/cat-brownies.jpg", 9),
+  cake("belgian-chocolate-cake", "Belgian Chocolate Cake", "Signature", "Decadent cake crafted with premium Belgian chocolate.", SIGNATURE_CAKE, "/images/hero-showcase.jpg", 10, true),
   cake(
     "red-velvet-cake",
     "Red Velvet Cake",
     "Signature",
     "Classic red velvet with smooth cream cheese frosting.",
-    PREMIUM_CAKE,
+    SIGNATURE_CAKE,
     "/images/products/red-velvet-cake/1-hero.jpg",
     11,
     false,
     studioGallery("red-velvet-cake", "Red Velvet Cake"),
   ),
-  cake("lotus-biscoff-cake", "Lotus Biscoff Cake", "Signature", "Creamy cake with signature Lotus Biscoff flavour.", PREMIUM_CAKE, "/images/cat-custom-cakes.jpg", 12, true),
+  cake("lotus-biscoff-cake", "Lotus Biscoff Cake", "Signature", "Creamy cake with signature Lotus Biscoff flavour.", SIGNATURE_CAKE, "/images/cat-custom-cakes.jpg", 12, true),
 
   // Whole Cakes — Exotic (₹249 / ₹499 / ₹999)
   cake("ferrero-rocher-cake", "Ferrero Rocher Cake", "Exotic", "Premium hazelnut chocolate with Ferrero Rocher flavour.", PREMIUM_CAKE, "/images/hero-showcase.jpg", 13),
@@ -458,17 +460,17 @@ export const SERVER_CATALOGUE_PRODUCTS: readonly ServerCatalogueProduct[] = [
   pastry("oreo-pastry", "Oreo Pastry", "Signature", "Cookies-and-cream pastry with Oreo crunch.", 5900, 25),
   pastry("choco-chips-pastry", "Choco Chips Pastry", "Signature", "Chocolate pastry with crunchy choco chips.", 5900, 26),
   pastry("kitkat-pastry", "KitKat Pastry", "Signature", "Chocolate pastry layered with crispy wafer crunch.", 5900, 27),
-  pastry("belgian-chocolate-pastry", "Belgian Chocolate Pastry", "Signature", "Rich chocolate pastry finished with silky ganache.", 6900, 28),
-  pastry("red-velvet-pastry", "Red Velvet Pastry", "Signature", "Soft red velvet pastry with creamy frosting.", 6900, 29),
-  pastry("lotus-biscoff-pastry", "Lotus Biscoff Pastry", "Signature", "Caramel biscuit pastry with Biscoff cream.", 6900, 30),
+  pastry("belgian-chocolate-pastry", "Belgian Chocolate Pastry", "Signature", "Rich chocolate pastry finished with silky ganache.", 5900, 28),
+  pastry("red-velvet-pastry", "Red Velvet Pastry", "Signature", "Soft red velvet pastry with creamy frosting.", 5900, 29),
+  pastry("lotus-biscoff-pastry", "Lotus Biscoff Pastry", "Signature", "Caramel biscuit pastry with Biscoff cream.", 5900, 30),
 
   // Fresh Pastries — Exotic
-  pastry("pistachio-pastry", "Pistachio Pastry", "Exotic", "Rich nutty pastry with premium pistachio flavour.", 7900, 31),
-  pastry("ferrero-rocher-pastry", "Ferrero Rocher Pastry", "Exotic", "Premium hazelnut pastry with Ferrero Rocher flavour.", 7900, 32),
+  pastry("pistachio-pastry", "Pistachio Pastry", "Exotic", "Rich nutty pastry with premium pistachio flavour.", 6900, 31),
+  pastry("ferrero-rocher-pastry", "Ferrero Rocher Pastry", "Exotic", "Premium hazelnut pastry with Ferrero Rocher flavour.", 6900, 32),
   pastry("malai-kulfi-pastry", "Malai Kulfi Pastry", "Exotic", "Creamy pastry with authentic Kulfi notes.", 6900, 33),
   pastry("rasmalai-pastry", "Rasmalai Pastry", "Exotic", "Delicate pastry inspired by classic Rasmalai.", 6900, 34),
   pastry("mango-delight-pastry", "Mango Delight Pastry", "Exotic", "Fruity, refreshing pastry with real mango flavour.", 6900, 35),
-  pastry("kesar-falooda-pastry", "Kesar Falooda Pastry", "Exotic", "Aromatic saffron pastry with Kesar Falooda taste.", 7900, 36),
+  pastry("kesar-falooda-pastry", "Kesar Falooda Pastry", "Exotic", "Aromatic saffron pastry with Kesar Falooda taste.", 6900, 36),
 
   // Whole Cheesecakes (₹249 / ₹499 / ₹999)
   cheesecake("classic-new-york-cheesecake", "Classic New York Cheesecake", "Rich, creamy and timeless baked cheesecake.", "/images/cat-tiramisu.jpg", 37, true),

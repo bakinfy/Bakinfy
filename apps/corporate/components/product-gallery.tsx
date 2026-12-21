@@ -123,7 +123,7 @@ export function ProductGallery({
     <div className="flex flex-col-reverse gap-3 sm:flex-row">
       {items.length > 1 ? (
         <div
-          className="bakinfy-no-scrollbar flex gap-2.5 overflow-x-auto pb-1 sm:w-20 sm:flex-col sm:overflow-visible sm:pb-0"
+          className="bakinfy-no-scrollbar flex min-w-0 gap-2.5 overflow-x-auto pb-1 pr-1 sm:w-20 sm:shrink-0 sm:flex-col sm:overflow-visible sm:pb-0 sm:pr-0"
           role="group"
           aria-label={`Gallery thumbnails for ${title}`}
         >

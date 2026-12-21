@@ -1428,12 +1428,23 @@ export function CheckoutClient({
         </dl>
 
         {!bagItems.some((b) => b.slug === "lotus-biscoff-cheesecake-slice") ? (
-          <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-border bg-background p-3">
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-navy">
-                Lotus Biscoff Cheesecake Slice
-              </p>
-              <p className="text-[11px] text-cocoa">Add a single ₹79 chilled treat</p>
+          <div className="mt-4 flex items-center justify-between gap-2.5 rounded-xl border border-border bg-background p-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="relative size-11 shrink-0 overflow-hidden rounded-lg border border-border bg-surface">
+                <Image
+                  src="/images/cat-brownies.jpg"
+                  alt="Lotus Biscoff Cheesecake Slice"
+                  fill
+                  sizes="44px"
+                  className="object-cover"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-navy">
+                  Lotus Biscoff Cheesecake Slice
+                </p>
+                <p className="text-[11px] text-cocoa">Add a single ₹79 chilled treat</p>
+              </div>
             </div>
             <button
               type="button"

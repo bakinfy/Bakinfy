@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CANONICAL_APP_ORIGINS, formatInrFromPaise } from "@bakinfy/utilities";
 import {
   getDefaultVariant,
+  resolveOrderedGalleryMedia,
   type CatalogueProduct,
 } from "../lib/catalogue-data";
 import { BAKINFY_CONTACT } from "../lib/corporate-data";
@@ -53,11 +54,17 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
 
   const handleAddItem = () => {
     if (!activeVariant) return;
+    const primaryImageUrl =
+      resolveOrderedGalleryMedia(
+        product.media,
+        product.imageSrc,
+        product.imageAlt,
+      )[0]?.url || product.imageSrc;
     addToBag(
       {
         slug: product.slug,
         title: product.title,
-        imageSrc: product.imageSrc,
+        imageSrc: primaryImageUrl,
         variantId: activeVariant.id,
         variantLabel: activeVariant.label,
         packDetail: activeVariant.packDetail,
@@ -95,8 +102,8 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
   return (
     <>
       <div className="flex flex-col gap-6 pb-24 lg:pb-0">
-        {/* Price & SKU Summary */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4">
+        {/* Clean Price Summary (customer-facing, no internal SKU badge) */}
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4">
           <div>
             <p className="text-xs font-semibold tracking-[0.08em] text-cocoa uppercase">
               100% Eggless · Fresh Bake
@@ -108,17 +115,10 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
               </span>
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            {activeVariant ? (
-              <span className="rounded-sm bg-background px-2.5 py-1 font-mono text-xs text-cocoa">
-                {activeVariant.sampleSku}
-              </span>
-            ) : null}
-            <WishlistButton slug={product.slug} title={product.title} />
-          </div>
+          <WishlistButton slug={product.slug} title={product.title} />
         </div>
 
-        {/* Portion / Weight Chips with clear INR price */}
+        {/* Portion / Weight Chips — compact 3-up horizontal row on mobile & desktop */}
         <div>
           <p className="text-xs font-semibold tracking-[0.1em] text-cocoa uppercase">
             Select Weight / Pack Size
@@ -126,7 +126,13 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
           <div
             role="radiogroup"
             aria-label="Portion or pack size"
-            className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3"
+            className={`mt-2.5 grid gap-2 sm:gap-3 ${
+              product.variants.length === 1
+                ? "grid-cols-1"
+                : product.variants.length === 2
+                  ? "grid-cols-2"
+                  : "grid-cols-3"
+            }`}
           >
             {product.variants.map((variant) => {
               const isSelected = variant.id === activeVariant?.id;
@@ -138,24 +144,22 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
                   aria-checked={isSelected}
                   aria-label={`${variant.label} — ${formatInrFromPaise(variant.amountPaise)} (${variant.packDetail})`}
                   onClick={() => setSelectedVariantId(variant.id)}
-                  className={`flex min-h-14 flex-col items-start justify-center rounded-xl border px-4 py-3 text-left transition-colors ${
+                  className={`flex min-h-14 flex-col items-start justify-center rounded-xl border px-2.5 py-2.5 text-left transition-colors sm:px-4 sm:py-3 ${
                     isSelected
                       ? "border-navy bg-navy text-ivory"
-                      : "border-border bg-surface text-navy hover:border-gold"
+                      : "border-border bg-surface text-navy hover:border-navy/45"
                   }`}
                 >
-                  <div className="flex w-full items-center justify-between gap-2">
-                    <span className="text-sm font-semibold">{variant.label}</span>
-                    <span
-                      className={`font-sans text-sm font-bold tabular-nums ${
-                        isSelected ? "text-gold" : "text-navy"
-                      }`}
-                    >
-                      {formatInrFromPaise(variant.amountPaise)}
-                    </span>
-                  </div>
+                  <span className="text-xs font-semibold sm:text-sm">{variant.label}</span>
                   <span
-                    className={`mt-0.5 text-xs ${
+                    className={`mt-0.5 font-sans text-xs font-bold tabular-nums sm:text-sm ${
+                      isSelected ? "text-gold" : "text-navy"
+                    }`}
+                  >
+                    {formatInrFromPaise(variant.amountPaise)}
+                  </span>
+                  <span
+                    className={`hidden text-[11px] sm:mt-0.5 sm:block ${
                       isSelected ? "text-ivory/80" : "text-cocoa"
                     }`}
                   >
@@ -191,23 +195,7 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
           </div>
         ) : null}
 
-        {/* Bakingo-style Inline Delivery Location Selector */}
-        <div className="rounded-xl border border-border bg-surface p-4">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-navy">
-              Delivery Location
-            </span>
-            <span className="text-[11px] font-medium text-cocoa">
-              100% Eggless · Varanasi &amp; Expanding
-            </span>
-          </div>
-          <LocationSearchBox variant="inline" />
-          <p className="mt-2.5 text-xs text-cocoa">
-            Select your preferred delivery date, time slot, or ₹0 shop pickup at checkout.
-          </p>
-        </div>
-
-        {/* Single Clear Order CTA (morphs to stepper + Checkout once in bag) */}
+        {/* Single Clear Order CTA above delivery checker so buying stays above the fold */}
         <div ref={primaryCtaRef} className="flex flex-col gap-3">
           {matchingBagItem ? (
             <div className="flex items-center gap-3">
@@ -294,6 +282,22 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
               Customise multi-tier cake →
             </Link>
           </div>
+        </div>
+
+        {/* Inline Delivery Location Selector (placed cleanly below CTA) */}
+        <div className="rounded-xl border border-border bg-surface p-4">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-navy">
+              Delivery Location
+            </span>
+            <span className="text-[11px] font-medium text-cocoa">
+              100% Eggless · Varanasi &amp; Expanding
+            </span>
+          </div>
+          <LocationSearchBox variant="inline" />
+          <p className="mt-2.5 text-xs text-cocoa">
+            Select your preferred delivery date, time slot, or ₹0 shop pickup at checkout.
+          </p>
         </div>
       </div>
 

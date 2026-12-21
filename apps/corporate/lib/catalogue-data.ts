@@ -277,25 +277,27 @@ function buildCheesecakeSlice(params: {
   };
 }
 
-const CLASSIC_CAKE_PRICES: readonly [number, number, number] = [24900, 49900, 69900];
+const CLASSIC_CAKE_TIER_A_PRICES: readonly [number, number, number] = [19900, 37900, 74900];
+const CLASSIC_CAKE_TIER_B_PRICES: readonly [number, number, number] = [21900, 39900, 79900];
+const SIGNATURE_CAKE_PRICES: readonly [number, number, number] = [23900, 44900, 89900];
 const PREMIUM_CAKE_PRICES: readonly [number, number, number] = [24900, 49900, 99900];
 
 export const SAMPLE_CATALOGUE_PRODUCTS: readonly CatalogueProduct[] = [
-  // SECTION 1: WHOLE CAKES — Classic Cakes (₹249 / ₹499 / ₹699)
-  buildWholeCake({ slug: "black-forest-cake", title: "Black Forest Cake", tier: "Classic", shortDescription: "Chocolate sponge with rich cream and cherries.", prices: CLASSIC_CAKE_PRICES, imageSrc: "/images/hero-showcase.jpg", rank: 1 }),
-  buildWholeCake({ slug: "pineapple-cake", title: "Pineapple Cake", tier: "Classic", shortDescription: "Fresh pineapple with light creamy frosting.", prices: CLASSIC_CAKE_PRICES, imageSrc: "/images/cat-cakes.jpg", rank: 2 }),
-  buildWholeCake({ slug: "butterscotch-cake", title: "Butterscotch Cake", tier: "Classic", shortDescription: "Rich butterscotch with caramel crunch.", prices: CLASSIC_CAKE_PRICES, imageSrc: "/images/cat-custom-cakes.jpg", rank: 3 }),
-  buildWholeCake({ slug: "strawberry-cake", title: "Strawberry Cake", tier: "Classic", shortDescription: "Soft fruity sponge with real strawberry flavour.", prices: CLASSIC_CAKE_PRICES, imageSrc: "/images/cat-cakes.jpg", rank: 4 }),
-  buildWholeCake({ slug: "fresh-fruit-cake", title: "Fresh Fruit Cake", tier: "Classic", shortDescription: "Creamy cake topped with fresh seasonal fruits.", prices: CLASSIC_CAKE_PRICES, imageSrc: "/images/cat-cakes.jpg", rank: 5 }),
-  buildWholeCake({ slug: "chocolate-truffle-cake", title: "Chocolate Truffle Cake", tier: "Classic", shortDescription: "Indulgent chocolate cake with silky truffle finish.", prices: CLASSIC_CAKE_PRICES, imageSrc: "/images/hero-showcase.jpg", rank: 6, featured: true }),
+  // SECTION 1: WHOLE CAKES — Classic Cakes (₹199/₹379/₹749 and ₹219/₹399/₹799)
+  buildWholeCake({ slug: "black-forest-cake", title: "Black Forest Cake", tier: "Classic", shortDescription: "Chocolate sponge with rich cream and cherries.", prices: CLASSIC_CAKE_TIER_A_PRICES, imageSrc: "/images/hero-showcase.jpg", rank: 1 }),
+  buildWholeCake({ slug: "pineapple-cake", title: "Pineapple Cake", tier: "Classic", shortDescription: "Fresh pineapple with light creamy frosting.", prices: CLASSIC_CAKE_TIER_A_PRICES, imageSrc: "/images/cat-cakes.jpg", rank: 2 }),
+  buildWholeCake({ slug: "butterscotch-cake", title: "Butterscotch Cake", tier: "Classic", shortDescription: "Rich butterscotch with caramel crunch.", prices: CLASSIC_CAKE_TIER_A_PRICES, imageSrc: "/images/cat-custom-cakes.jpg", rank: 3 }),
+  buildWholeCake({ slug: "strawberry-cake", title: "Strawberry Cake", tier: "Classic", shortDescription: "Soft fruity sponge with real strawberry flavour.", prices: CLASSIC_CAKE_TIER_B_PRICES, imageSrc: "/images/cat-cakes.jpg", rank: 4 }),
+  buildWholeCake({ slug: "fresh-fruit-cake", title: "Fresh Fruit Cake", tier: "Classic", shortDescription: "Creamy cake topped with fresh seasonal fruits.", prices: CLASSIC_CAKE_TIER_B_PRICES, imageSrc: "/images/cat-cakes.jpg", rank: 5 }),
+  buildWholeCake({ slug: "chocolate-truffle-cake", title: "Chocolate Truffle Cake", tier: "Classic", shortDescription: "Indulgent chocolate cake with silky truffle finish.", prices: CLASSIC_CAKE_TIER_B_PRICES, imageSrc: "/images/hero-showcase.jpg", rank: 6, featured: true }),
 
-  // SECTION 1: WHOLE CAKES — Signature Cakes (₹249 / ₹499 / ₹999)
-  buildWholeCake({ slug: "oreo-cake", title: "Oreo Cake", tier: "Signature", shortDescription: "Cookies and cream cake with real Oreo crunch.", prices: PREMIUM_CAKE_PRICES, imageSrc: "/images/hero-showcase.jpg", rank: 7 }),
-  buildWholeCake({ slug: "choco-chips-cake", title: "Choco Chips Cake", tier: "Signature", shortDescription: "Rich chocolate cake loaded with crunchy choco chips.", prices: PREMIUM_CAKE_PRICES, imageSrc: "/images/hero-showcase.jpg", rank: 8 }),
-  buildWholeCake({ slug: "kitkat-cake", title: "KitKat Cake", tier: "Signature", shortDescription: "Chocolate cake with a crunchy KitKat wafer layer.", prices: PREMIUM_CAKE_PRICES, imageSrc: "/images/cat-brownies.jpg", rank: 9 }),
-  buildWholeCake({ slug: "belgian-chocolate-cake", title: "Belgian Chocolate Cake", tier: "Signature", shortDescription: "Decadent cake crafted with premium Belgian chocolate.", prices: PREMIUM_CAKE_PRICES, imageSrc: "/images/hero-showcase.jpg", rank: 10, featured: true }),
-  buildWholeCake({ slug: "red-velvet-cake", title: "Red Velvet Cake", tier: "Signature", shortDescription: "Classic red velvet with smooth cream cheese frosting.", prices: PREMIUM_CAKE_PRICES, imageSrc: "/images/cat-cakes.jpg", rank: 11 }),
-  buildWholeCake({ slug: "lotus-biscoff-cake", title: "Lotus Biscoff Cake", tier: "Signature", shortDescription: "Creamy cake with signature Lotus Biscoff flavour.", prices: PREMIUM_CAKE_PRICES, imageSrc: "/images/cat-custom-cakes.jpg", rank: 12, featured: true }),
+  // SECTION 1: WHOLE CAKES — Signature Cakes (₹239 / ₹449 / ₹899)
+  buildWholeCake({ slug: "oreo-cake", title: "Oreo Cake", tier: "Signature", shortDescription: "Cookies and cream cake with real Oreo crunch.", prices: SIGNATURE_CAKE_PRICES, imageSrc: "/images/hero-showcase.jpg", rank: 7 }),
+  buildWholeCake({ slug: "choco-chips-cake", title: "Choco Chips Cake", tier: "Signature", shortDescription: "Rich chocolate cake loaded with crunchy choco chips.", prices: SIGNATURE_CAKE_PRICES, imageSrc: "/images/hero-showcase.jpg", rank: 8 }),
+  buildWholeCake({ slug: "kitkat-cake", title: "KitKat Cake", tier: "Signature", shortDescription: "Chocolate cake with a crunchy KitKat wafer layer.", prices: SIGNATURE_CAKE_PRICES, imageSrc: "/images/cat-brownies.jpg", rank: 9 }),
+  buildWholeCake({ slug: "belgian-chocolate-cake", title: "Belgian Chocolate Cake", tier: "Signature", shortDescription: "Decadent cake crafted with premium Belgian chocolate.", prices: SIGNATURE_CAKE_PRICES, imageSrc: "/images/hero-showcase.jpg", rank: 10, featured: true }),
+  buildWholeCake({ slug: "red-velvet-cake", title: "Red Velvet Cake", tier: "Signature", shortDescription: "Classic red velvet with smooth cream cheese frosting.", prices: SIGNATURE_CAKE_PRICES, imageSrc: "/images/cat-cakes.jpg", rank: 11 }),
+  buildWholeCake({ slug: "lotus-biscoff-cake", title: "Lotus Biscoff Cake", tier: "Signature", shortDescription: "Creamy cake with signature Lotus Biscoff flavour.", prices: SIGNATURE_CAKE_PRICES, imageSrc: "/images/cat-custom-cakes.jpg", rank: 12, featured: true }),
 
   // SECTION 1: WHOLE CAKES — Exotic Cakes (₹249 / ₹499 / ₹999)
   buildWholeCake({ slug: "ferrero-rocher-cake", title: "Ferrero Rocher Cake", tier: "Exotic", shortDescription: "Premium hazelnut chocolate with Ferrero Rocher flavour.", prices: PREMIUM_CAKE_PRICES, imageSrc: "/images/hero-showcase.jpg", rank: 13 }),
@@ -317,17 +319,17 @@ export const SAMPLE_CATALOGUE_PRODUCTS: readonly CatalogueProduct[] = [
   buildPastry({ slug: "oreo-pastry", title: "Oreo Pastry", tier: "Signature", shortDescription: "Cookies-and-cream pastry with Oreo crunch.", pricePaise: 5900, imageSrc: "/images/cat-pastries.jpg", rank: 25 }),
   buildPastry({ slug: "choco-chips-pastry", title: "Choco Chips Pastry", tier: "Signature", shortDescription: "Chocolate pastry with crunchy choco chips.", pricePaise: 5900, imageSrc: "/images/cat-pastries.jpg", rank: 26 }),
   buildPastry({ slug: "kitkat-pastry", title: "KitKat Pastry", tier: "Signature", shortDescription: "Chocolate pastry layered with crispy wafer crunch.", pricePaise: 5900, imageSrc: "/images/cat-pastries.jpg", rank: 27 }),
-  buildPastry({ slug: "belgian-chocolate-pastry", title: "Belgian Chocolate Pastry", tier: "Signature", shortDescription: "Rich chocolate pastry finished with silky ganache.", pricePaise: 6900, imageSrc: "/images/cat-pastries.jpg", rank: 28 }),
-  buildPastry({ slug: "red-velvet-pastry", title: "Red Velvet Pastry", tier: "Signature", shortDescription: "Soft red velvet pastry with creamy frosting.", pricePaise: 6900, imageSrc: "/images/cat-pastries.jpg", rank: 29 }),
-  buildPastry({ slug: "lotus-biscoff-pastry", title: "Lotus Biscoff Pastry", tier: "Signature", shortDescription: "Caramel biscuit pastry with Biscoff cream.", pricePaise: 6900, imageSrc: "/images/cat-pastries.jpg", rank: 30 }),
+  buildPastry({ slug: "belgian-chocolate-pastry", title: "Belgian Chocolate Pastry", tier: "Signature", shortDescription: "Rich chocolate pastry finished with silky ganache.", pricePaise: 5900, imageSrc: "/images/cat-pastries.jpg", rank: 28 }),
+  buildPastry({ slug: "red-velvet-pastry", title: "Red Velvet Pastry", tier: "Signature", shortDescription: "Soft red velvet pastry with creamy frosting.", pricePaise: 5900, imageSrc: "/images/cat-pastries.jpg", rank: 29 }),
+  buildPastry({ slug: "lotus-biscoff-pastry", title: "Lotus Biscoff Pastry", tier: "Signature", shortDescription: "Caramel biscuit pastry with Biscoff cream.", pricePaise: 5900, imageSrc: "/images/cat-pastries.jpg", rank: 30 }),
 
   // SECTION 2: FRESH PASTRIES — Exotic Pastries
-  buildPastry({ slug: "pistachio-pastry", title: "Pistachio Pastry", tier: "Exotic", shortDescription: "Rich nutty pastry with premium pistachio flavour.", pricePaise: 7900, imageSrc: "/images/cat-pastries.jpg", rank: 31 }),
-  buildPastry({ slug: "ferrero-rocher-pastry", title: "Ferrero Rocher Pastry", tier: "Exotic", shortDescription: "Premium hazelnut pastry with Ferrero Rocher flavour.", pricePaise: 7900, imageSrc: "/images/cat-pastries.jpg", rank: 32 }),
+  buildPastry({ slug: "pistachio-pastry", title: "Pistachio Pastry", tier: "Exotic", shortDescription: "Rich nutty pastry with premium pistachio flavour.", pricePaise: 6900, imageSrc: "/images/cat-pastries.jpg", rank: 31 }),
+  buildPastry({ slug: "ferrero-rocher-pastry", title: "Ferrero Rocher Pastry", tier: "Exotic", shortDescription: "Premium hazelnut pastry with Ferrero Rocher flavour.", pricePaise: 6900, imageSrc: "/images/cat-pastries.jpg", rank: 32 }),
   buildPastry({ slug: "malai-kulfi-pastry", title: "Malai Kulfi Pastry", tier: "Exotic", shortDescription: "Creamy pastry with authentic Kulfi notes.", pricePaise: 6900, imageSrc: "/images/cat-pastries.jpg", rank: 33 }),
   buildPastry({ slug: "rasmalai-pastry", title: "Rasmalai Pastry", tier: "Exotic", shortDescription: "Delicate pastry inspired by classic Rasmalai.", pricePaise: 6900, imageSrc: "/images/cat-pastries.jpg", rank: 34 }),
   buildPastry({ slug: "mango-delight-pastry", title: "Mango Delight Pastry", tier: "Exotic", shortDescription: "Fruity, refreshing pastry with real mango flavour.", pricePaise: 6900, imageSrc: "/images/cat-pastries.jpg", rank: 35 }),
-  buildPastry({ slug: "kesar-falooda-pastry", title: "Kesar Falooda Pastry", tier: "Exotic", shortDescription: "Aromatic saffron pastry with Kesar Falooda taste.", pricePaise: 7900, imageSrc: "/images/cat-pastries.jpg", rank: 36 }),
+  buildPastry({ slug: "kesar-falooda-pastry", title: "Kesar Falooda Pastry", tier: "Exotic", shortDescription: "Aromatic saffron pastry with Kesar Falooda taste.", pricePaise: 6900, imageSrc: "/images/cat-pastries.jpg", rank: 36 }),
 
   // SECTION 3: WHOLE CHEESECAKES (₹249 / ₹499 / ₹999)
   buildWholeCheesecake({ slug: "classic-new-york-cheesecake", title: "Classic New York Cheesecake", shortDescription: "Rich, creamy and timeless baked cheesecake.", imageSrc: "/images/cat-tiramisu.jpg", rank: 37, featured: true }),
