@@ -1,8 +1,8 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { formatInrFromPaise } from "@bakinfy/utilities";
 import { ArrowRightIcon } from "./icons";
 import { useStorefront } from "./storefront-provider";
@@ -38,8 +38,26 @@ export function CartClearanceSpacer() {
   return <div aria-hidden="true" className="h-24 w-full shrink-0" />;
 }
 
+function CheckoutBarButton() {
+  const [opening, setOpening] = useState(false);
+
+  return (
+    <Link
+      href="/checkout"
+      prefetch={true}
+      aria-busy={opening}
+      onClick={() => setOpening(true)}
+      className="bakinfy-pressable inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gold px-4 py-2 text-xs font-semibold tracking-[0.08em] text-navy uppercase shadow-soft"
+    >
+      <span>{opening ? "Opening…" : "Checkout"}</span>
+      <ArrowRightIcon className="size-3.5" />
+    </Link>
+  );
+}
+
 export function FloatingCheckoutBar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { totalBagCount, subtotalPaise, setBagOpen } = useStorefront();
   const hydrated = useSyncExternalStore(
     noopSubscribe,
@@ -47,16 +65,23 @@ export function FloatingCheckoutBar() {
     () => false,
   );
 
-  if (!hydrated || totalBagCount <= 0) {
-    return null;
-  }
+  const isHidden =
+    !hydrated ||
+    totalBagCount <= 0 ||
+    HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
-  if (HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+  // Pre-warm /checkout immediately when the user adds an item so tap-to-checkout is instant
+  useEffect(() => {
+    if (!hydrated || totalBagCount <= 0) return;
+    router.prefetch("/checkout");
+  }, [hydrated, totalBagCount, router]);
+
+  if (isHidden) {
     return null;
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 pointer-events-none">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-4">
       <div
         role="region"
         aria-label="Quick checkout bar"
@@ -78,13 +103,7 @@ export function FloatingCheckoutBar() {
           </p>
         </button>
 
-        <Link
-          href="/checkout"
-          className="bakinfy-pressable inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gold px-4 py-2 text-xs font-semibold tracking-[0.08em] text-navy uppercase shadow-soft"
-        >
-          <span>Checkout</span>
-          <ArrowRightIcon className="size-3.5" />
-        </Link>
+        <CheckoutBarButton key={pathname} />
       </div>
     </div>
   );

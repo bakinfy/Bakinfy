@@ -444,6 +444,7 @@ export function BagDrawer({
                     <>
                       <Link
                         href="/checkout"
+                        prefetch={true}
                         onClick={() => setBagOpen(false)}
                         className="bakinfy-pressable inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
                       >
