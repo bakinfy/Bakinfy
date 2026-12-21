@@ -224,8 +224,16 @@ export function CheckoutClient({
         // Ignore storage access errors
       }
     });
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        setIsSubmitting(false);
+        setIsVerifying(false);
+      }
+    };
+    window.addEventListener("pageshow", onPageShow);
     return () => {
       active = false;
+      window.removeEventListener("pageshow", onPageShow);
     };
   }, []);
 
@@ -1486,21 +1494,52 @@ export function CheckoutClient({
             ) : null}
 
             <div className="mt-6 flex flex-col gap-3">
+              {pendingPayment.razorpay.mode === "razorpay_sandbox" ? (
+                <p className="rounded-lg border border-gold/50 bg-background px-3 py-2 text-[11px] leading-5 text-cocoa">
+                  <strong className="text-navy">Test Mode:</strong> Real GPay QR &amp; real
+                  cards won&apos;t work here. Enter UPI ID{" "}
+                  <span className="font-mono font-semibold text-navy">
+                    success@razorpay
+                  </span>{" "}
+                  or test card{" "}
+                  <span className="font-mono font-semibold text-navy">
+                    4111 1111 1111 1111
+                  </span>{" "}
+                  (any future expiry &amp; CVV).
+                </p>
+              ) : null}
+
               {pendingPayment.razorpay.mode &&
               pendingPayment.razorpay.mode !== "local_sandbox" ? (
-                <button
-                  type="button"
-                  disabled={isVerifying}
-                  onClick={handleRazorpayModal}
-                  className="bakinfy-pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-60"
-                >
-                  <CheckCircleIcon className="size-4" />
-                  <span>
-                    {isVerifying
-                      ? "Waiting for Razorpay…"
-                      : "Pay Securely via Razorpay (UPI / Card)"}
-                  </span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    disabled={isVerifying}
+                    onClick={handleRazorpayModal}
+                    className="bakinfy-pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+                  >
+                    <CheckCircleIcon className="size-4" />
+                    <span>
+                      {isVerifying
+                        ? "Waiting for Razorpay…"
+                        : "Pay Securely via Razorpay (UPI / Card)"}
+                    </span>
+                  </button>
+                  {isVerifying ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsVerifying(false);
+                        setErrorMessage(
+                          "Payment popup reset. Tap Pay Securely above to reopen Razorpay.",
+                        );
+                      }}
+                      className="text-xs font-medium text-cocoa underline hover:text-navy"
+                    >
+                      Popup didn&apos;t open or returned from app? Tap to reset
+                    </button>
+                  ) : null}
+                </>
               ) : (
                 <>
                   <button
@@ -1527,6 +1566,18 @@ export function CheckoutClient({
                   </button>
                 </>
               )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingPayment(null);
+                  setIsVerifying(false);
+                  setErrorMessage("");
+                }}
+                className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-navy hover:border-gold"
+              >
+                Back to Checkout / Edit Order
+              </button>
             </div>
           </div>
         </div>
