@@ -7,7 +7,6 @@ import {
   type CatalogueCategoryMeta,
   type CatalogueProduct,
 } from "../lib/catalogue-data";
-import { LocationAvailabilityBar } from "./location-availability-bar";
 import { getProductTier, MenuSectionsGrid } from "./menu-sections-grid";
 import {
   buildShopFilterHref,
@@ -124,8 +123,6 @@ export function ShopInstantCatalog({
 
   return (
     <div className="mt-3.5 sm:mt-5">
-      <LocationAvailabilityBar />
-
       {/* Clean Desktop Split-Rail + Mobile Single Sleek Filter Rail */}
       <div className="mt-2 md:mt-6 md:grid md:grid-cols-[204px_minmax(0,1fr)] md:items-start md:gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside

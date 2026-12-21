@@ -10,7 +10,6 @@ import {
 } from "../lib/catalogue-data";
 import { BAKINFY_CONTACT } from "../lib/corporate-data";
 import { ArrowRightIcon } from "./icons";
-import { LocationSearchBox } from "./location-search-box";
 import { useStorefront } from "./storefront-provider";
 import { WishlistButton } from "./wishlist-button";
 
@@ -282,22 +281,6 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
               Customise multi-tier cake →
             </Link>
           </div>
-        </div>
-
-        {/* Inline Delivery Location Selector (placed cleanly below CTA) */}
-        <div className="rounded-xl border border-border bg-surface p-4">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-navy">
-              Delivery Location
-            </span>
-            <span className="text-[11px] font-medium text-cocoa">
-              100% Eggless · Varanasi &amp; Expanding
-            </span>
-          </div>
-          <LocationSearchBox variant="inline" />
-          <p className="mt-2.5 text-xs text-cocoa">
-            Select your preferred delivery date, time slot, or ₹0 shop pickup at checkout.
-          </p>
         </div>
       </div>
 

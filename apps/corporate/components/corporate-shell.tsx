@@ -20,11 +20,9 @@ import { FloatingWhatsAppDongle } from "./floating-whatsapp-dongle";
 import { FooterLegalMeta } from "./footer-legal-meta";
 import {
   HeaderBagButton,
-  HeaderLocationButton,
   HeaderSearchButton,
 } from "./header-actions";
 import { UserIcon } from "./icons";
-import { LocationModal } from "./location-modal";
 import { MobileNavDrawer } from "./mobile-nav-drawer";
 import { SearchModalServer } from "./search-modal-server";
 
@@ -118,9 +116,6 @@ export function CorporateShell({ children }: { children: ReactNode }) {
             </Suspense>
 
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-              <div className="hidden sm:block">
-                <HeaderLocationButton compact />
-              </div>
               <HeaderSearchButton />
               <Link
                 href="/account"
@@ -140,11 +135,6 @@ export function CorporateShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </div>
-
-        {/* Clean Mobile Location Sub-Bar (keeps main brand bar uncrowded on phones) */}
-        <div className="border-t border-white/10 bg-[#122359] px-4 sm:hidden">
-          <HeaderLocationButton fullWidth />
-        </div>
       </header>
 
       <Suspense fallback={null}>
@@ -152,7 +142,6 @@ export function CorporateShell({ children }: { children: ReactNode }) {
       </Suspense>
       <FloatingCheckoutBar />
       <FloatingWhatsAppDongle />
-      <LocationModal />
       <Suspense fallback={null}>
         <SearchModalServer />
       </Suspense>

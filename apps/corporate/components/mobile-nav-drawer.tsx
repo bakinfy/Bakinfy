@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavItem } from "./corporate-shell";
-import { ArrowUpRightIcon, CloseIcon, MapPinIcon, MenuIcon, SearchIcon } from "./icons";
+import { ArrowUpRightIcon, CloseIcon, MenuIcon, SearchIcon } from "./icons";
 import { useStorefront } from "./storefront-provider";
 
 export function MobileNavDrawer({
@@ -19,8 +19,6 @@ export function MobileNavDrawer({
     isMobileNavOpen: open,
     setMobileNavOpen: setOpen,
     setSearchOpen,
-    setLocationModalOpen,
-    selectedLocation,
   } = useStorefront();
   const pathname = usePathname();
   const prevPathnameRef = useRef(pathname);
@@ -127,30 +125,17 @@ export function MobileNavDrawer({
               </button>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="mt-4">
               <button
                 type="button"
                 onClick={() => {
                   setOpen(false);
                   setSearchOpen(true);
                 }}
-                className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-semibold text-navy hover:border-gold"
+                className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-navy hover:border-gold"
               >
                 <SearchIcon className="size-3.5" />
                 <span>Search Menu</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  setLocationModalOpen(true);
-                }}
-                className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-semibold text-navy hover:border-gold"
-              >
-                <MapPinIcon className="size-3.5 text-caramel" />
-                <span className="truncate">
-                  {selectedLocation ? selectedLocation.pincode || selectedLocation.label : "Set Location"}
-                </span>
               </button>
             </div>
 
