@@ -88,7 +88,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
     { label: "Fresh Pastries", href: links.categoryUrl("pastries") },
     { label: "Whole Cheesecakes", href: links.categoryUrl("cheesecakes") },
     { label: "Cheesecake Slices", href: links.categoryUrl("cheesecake-slices") },
-    { label: "My Account & Orders", href: "/account" },
+    { label: "Sign In / My Orders", href: "/account" },
     { label: "About", href: "/about" },
     { label: "Contact", href: "/contact" },
   ];
@@ -124,11 +124,14 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               <HeaderSearchButton />
               <Link
                 href="/account"
-                aria-label="My account and orders"
-                title="My Account & Orders"
-                className="hidden size-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-ivory transition-colors hover:border-gold hover:text-gold sm:inline-flex"
+                aria-label="Sign in or view my orders"
+                title="Sign In / My Account"
+                className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 text-ivory transition-colors hover:border-gold hover:text-gold sm:px-3"
               >
-                <UserIcon className="size-4" />
+                <UserIcon className="size-4 shrink-0" />
+                <span className="hidden text-xs font-medium whitespace-nowrap lg:inline">
+                  Sign In
+                </span>
               </Link>
               <HeaderBagButton />
               <Suspense fallback={null}>
@@ -279,6 +282,11 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                   <li>
                     <Link href="/track-order" className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
                       Track Order
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/account" className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
+                      Sign In / My Orders
                     </Link>
                   </li>
                   <li>
