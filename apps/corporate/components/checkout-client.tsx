@@ -55,6 +55,10 @@ interface CreatedOrderInfo {
 
 interface RazorpayCheckoutInstance {
   open: () => void;
+  on?: (
+    event: string,
+    handler: (response: { error?: { description?: string; reason?: string } }) => void,
+  ) => void;
 }
 
 declare global {
@@ -63,17 +67,34 @@ declare global {
   }
 }
 
+let razorpayScriptPromise: Promise<boolean> | null = null;
+
 function loadRazorpayCheckoutScript(): Promise<boolean> {
   if (typeof window === "undefined") return Promise.resolve(false);
   if (window.Razorpay) return Promise.resolve(true);
-  return new Promise((resolve) => {
+  if (razorpayScriptPromise) return razorpayScriptPromise;
+  const existing = document.querySelector<HTMLScriptElement>(
+    'script[src="https://checkout.razorpay.com/v1/checkout.js"]',
+  );
+  if (existing) {
+    razorpayScriptPromise = new Promise((resolve) => {
+      existing.addEventListener("load", () => resolve(true), { once: true });
+      existing.addEventListener("error", () => resolve(false), { once: true });
+    });
+    return razorpayScriptPromise;
+  }
+  razorpayScriptPromise = new Promise((resolve) => {
     const script = document.createElement("script");
     script.src = "https://checkout.razorpay.com/v1/checkout.js";
     script.async = true;
     script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
+    script.onerror = () => {
+      razorpayScriptPromise = null;
+      resolve(false);
+    };
     document.body.appendChild(script);
   });
+  return razorpayScriptPromise;
 }
 
 const CUSTOMER_PROFILE_STORAGE_KEY = "bakinfy_customer_profile_v1";
@@ -384,36 +405,51 @@ export function CheckoutClient({
           razorpay_payment_id: string;
           razorpay_signature: string;
         }) => {
-          const res = await fetch("/api/checkout/verify", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              publicReference: orderInfo.publicReference,
-              razorpayOrderId: response.razorpay_order_id,
-              razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySignature: response.razorpay_signature,
-              guestToken: orderInfo.guestToken,
-            }),
-          });
-          const payload = (await res.json()) as { error?: { message?: string } };
-          if (!res.ok) {
+          try {
+            const res = await fetch("/api/checkout/verify", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                publicReference: orderInfo.publicReference,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+                guestToken: orderInfo.guestToken,
+              }),
+            });
+            const payload = (await res.json()) as { error?: { message?: string } };
+            if (!res.ok) {
+              setErrorMessage(
+                payload.error?.message ?? "Payment signature verification failed.",
+              );
+              setIsVerifying(false);
+              return;
+            }
+            clearBag();
+            router.push(
+              `/order/confirmation/${encodeURIComponent(
+                orderInfo.publicReference,
+              )}?token=${encodeURIComponent(orderInfo.guestToken)}`,
+            );
+          } catch {
             setErrorMessage(
-              payload.error?.message ?? "Payment signature verification failed.",
+              "Unable to verify payment right now. Your order reference is saved — please retry.",
             );
             setIsVerifying(false);
-            return;
           }
-          clearBag();
-          router.push(
-            `/order/confirmation/${encodeURIComponent(
-              orderInfo.publicReference,
-            )}?token=${encodeURIComponent(orderInfo.guestToken)}`,
-          );
         },
         modal: {
           ondismiss: () => setIsVerifying(false),
         },
         theme: { color: "#182D71" },
+      });
+      rzp.on?.("payment.failed", (failedEvent) => {
+        const desc =
+          failedEvent?.error?.description ??
+          failedEvent?.error?.reason ??
+          "Payment failed or was declined. Please retry.";
+        setErrorMessage(desc);
+        setIsVerifying(false);
       });
       rzp.open();
     } catch {

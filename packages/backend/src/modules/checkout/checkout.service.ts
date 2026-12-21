@@ -636,17 +636,24 @@ export class CheckoutService {
       });
       if (!rzpRes.ok) {
         const errBody = await rzpRes.text().catch(() => "");
+        if (rzpRes.status === 401) {
+          throw new CheckoutDomainError(
+            "PAYMENT_NOT_VERIFIED",
+            401,
+            "Razorpay authentication failed. Verify RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.",
+          );
+        }
         throw new CheckoutDomainError(
           "PAYMENT_NOT_VERIFIED",
-          502,
-          `Razorpay order creation failed (${rzpRes.status}): ${errBody || "Check RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET"}`,
+          500,
+          `Razorpay order creation failed (${rzpRes.status})${errBody ? `: ${errBody.slice(0, 180)}` : ""}`,
         );
       }
       const rzpJson = (await rzpRes.json()) as { id?: string };
       if (!rzpJson.id) {
         throw new CheckoutDomainError(
           "PAYMENT_NOT_VERIFIED",
-          502,
+          500,
           "Razorpay did not return a valid order ID",
         );
       }
