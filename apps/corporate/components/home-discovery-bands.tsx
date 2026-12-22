@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { formatInrFromPaise } from "@bakinfy/utilities";
+import { ViewAllPillLink } from "./home-rail-controls";
 import {
   getDefaultVariant,
   isUnoptimizedMediaUrl,
@@ -102,12 +103,7 @@ export function HomeCategoryStrip({
         >
           What are you craving?
         </h2>
-        <Link
-          href="/shop"
-          className="text-xs font-semibold text-cocoa hover:text-navy hover:underline"
-        >
-          View all
-        </Link>
+        <ViewAllPillLink href="/shop" label="View all" compact />
       </div>
 
       <ul className="mt-3.5 grid grid-cols-4 gap-2 sm:mt-4 sm:gap-5">

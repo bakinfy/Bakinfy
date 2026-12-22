@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CatalogueProduct } from "../lib/catalogue-data";
+import { HomeRailTrack, ViewAllPillLink } from "./home-rail-controls";
 import { ArrowRightIcon } from "./icons";
 import { ProductCard } from "./product-card";
 
@@ -60,7 +61,7 @@ export function HomeProductRail({
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3">
             {secondaryCtaLabel && secondaryCtaHref ? (
               <Link
                 href={secondaryCtaHref}
@@ -73,36 +74,58 @@ export function HomeProductRail({
                 {secondaryCtaLabel}
               </Link>
             ) : null}
-            <Link
+            <ViewAllPillLink
               href={ctaHref}
-              className={`inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold hover:underline ${
-                isDark ? "text-gold hover:text-ivory" : "text-navy hover:text-caramel"
-              }`}
-            >
-              <span>{ctaLabel}</span>
-              <ArrowRightIcon className="size-3.5" />
-            </Link>
+              label={ctaLabel}
+              variant={variant}
+            />
           </div>
         </div>
 
-        <div className="relative mt-5 sm:mt-7">
-          <ul className="bakinfy-no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 pr-6 sm:gap-5 sm:pr-0">
-            {products.map((product) => (
-              <li
-                key={product.slug}
-                className="w-[46vw] max-w-[260px] shrink-0 snap-start sm:w-[230px] lg:w-[270px]"
+        <HomeRailTrack label={heading} variant={variant}>
+          {products.map((product) => (
+            <li
+              key={product.slug}
+              className="w-[41.5vw] max-w-[260px] shrink-0 snap-start sm:w-[230px] lg:w-[270px]"
+            >
+              <ProductCard product={product} />
+            </li>
+          ))}
+
+          {/* End-of-rail View All card */}
+          <li className="flex w-[41.5vw] max-w-[260px] shrink-0 snap-start sm:w-[230px] lg:w-[270px]">
+            <Link
+              href={ctaHref}
+              className={`bakinfy-pressable group flex h-full w-full flex-col items-center justify-center rounded-xl border px-4 py-8 text-center transition-colors sm:rounded-2xl sm:px-6 ${
+                isDark
+                  ? "border-gold/35 bg-white/5 text-ivory hover:border-gold hover:bg-white/10"
+                  : "border-navy/15 bg-surface text-navy hover:border-navy hover:bg-navy hover:text-ivory"
+              }`}
+            >
+              <span
+                className={`inline-flex size-11 items-center justify-center rounded-full border transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none sm:size-12 ${
+                  isDark
+                    ? "border-gold/60 bg-gold text-navy"
+                    : "border-navy/20 bg-background text-navy group-hover:border-gold group-hover:bg-gold group-hover:text-navy"
+                }`}
               >
-                <ProductCard product={product} />
-              </li>
-            ))}
-          </ul>
-          <div
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l to-transparent sm:hidden ${
-              isDark ? "from-navy" : "from-background"
-            }`}
-          />
-        </div>
+                <ArrowRightIcon className="size-4.5 sm:size-5" />
+              </span>
+              <span className="mt-3.5 font-display text-lg font-medium leading-tight sm:text-2xl">
+                {ctaLabel}
+              </span>
+              <span
+                className={`mt-1 text-xs font-medium ${
+                  isDark
+                    ? "text-ivory/75"
+                    : "text-cocoa group-hover:text-ivory/80"
+                }`}
+              >
+                Browse full {heading.toLowerCase()}
+              </span>
+            </Link>
+          </li>
+        </HomeRailTrack>
       </div>
     </section>
   );
