@@ -149,11 +149,6 @@ async function LiveHomeContent() {
   const kitchenImgSrc = siteContent.kitchenSection.imageSrc;
   const isDynamicKitchenImg = isUnoptimizedMediaUrl(kitchenImgSrc);
 
-  const kitchenHeading =
-    siteContent.kitchenSection.heading === "Baked Fresh. Made With Love."
-      ? "Handcrafted 100% Eggless — Varanasi Central Kitchen to India"
-      : siteContent.kitchenSection.heading;
-
   return (
     <>
       <JsonLd
@@ -354,39 +349,51 @@ async function LiveHomeContent() {
       {/* 4-Pillar Trust Strip */}
       <HomePromiseBand />
 
-      {/* 9. Editorial Central Kitchen Story */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
+      {/* 9. Partner With BAKINFY Editorial Split */}
+      <section
+        aria-labelledby="home-partner-heading"
+        className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-14"
+      >
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-14">
           <div className="min-w-0 lg:col-span-6">
-            <h2 className="text-balance font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl">
-              {kitchenHeading}
+            <h2
+              id="home-partner-heading"
+              className="text-balance font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl"
+            >
+              Partner With BAKINFY
             </h2>
             <p className="mt-3 text-sm leading-6 text-cocoa sm:text-base">
-              {siteContent.kitchenSection.description}
+              Open a franchise outlet or stock 100% eggless pastries, cakes, and cheesecakes in your café or shop.
             </p>
 
             <ul className="mt-6 divide-y divide-border border-y border-border">
-              {siteContent.kitchenSection.points.map((point) => (
-                <li
-                  key={point}
-                  className="flex items-start gap-2.5 py-3.5 text-sm font-medium text-navy sm:text-base"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="mt-2 size-1.5 shrink-0 rounded-full bg-gold"
-                  />
-                  <span>{point}</span>
-                </li>
-              ))}
+              <li className="flex items-start gap-2.5 py-3.5 text-sm font-medium text-navy sm:text-base">
+                <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-gold" />
+                <span>Franchise outlets, cafés, restaurants &amp; retail stockists</span>
+              </li>
+              <li className="flex items-start gap-2.5 py-3.5 text-sm font-medium text-navy sm:text-base">
+                <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-gold" />
+                <span>100% eggless cakes, cheesecakes &amp; pastries supplied fresh from Varanasi</span>
+              </li>
+              <li className="flex items-start gap-2.5 py-3.5 text-sm font-medium text-navy sm:text-base">
+                <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-gold" />
+                <span>Apply online and order directly through your approved partner portal</span>
+              </li>
             </ul>
 
-            <div className="mt-7">
+            <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
-                href="/our-kitchen"
+                href="/partners"
                 className="bakinfy-pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground"
               >
-                <span>Inside our kitchen</span>
+                <span>Register as partner</span>
                 <ArrowRightIcon className="size-4" />
+              </Link>
+              <Link
+                href="/partners/login"
+                className="bakinfy-pressable inline-flex min-h-11 items-center rounded-full border border-navy/25 bg-surface px-6 py-2.5 text-sm font-semibold text-navy hover:border-navy hover:bg-navy hover:text-ivory"
+              >
+                Partner sign in
               </Link>
             </div>
           </div>
@@ -506,29 +513,6 @@ async function LiveHomeContent() {
                   </p>
                 </details>
               ))}
-            </div>
-          </div>
-
-          {/* Quiet Partner & Franchise Callout */}
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gold/30 bg-navy px-6 py-5 text-ivory">
-            <p className="text-sm text-ivory/90">
-              <strong className="font-semibold text-gold">Partner With BAKINFY:</strong>{" "}
-              Open a franchise outlet or stock 100% eggless pastries in your café or shop.
-            </p>
-            <div className="flex flex-wrap items-center gap-4">
-              <Link
-                href="/partners"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-gold px-5 py-2 text-sm font-semibold text-navy hover:bg-ivory"
-              >
-                <span>Register your shop</span>
-                <ArrowRightIcon className="size-3.5" />
-              </Link>
-              <Link
-                href="/partners/login"
-                className="inline-flex min-h-10 items-center text-sm font-medium text-ivory/85 hover:text-gold hover:underline"
-              >
-                Partner sign-in
-              </Link>
             </div>
           </div>
         </div>
