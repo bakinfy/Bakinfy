@@ -116,6 +116,31 @@ button,
   animation: bakinfy-materialize 160ms var(--ease-out) both;
 }
 
+@keyframes bakinfy-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.bakinfy-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: bakinfy-marquee 38s linear infinite;
+}
+
+.bakinfy-marquee-viewport:hover .bakinfy-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bakinfy-marquee-track {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .bakinfy-glass-header-navy,
   .bakinfy-glass-dark {

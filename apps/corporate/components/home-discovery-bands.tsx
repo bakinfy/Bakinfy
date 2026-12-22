@@ -55,14 +55,13 @@ function resolveCategoryPhoto(
 export function HomeCategoryStrip({
   categories,
   products,
-  customCakesHref,
 }: {
   categories: readonly CatalogueCategoryMeta[];
   products: readonly CatalogueProduct[];
-  customCakesHref: string;
 }) {
   const categoryTiles: CategoryTile[] = categories
     .filter((cat) => products.some((p) => p.categorySlug === cat.slug))
+    .slice(0, 4)
     .map((cat) => {
       const catProducts = products.filter((p) => p.categorySlug === cat.slug);
       const minPaise = catProducts.reduce((min, p) => {
@@ -86,15 +85,6 @@ export function HomeCategoryStrip({
       };
     });
 
-  categoryTiles.push({
-    key: "custom-cakes",
-    title: "Custom Cakes",
-    priceLabel: "By quote",
-    href: customCakesHref,
-    imageSrc: "/images/cat-custom-cakes.jpg",
-    imageAlt: "Custom multi-tier 100% eggless celebration cake by BAKINFY",
-  });
-
   if (categoryTiles.length === 0) {
     return null;
   }
@@ -102,7 +92,7 @@ export function HomeCategoryStrip({
   return (
     <section
       aria-labelledby="home-category-strip-heading"
-      className="mx-auto w-full max-w-7xl px-4 pb-2 pt-7 sm:px-6 sm:pt-10 lg:px-8"
+      className="mx-auto w-full max-w-7xl px-4 pb-2 pt-6 sm:px-6 sm:pt-10 lg:px-8"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2
@@ -119,18 +109,15 @@ export function HomeCategoryStrip({
         </Link>
       </div>
 
-      <ul className="bakinfy-no-scrollbar mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 md:grid md:grid-cols-5 md:gap-5 md:overflow-visible md:pb-0">
+      <ul className="mt-3.5 grid grid-cols-4 gap-2 sm:mt-4 sm:gap-5">
         {categoryTiles.map((tile, idx) => {
           const isDynamic =
             tile.imageSrc.startsWith("/api/media/") ||
             tile.imageSrc.startsWith("http");
           return (
-            <li
-              key={tile.key}
-              className="w-[128px] shrink-0 snap-start sm:w-[152px] md:w-auto"
-            >
+            <li key={tile.key} className="min-w-0">
               <Link href={tile.href} className="group block">
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-xs transition-all duration-200 group-hover:border-gold group-hover:shadow-soft">
+                <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-border/80 bg-surface shadow-xs transition-all duration-200 group-hover:border-gold group-hover:shadow-soft sm:aspect-[4/3] sm:rounded-2xl">
                   {isDynamic ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -146,15 +133,15 @@ export function HomeCategoryStrip({
                       alt={tile.imageAlt}
                       fill
                       loading={idx < 4 ? "eager" : "lazy"}
-                      sizes="(min-width: 768px) 20vw, 152px"
+                      sizes="(min-width: 768px) 25vw, 24vw"
                       className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                     />
                   )}
                 </div>
-                <p className="mt-2 text-center font-sans text-xs font-semibold tracking-[-0.01em] text-navy transition-colors group-hover:text-caramel sm:text-sm">
+                <p className="mt-1.5 text-center font-sans text-[11px] font-semibold leading-tight tracking-[-0.01em] text-navy transition-colors group-hover:text-caramel sm:mt-2 sm:text-sm">
                   {tile.title}
                 </p>
-                <p className="text-center text-[11px] font-medium text-cocoa tabular-nums">
+                <p className="mt-0.5 text-center text-[10px] font-medium text-cocoa tabular-nums sm:text-[11px]">
                   {tile.priceLabel}
                 </p>
               </Link>

@@ -164,33 +164,40 @@ async function LiveHomeContent() {
       {/* 1. Editorial Hero Carousel */}
       <HeroCarousel slides={siteContent.heroSlides} />
 
-      {/* 2. Slim Promise Ticker */}
+      {/* 2. Smooth Continuous Promise Ticker */}
       <div
         role="region"
         aria-label="BAKINFY guarantees"
-        className="border-b border-gold/25 bg-navy text-ivory"
+        className="bakinfy-marquee-viewport overflow-hidden border-b border-gold/25 bg-navy py-2.5 text-ivory"
       >
-        <div className="bakinfy-no-scrollbar mx-auto flex max-w-7xl items-center justify-start gap-4 overflow-x-auto px-4 py-2.5 sm:justify-center sm:gap-6 sm:px-6 lg:px-8">
-          {PROMISE_TICKER_ITEMS.map((item, idx) => (
-            <span
-              key={item}
-              className="flex shrink-0 items-center gap-4 text-[11px] font-medium tracking-[0.1em] whitespace-nowrap uppercase sm:gap-6"
-            >
-              {idx > 0 ? (
+        <div className="bakinfy-marquee-track">
+          <div className="flex shrink-0 items-center gap-8 pr-8">
+            {PROMISE_TICKER_ITEMS.map((item) => (
+              <span
+                key={`ticker-a-${item}`}
+                className="flex shrink-0 items-center gap-8 text-[11px] font-medium tracking-[0.14em] whitespace-nowrap uppercase"
+              >
+                <span>{item}</span>
                 <span aria-hidden="true" className="size-1 rounded-full bg-gold" />
-              ) : null}
-              <span>{item}</span>
-            </span>
-          ))}
+              </span>
+            ))}
+          </div>
+          <div aria-hidden="true" className="flex shrink-0 items-center gap-8 pr-8">
+            {PROMISE_TICKER_ITEMS.map((item) => (
+              <span
+                key={`ticker-b-${item}`}
+                className="flex shrink-0 items-center gap-8 text-[11px] font-medium tracking-[0.14em] whitespace-nowrap uppercase"
+              >
+                <span>{item}</span>
+                <span aria-hidden="true" className="size-1 rounded-full bg-gold" />
+              </span>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* 3. Visual Category Discovery Strip with live starting prices */}
-      <HomeCategoryStrip
-        categories={categories}
-        products={products}
-        customCakesHref={links.customCakes}
-      />
+      {/* 3. Visual Category Discovery Strip (all 4 visible on mobile) */}
+      <HomeCategoryStrip categories={categories} products={products} />
 
       {/* 4. Bestsellers Showcase Grid */}
       <section
@@ -227,79 +234,7 @@ async function LiveHomeContent() {
         </ul>
       </section>
 
-      {/* 5. Dual Editorial Promo Split */}
-      <section
-        aria-label="Featured collections"
-        className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6 lg:px-8"
-      >
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
-          <Link
-            href={links.customCakes}
-            className="group relative flex min-h-[240px] flex-col justify-end overflow-hidden rounded-2xl border border-gold/30 bg-navy p-6 text-ivory sm:min-h-[280px] sm:p-8"
-          >
-            <Image
-              src="/images/cat-custom-cakes.jpg"
-              alt="Custom multi-tier 100% eggless celebration cake by BAKINFY"
-              fill
-              sizes="(min-width: 768px) 50vw, 100vw"
-              className="object-cover opacity-55 transition-transform duration-500 group-hover:scale-[1.03]"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/55 to-transparent" />
-            <div className="relative">
-              <p className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">
-                Bespoke Studio
-              </p>
-              <h2 className="mt-1 font-display text-2xl font-medium text-white sm:text-3xl">
-                Custom Celebration Cakes
-              </h2>
-              <p className="mt-1.5 max-w-sm text-sm text-ivory/85">
-                Multi-tier wedding, milestone &amp; birthday creations crafted to your brief.
-              </p>
-              <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.12em] text-gold uppercase group-hover:underline">
-                <span>Request Quote</span>
-                <ArrowRightIcon className="size-3.5" />
-              </span>
-            </div>
-          </Link>
-
-          <Link
-            href="/shop?tag=single-serve"
-            className="group relative flex min-h-[240px] flex-col justify-end overflow-hidden rounded-2xl border border-border bg-navy p-6 text-ivory sm:min-h-[280px] sm:p-8"
-          >
-            <Image
-              src="/images/cat-pastries.jpg"
-              alt="Single-serve fresh pastries and cheesecake slices by BAKINFY"
-              fill
-              sizes="(min-width: 768px) 50vw, 100vw"
-              className="object-cover opacity-60 transition-transform duration-500 group-hover:scale-[1.03]"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/55 to-transparent" />
-            <div className="relative">
-              <p className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">
-                Everyday Indulgence
-              </p>
-              <h2 className="mt-1 font-display text-2xl font-medium text-white sm:text-3xl">
-                Single-Serve Treats
-              </h2>
-              <p className="mt-1.5 max-w-sm text-sm text-ivory/85">
-                {minPastryPaise
-                  ? `Fresh Pastries from ${formatInrFromPaise(minPastryPaise)}`
-                  : "Fresh Pastries"}
-                {minSlicePaise
-                  ? ` & Cheesecake Slices at ${formatInrFromPaise(minSlicePaise)}`
-                  : ""}
-                .
-              </p>
-              <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.12em] text-gold uppercase group-hover:underline">
-                <span>Shop Treats</span>
-                <ArrowRightIcon className="size-3.5" />
-              </span>
-            </div>
-          </Link>
-        </div>
-      </section>
-
-      {/* 6. Whole Cakes Horizontal Rail */}
+      {/* 5. Whole Cakes Horizontal Rail */}
       <HomeProductRail
         id="home-whole-cakes-heading"
         eyebrow="Classic · Signature · Exotic"
@@ -359,6 +294,70 @@ async function LiveHomeContent() {
         ctaHref={links.categoryUrl("pastries")}
         products={pastries.slice(0, 10)}
       />
+
+      {/* 9. Full-Bleed Unboxed Custom Celebration Cakes Editorial Band */}
+      <section
+        aria-labelledby="home-custom-cakes-heading"
+        className="border-y border-gold/25 bg-navy text-ivory"
+      >
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center lg:grid-cols-12">
+          <div className="px-4 py-10 sm:px-6 sm:py-14 lg:col-span-6 lg:px-8 lg:py-16 lg:pr-12">
+            <p className="text-[11px] font-semibold tracking-[0.2em] text-gold uppercase">
+              Bespoke Studio · By Quote
+            </p>
+            <h2
+              id="home-custom-cakes-heading"
+              className="mt-2.5 text-balance font-display text-3xl font-medium tracking-[-0.02em] text-white sm:text-5xl"
+            >
+              Custom Celebration Cakes
+            </h2>
+            <p className="mt-3 max-w-lg text-sm leading-6 text-ivory/85 sm:text-base sm:leading-7">
+              From intimate birthdays to multi-tier wedding centrepieces — crafted 100% eggless to your flavour, weight, colour palette, and event date.
+            </p>
+            <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium tracking-[0.06em] text-ivory/80 uppercase">
+              <li className="flex items-center gap-2">
+                <span aria-hidden="true" className="size-1 rounded-full bg-gold" />
+                Multi-Tier Designs
+              </li>
+              <li className="flex items-center gap-2">
+                <span aria-hidden="true" className="size-1 rounded-full bg-gold" />
+                100% Eggless
+              </li>
+              <li className="flex items-center gap-2">
+                <span aria-hidden="true" className="size-1 rounded-full bg-gold" />
+                Written Quote First
+              </li>
+            </ul>
+            <div className="mt-7 flex flex-wrap items-center gap-4">
+              <Link
+                href={links.customCakes}
+                className="bakinfy-pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-gold px-6 py-2.5 text-xs font-semibold tracking-[0.12em] text-navy uppercase hover:bg-ivory"
+              >
+                <span>Request Custom Quote</span>
+                <ArrowRightIcon className="size-4" />
+              </Link>
+              <a
+                href={`${BAKINFY_CONTACT.whatsappHref}?text=${encodeURIComponent("Hello BAKINFY, I would like a quote for a 100% eggless custom celebration cake.")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center text-xs font-semibold tracking-[0.12em] text-ivory/90 uppercase hover:text-gold hover:underline"
+              >
+                Discuss on WhatsApp
+              </a>
+            </div>
+          </div>
+
+          <div className="relative aspect-[4/3] w-full overflow-hidden lg:col-span-6 lg:aspect-auto lg:h-full lg:min-h-[420px]">
+            <Image
+              src="/images/cat-custom-cakes.jpg"
+              alt="Custom multi-tier ivory and gold 100% eggless celebration cake by BAKINFY"
+              fill
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              className="object-cover"
+            />
+          </div>
+        </div>
+      </section>
 
       {/* 4-Pillar Trust Strip */}
       <HomePromiseBand />
