@@ -180,20 +180,22 @@ export function ShopInstantCatalog({
         </aside>
 
         <div className="min-w-0">
-          {/* Quick Sort & Collection Chips (plus inline category pills on mobile) */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <ShopFilterBar
-              categories={categories}
-              activeCategory={activeCategory}
-              activeTag={activeTag}
-              activeSort={activeSort}
-              activeQuery={activeQuery}
-              routeMode="shop"
-              hideCategories="desktop"
-              onFilterChange={handleFilterChange}
-            />
+          {/* Quick Sort & Collection Chips (plus full-width sticky category pills on mobile) */}
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+            <div className="min-w-0 flex-1">
+              <ShopFilterBar
+                categories={categories}
+                activeCategory={activeCategory}
+                activeTag={activeTag}
+                activeSort={activeSort}
+                activeQuery={activeQuery}
+                routeMode="shop"
+                hideCategories="desktop"
+                onFilterChange={handleFilterChange}
+              />
+            </div>
 
-            <div className="hidden items-center gap-1.5 sm:flex">
+            <div className="hidden shrink-0 items-center gap-1.5 md:flex">
               <button
                 type="button"
                 onClick={() =>

@@ -33,7 +33,7 @@ export function ProductCard({
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors duration-200 hover:border-navy/45 sm:rounded-2xl">
-      <div className="relative aspect-square w-full overflow-hidden bg-background">
+      <div className="relative aspect-[4/5] w-full overflow-hidden bg-background">
         {orderedMedia.length > 1 ? (
           <ProductCardMediaCarousel
             slug={product.slug}
