@@ -8,7 +8,11 @@ function isPopulatedValue(value: string | undefined): boolean {
   return trimmed.length > 0 && trimmed.toUpperCase() !== "TBD";
 }
 
-export async function FooterLegalMeta() {
+export async function FooterLegalMeta({
+  hideHeading = false,
+}: {
+  hideHeading?: boolean;
+}) {
   const [profile, delivery] = await Promise.all([
     fetchLiveInvoiceProfile(),
     fetchLiveDeliverySummary(),
@@ -33,14 +37,13 @@ export async function FooterLegalMeta() {
 
   return (
     <div>
-      <h2 className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase sm:text-xs">
-        Company
-      </h2>
-      <div className="mt-2 sm:mt-3">
-        <h3 className="text-[11px] font-semibold tracking-[0.08em] text-ivory uppercase sm:text-xs">
-          Copyright &amp; Address
-        </h3>
-        <p className="mt-1 break-words text-[11px] leading-4 text-ivory/80 sm:mt-2 sm:text-sm sm:leading-5">
+      {!hideHeading ? (
+        <h2 className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase sm:text-xs">
+          Company
+        </h2>
+      ) : null}
+      <div className={hideHeading ? "mt-2.5" : "mt-2 sm:mt-3"}>
+        <p className="break-words text-xs leading-5 text-ivory/80 sm:text-sm sm:leading-5">
           © 2026 {profile.legalName || "BAKINFY"} · 100% Eggless Artisan Bakery ·{" "}
           {addressText || "Varanasi, India"}
         </p>

@@ -261,22 +261,21 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                   ))}
                 </ul>
               </details>
-              <div className="pt-4">
+              <details className="group border-b border-white/15 py-3">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">
+                  <span>Company</span>
+                  <span className="text-sm text-ivory/70 transition-transform group-open:rotate-45">+</span>
+                </summary>
                 <Suspense
                   fallback={
-                    <div>
-                      <h2 className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">
-                        Company
-                      </h2>
-                      <p className="mt-1.5 text-xs leading-5 text-ivory/80">
-                        © 2026 BAKINFY · 100% Eggless Artisan Bakery · Varanasi, India
-                      </p>
-                    </div>
+                    <p className="mt-2.5 text-xs leading-5 text-ivory/80">
+                      © 2026 BAKINFY · 100% Eggless Artisan Bakery · Varanasi, India
+                    </p>
                   }
                 >
-                  <FooterLegalMeta />
+                  <FooterLegalMeta hideHeading />
                 </Suspense>
-              </div>
+              </details>
             </div>
 
             <div className="hidden gap-x-6 gap-y-7 sm:grid sm:grid-cols-2 sm:gap-9 lg:max-w-3xl lg:grid-cols-4">
