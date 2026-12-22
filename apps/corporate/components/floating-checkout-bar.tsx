@@ -61,7 +61,15 @@ function CheckoutBarButton() {
 export function FloatingCheckoutBar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { totalBagCount, subtotalPaise, setBagOpen } = useStorefront();
+  const {
+    totalBagCount,
+    subtotalPaise,
+    setBagOpen,
+    isBagOpen,
+    isSearchOpen,
+    isMobileNavOpen,
+    isLocationModalOpen,
+  } = useStorefront();
   const hydrated = useSyncExternalStore(
     noopSubscribe,
     () => true,
@@ -71,6 +79,10 @@ export function FloatingCheckoutBar() {
   const isHidden =
     !hydrated ||
     totalBagCount <= 0 ||
+    isBagOpen ||
+    isSearchOpen ||
+    isMobileNavOpen ||
+    isLocationModalOpen ||
     HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
   // Pre-warm /checkout immediately when the user adds an item so tap-to-checkout is instant
