@@ -127,11 +127,6 @@ async function LiveHomeContent() {
     .filter((p) => p.categorySlug === "cheesecake-slices")
     .sort((a, b) => a.featuredRank - b.featuredRank);
 
-  const cheesecakeSpotlight = [
-    ...wholeCheesecakes.slice(0, 4),
-    ...cheesecakeSlices.slice(0, 4),
-  ];
-
   const bestsellers = pickBestsellers(
     products,
     categories.map((c) => c.slug),
@@ -319,25 +314,38 @@ async function LiveHomeContent() {
         products={wholeCakes.slice(0, 10)}
       />
 
-      {/* 7. Cheesecakes & Slices Dark Navy Spotlight Band */}
+      {/* 7. Whole Cheesecakes Dark Navy Spotlight Band */}
       <HomeProductRail
         id="home-cheesecakes-heading"
         eyebrow="Slow-Set & Baked Velvety"
-        heading="Cheesecakes & Slices"
+        heading="Whole Cheesecakes"
         subtitle={
-          minCheesecakePaise && minSlicePaise
-            ? `Slices ${formatInrFromPaise(minSlicePaise)} · Whole cakes from ${formatInrFromPaise(minCheesecakePaise)}`
+          minCheesecakePaise
+            ? `250 g, 500 g & 1 kg · Starting from ${formatInrFromPaise(minCheesecakePaise)}`
             : "100% eggless cream cheese creations."
         }
-        ctaLabel="Shop Cheesecakes"
+        ctaLabel={`View All ${wholeCheesecakes.length}`}
         ctaHref={links.categoryUrl("cheesecakes")}
-        secondaryCtaLabel="Slices Only"
-        secondaryCtaHref={links.categoryUrl("cheesecake-slices")}
-        products={cheesecakeSpotlight}
+        products={wholeCheesecakes}
         variant="dark"
       />
 
-      {/* 8. Fresh Pastries Horizontal Rail */}
+      {/* 8. Cheesecake Slices Horizontal Rail */}
+      <HomeProductRail
+        id="home-cheesecake-slices-heading"
+        eyebrow="Chilled Single Serve"
+        heading="Cheesecake Slices"
+        subtitle={
+          minSlicePaise
+            ? `All ${cheesecakeSlices.length} gourmet flavours · ${formatInrFromPaise(minSlicePaise)} per slice`
+            : "Generous 100% eggless cheesecake slices."
+        }
+        ctaLabel={`View All ${cheesecakeSlices.length}`}
+        ctaHref={links.categoryUrl("cheesecake-slices")}
+        products={cheesecakeSlices}
+      />
+
+      {/* 9. Fresh Pastries Horizontal Rail */}
       <HomeProductRail
         id="home-pastries-heading"
         eyebrow="Crafted Daily"
