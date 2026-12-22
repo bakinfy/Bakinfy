@@ -239,7 +239,7 @@ export function ProductGallery({
                 )
               }
               aria-label={`Previous image of ${title}`}
-              className="hidden lg:inline-flex lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 absolute left-3 top-1/2 size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface/90 text-navy shadow-soft backdrop-blur-xs transition-opacity hover:border-gold hover:bg-surface"
+              className="hidden lg:inline-flex lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 absolute left-3 top-1/2 size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface text-navy shadow-soft transition-opacity hover:border-gold"
             >
               ‹
             </button>
@@ -251,7 +251,7 @@ export function ProductGallery({
                 )
               }
               aria-label={`Next image of ${title}`}
-              className="hidden lg:inline-flex lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 absolute right-3 top-1/2 size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface/90 text-navy shadow-soft backdrop-blur-xs transition-opacity hover:border-gold hover:bg-surface"
+              className="hidden lg:inline-flex lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 absolute right-3 top-1/2 size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface text-navy shadow-soft transition-opacity hover:border-gold"
             >
               ›
             </button>

@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -9,6 +8,7 @@ import {
   ChevronDownIcon,
   CloseIcon,
 } from "./icons";
+import { OverlayPortal } from "./overlay-portal";
 
 export const SHOP_COLLECTION_FILTERS = [
   { id: "all", label: "All Collections" },
@@ -90,15 +90,6 @@ export function ShopFilterBar({
 }) {
   const router = useRouter();
   const [openSheet, setOpenSheet] = useState<"sort" | "collection" | null>(null);
-
-  useEffect(() => {
-    if (!openSheet) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenSheet(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [openSheet]);
 
   const normalizedTag = activeTag === "under-100" ? "single-serve" : activeTag;
   const activeSortMeta =
@@ -275,23 +266,16 @@ export function ShopFilterBar({
         </div>
       </div>
 
-      {/* Bottom Sheet (mobile) / Clean Centered Popover (desktop) — portaled to body so never clipped */}
-      {openSheet && typeof document !== "undefined"
-        ? createPortal(
-            <div
-              className="fixed inset-0 z-50 flex items-end justify-center bg-navy/40 backdrop-blur-xs sm:items-center sm:p-4"
-              onClick={(e) => {
-                if (e.target === e.currentTarget) setOpenSheet(null);
-              }}
-            >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={
-              openSheet === "sort" ? "Sort Menu" : "Filter by Collection"
-            }
-            className="bakinfy-glass-enter w-full max-w-md rounded-t-2xl border border-border bg-surface p-5 pb-7 shadow-lifted sm:rounded-2xl sm:p-6"
-          >
+      {/* Bottom Sheet (mobile) / Clean Centered Popover (desktop) — portaled with focus trap */}
+      <OverlayPortal
+        open={Boolean(openSheet)}
+        onClose={() => setOpenSheet(null)}
+        ariaLabel={openSheet === "sort" ? "Sort Menu" : "Filter by Collection"}
+        align="sheet"
+      >
+        <div
+          className="bakinfy-glass-enter w-full max-w-md rounded-t-2xl border border-border bg-surface p-5 pb-7 shadow-lifted sm:rounded-2xl sm:p-6"
+        >
             <div className="flex items-center justify-between border-b border-border pb-3">
               <p className="text-xs font-bold tracking-[0.14em] text-cocoa uppercase">
                 {openSheet === "sort" ? "Sort By" : "Filter by Collection"}
@@ -359,10 +343,7 @@ export function ShopFilterBar({
               </ul>
             )}
           </div>
-            </div>,
-            document.body,
-          )
-        : null}
+      </OverlayPortal>
     </>
   );
 }

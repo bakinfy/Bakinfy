@@ -14,6 +14,7 @@ import {
   CrosshairIcon,
 } from "./icons";
 import { detectCurrentPincode } from "./location-search-box";
+import { OverlayPortal } from "./overlay-portal";
 import { useStorefront } from "./storefront-provider";
 
 interface ServiceAreaOption {
@@ -1644,14 +1645,20 @@ export function CheckoutClient({
       </aside>
 
       {/* Fallback Razorpay retry / local sandbox modal (only when popup closes, fails, or local sandbox) */}
-      {pendingPayment && showFallbackModal ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy/45 p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Complete Payment"
-            className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-lifted"
-          >
+      <OverlayPortal
+        open={Boolean(pendingPayment && showFallbackModal)}
+        onClose={() => {
+          setPendingPayment(null);
+          setShowFallbackModal(false);
+          setIsVerifying(false);
+          setErrorMessage("");
+        }}
+        ariaLabel="Complete Payment"
+        align="center"
+        className="flex items-center justify-center p-4"
+      >
+        {pendingPayment ? (
+          <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-lifted">
             <span className="inline-block rounded-sm bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground">
               Order {pendingPayment.publicReference}
             </span>
@@ -1734,8 +1741,8 @@ export function CheckoutClient({
               </button>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </OverlayPortal>
     </div>
   );
 }

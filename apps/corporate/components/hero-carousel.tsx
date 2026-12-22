@@ -228,7 +228,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
             type="button"
             onClick={() => scrollToSlide(safeIndex - 1)}
             aria-label="Previous slide"
-            className="hidden lg:inline-flex lg:opacity-75 lg:hover:opacity-100 transition-opacity duration-150 absolute left-3 top-1/2 z-20 size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-lg font-bold text-white backdrop-blur-xs hover:bg-black/75"
+            className="hidden lg:inline-flex lg:opacity-75 lg:hover:opacity-100 transition-opacity duration-150 absolute left-3 top-1/2 z-20 size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-lg font-bold text-white hover:bg-black/75"
           >
             ‹
           </button>
@@ -236,7 +236,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
             type="button"
             onClick={() => scrollToSlide(safeIndex + 1)}
             aria-label="Next slide"
-            className="hidden lg:inline-flex lg:opacity-75 lg:hover:opacity-100 transition-opacity duration-150 absolute right-3 top-1/2 z-20 size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-lg font-bold text-white backdrop-blur-xs hover:bg-black/75"
+            className="hidden lg:inline-flex lg:opacity-75 lg:hover:opacity-100 transition-opacity duration-150 absolute right-3 top-1/2 z-20 size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-lg font-bold text-white hover:bg-black/75"
           >
             ›
           </button>
@@ -244,7 +244,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
           {/* Bottom centered slide indicator dots */}
           <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center sm:bottom-5">
             <div
-              className="pointer-events-auto flex items-center gap-2 rounded-full bg-black/35 px-3 py-1.5 backdrop-blur-xs"
+              className="pointer-events-auto flex items-center gap-2 rounded-full bg-black/45 px-3 py-1.5"
               role="tablist"
               aria-label="Hero slides"
             >

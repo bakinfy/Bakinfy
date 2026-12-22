@@ -153,7 +153,7 @@ export function ProductCardMediaCarousel({
         ›
       </button>
 
-      <div className="pointer-events-auto absolute bottom-1.5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-navy/75 px-1.5 py-0.5 backdrop-blur-xs sm:bottom-2 sm:px-2 sm:py-1">
+      <div className="pointer-events-auto absolute bottom-1.5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-navy/80 px-1.5 py-0.5 sm:bottom-2 sm:px-2 sm:py-1">
         {media.map((item, idx) => (
           <button
             key={`${slug}-card-dot-${item.id}-${idx}`}

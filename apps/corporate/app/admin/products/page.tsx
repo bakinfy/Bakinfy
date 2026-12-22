@@ -7,6 +7,7 @@ import {
   type AdminMediaItem,
 } from "../../../components/admin-media-gallery-editor";
 import { AdminShell } from "../../../components/admin-shell";
+import { OverlayPortal } from "../../../components/overlay-portal";
 import {
   executeOwnerDeleteOrRequest,
   useAdminSession,
@@ -454,13 +455,13 @@ export default function AdminProductsPage() {
       ) : null}
 
       {/* Full Product Editor Modal */}
-      {editingProduct ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Full Product Editor"
-          className="fixed inset-0 z-50 overflow-y-auto bg-navy/60 p-3 backdrop-blur-sm sm:p-6"
-        >
+      <OverlayPortal
+        open={Boolean(editingProduct)}
+        onClose={() => setEditingProduct(null)}
+        ariaLabel="Full Product Editor"
+        align="center"
+      >
+        {editingProduct ? (
           <section className="mx-auto my-4 w-full max-w-4xl rounded-2xl border-2 border-gold bg-surface p-5 shadow-2xl sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
               <div>
@@ -843,8 +844,8 @@ export default function AdminProductsPage() {
               </div>
             </form>
           </section>
-        </div>
-      ) : null}
+        ) : null}
+      </OverlayPortal>
 
       {/* Filter & Search Bar */}
       <section className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

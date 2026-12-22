@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavItem } from "./corporate-shell";
 import { ArrowUpRightIcon, CloseIcon, MenuIcon, SearchIcon } from "./icons";
+import { OverlayPortal } from "./overlay-portal";
 import { useStorefront } from "./storefront-provider";
 
 export function MobileNavDrawer({
@@ -22,9 +22,6 @@ export function MobileNavDrawer({
   } = useStorefront();
   const pathname = usePathname();
   const prevPathnameRef = useRef(pathname);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (prevPathnameRef.current !== pathname) {
@@ -33,55 +30,13 @@ export function MobileNavDrawer({
     }
   }, [pathname, open, setOpen]);
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    closeRef.current?.focus();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        triggerRef.current?.focus();
-        return;
-      }
-
-      if (event.key === "Tab" && dialogRef.current) {
-        const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        );
-        if (focusable.length === 0) return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last?.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first?.focus();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open, setOpen]);
-
   const handleClose = () => {
     setOpen(false);
-    triggerRef.current?.focus();
   };
 
   return (
     <div className="lg:hidden">
       <button
-        ref={triggerRef}
         type="button"
         aria-expanded={open}
         aria-controls="corporate-mobile-drawer"
@@ -92,38 +47,29 @@ export function MobileNavDrawer({
         {open ? <CloseIcon /> : <MenuIcon />}
       </button>
 
-      {open && typeof document !== "undefined"
-        ? createPortal(
-            <div
-              className="fixed inset-0 z-50 flex justify-end bg-navy/45"
-              onClick={(event) => {
-                if (event.target === event.currentTarget) {
-                  handleClose();
-                }
-              }}
+      <OverlayPortal
+        open={open}
+        onClose={handleClose}
+        ariaLabel="Site navigation"
+        align="right"
+      >
+        <div
+          id="corporate-mobile-drawer"
+          className="flex h-dvh w-[calc(100vw-2rem)] max-w-xs flex-col overscroll-contain border-l border-border bg-surface px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] shadow-lifted"
+        >
+          <div className="flex items-center justify-between border-b border-border pb-4">
+            <span className="font-display text-2xl font-semibold text-navy">
+              BAKINFY
+            </span>
+            <button
+              type="button"
+              aria-label="Close navigation menu"
+              onClick={handleClose}
+              className="bakinfy-pressable inline-flex size-11 items-center justify-center rounded-md border border-border text-navy"
             >
-              <div
-                ref={dialogRef}
-                id="corporate-mobile-drawer"
-                role="dialog"
-                aria-modal="true"
-                aria-label="Site navigation"
-                className="flex h-dvh w-[calc(100vw-2rem)] max-w-xs flex-col overscroll-contain border-l border-border bg-surface px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] shadow-lifted"
-              >
-            <div className="flex items-center justify-between border-b border-border pb-4">
-              <span className="font-display text-2xl font-semibold text-navy">
-                BAKINFY
-              </span>
-              <button
-                ref={closeRef}
-                type="button"
-                aria-label="Close navigation menu"
-                onClick={handleClose}
-                className="bakinfy-pressable inline-flex size-11 items-center justify-center rounded-md border border-border text-navy"
-              >
-                <CloseIcon />
-              </button>
-            </div>
+              <CloseIcon />
+            </button>
+          </div>
 
             <div className="mt-4">
               <button
@@ -215,10 +161,7 @@ export function MobileNavDrawer({
               </Link>
             </div>
               </div>
-            </div>,
-            document.body,
-          )
-        : null}
+      </OverlayPortal>
     </div>
   );
 }

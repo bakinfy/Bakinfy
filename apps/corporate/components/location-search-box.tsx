@@ -741,7 +741,7 @@ export function LocationSearchBox({
           className="mt-3 max-h-72 divide-y divide-border overflow-y-auto rounded-xl border border-border bg-background"
         >
           {isExactPincodeQuery && exactPinLocalitiesCount > 1 ? (
-            <li className="sticky top-0 z-10 bg-surface/95 px-3.5 py-2 text-[11px] font-semibold text-navy backdrop-blur-xs">
+            <li className="sticky top-0 z-10 bg-surface px-3.5 py-2 text-[11px] font-semibold text-navy">
               Select your locality / village in {trimmed} ({exactPinLocalitiesCount} areas)
             </li>
           ) : null}

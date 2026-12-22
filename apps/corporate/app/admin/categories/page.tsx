@@ -6,6 +6,7 @@ import {
   type AdminMediaItem,
 } from "../../../components/admin-media-gallery-editor";
 import { AdminShell } from "../../../components/admin-shell";
+import { OverlayPortal } from "../../../components/overlay-portal";
 import {
   executeOwnerDeleteOrRequest,
   useAdminSession,
@@ -235,12 +236,13 @@ export default function AdminCategoriesPage() {
         </form>
       </section>
 
-      {editing ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 overflow-y-auto bg-navy/60 p-3 backdrop-blur-sm sm:p-6"
-        >
+      <OverlayPortal
+        open={Boolean(editing)}
+        onClose={() => setEditing(null)}
+        ariaLabel={editing ? `Edit Category: ${editing.title}` : "Edit Category"}
+        align="center"
+      >
+        {editing ? (
           <section className="mx-auto my-4 w-full max-w-2xl rounded-2xl border-2 border-gold bg-surface p-5 shadow-2xl sm:p-6">
             <div className="flex items-center justify-between border-b border-border pb-4">
               <h2 className="font-display text-2xl font-medium text-navy">
@@ -346,8 +348,8 @@ export default function AdminCategoriesPage() {
               </div>
             </form>
           </section>
-        </div>
-      ) : null}
+        ) : null}
+      </OverlayPortal>
 
       <section className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         {loading ? (

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { formatInrFromPaise } from "@bakinfy/utilities";
 import { CloseIcon } from "./icons";
+import { OverlayPortal } from "./overlay-portal";
 import { useStorefront } from "./storefront-provider";
 
 export interface BagDrawerComplement {
@@ -40,34 +41,14 @@ export function BagDrawer({
   );
   const [messageDraft, setMessageDraft] = useState("");
 
-  useEffect(() => {
-    if (!isBagOpen) return;
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setBagOpen(false);
-      }
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [isBagOpen, setBagOpen]);
-
-  if (!isBagOpen) {
-    return null;
-  }
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-navy/35 backdrop-blur-xs"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          setBagOpen(false);
-        }
-      }}
+    <OverlayPortal
+      open={isBagOpen}
+      onClose={() => setBagOpen(false)}
+      ariaLabel="Shopping Cart"
+      align="right"
     >
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Shopping Cart"
         className="bakinfy-glass-floating bakinfy-glass-enter flex h-dvh w-[calc(100vw-2rem)] max-w-md flex-col border-l border-border"
       >
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
@@ -485,6 +466,6 @@ export function BagDrawer({
           })()}
         </div>
       </div>
-    </div>
+    </OverlayPortal>
   );
 }

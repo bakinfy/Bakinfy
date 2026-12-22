@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatInrFromPaise } from "@bakinfy/utilities";
 import { SearchIcon } from "./icons";
+import { OverlayPortal } from "./overlay-portal";
 import { useStorefront } from "./storefront-provider";
 
 export interface SearchableCatalogueItem {
@@ -116,16 +117,11 @@ export function SearchModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Search BAKINFY menu"
-      className="fixed inset-0 z-50 flex flex-col bg-navy/45 backdrop-blur-xs"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          setSearchOpen(false);
-        }
-      }}
+    <OverlayPortal
+      open={isSearchOpen}
+      onClose={() => setSearchOpen(false)}
+      ariaLabel="Search BAKINFY menu"
+      align="top"
     >
       <div className="border-b border-border bg-surface shadow-2xl">
         <div className="mx-auto w-full max-w-5xl px-4 pb-5 pt-4 sm:px-6">
@@ -340,6 +336,6 @@ export function SearchModal({
           </div>
         </div>
       </div>
-    </div>
+    </OverlayPortal>
   );
 }
