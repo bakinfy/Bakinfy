@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import { formatInrFromPaise } from "@bakinfy/utilities";
 import {
+  getDefaultVariant,
   resolveOrderedGalleryMedia,
   type CatalogueCategoryMeta,
   type CatalogueProduct,
@@ -9,6 +11,7 @@ import {
 interface CategoryTile {
   readonly key: string;
   readonly title: string;
+  readonly priceLabel: string;
   readonly href: string;
   readonly imageSrc: string;
   readonly imageAlt: string;
@@ -61,10 +64,22 @@ export function HomeCategoryStrip({
   const categoryTiles: CategoryTile[] = categories
     .filter((cat) => products.some((p) => p.categorySlug === cat.slug))
     .map((cat) => {
+      const catProducts = products.filter((p) => p.categorySlug === cat.slug);
+      const minPaise = catProducts.reduce((min, p) => {
+        const prices = p.variants.map((v) => v.amountPaise);
+        const low =
+          prices.length > 0
+            ? Math.min(...prices)
+            : (getDefaultVariant(p.variants)?.amountPaise ?? Infinity);
+        return Math.min(min, low);
+      }, Infinity);
       const photo = resolveCategoryPhoto(cat, products);
       return {
         key: cat.slug,
         title: cat.title,
+        priceLabel: Number.isFinite(minPaise)
+          ? `From ${formatInrFromPaise(minPaise)}`
+          : "Explore",
         href: `/categories/${cat.slug}`,
         imageSrc: photo.src,
         imageAlt: photo.alt,
@@ -74,6 +89,7 @@ export function HomeCategoryStrip({
   categoryTiles.push({
     key: "custom-cakes",
     title: "Custom Cakes",
+    priceLabel: "By quote",
     href: customCakesHref,
     imageSrc: "/images/cat-custom-cakes.jpg",
     imageAlt: "Custom multi-tier 100% eggless celebration cake by BAKINFY",
@@ -137,6 +153,9 @@ export function HomeCategoryStrip({
                 </div>
                 <p className="mt-2 text-center font-sans text-xs font-semibold tracking-[-0.01em] text-navy transition-colors group-hover:text-caramel sm:text-sm">
                   {tile.title}
+                </p>
+                <p className="text-center text-[11px] font-medium text-cocoa tabular-nums">
+                  {tile.priceLabel}
                 </p>
               </Link>
             </li>
