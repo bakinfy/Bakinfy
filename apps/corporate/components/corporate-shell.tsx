@@ -408,7 +408,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
           <div className="mt-6 border-t border-gold/20 pb-0.5 pt-4 text-center sm:mt-10 sm:pb-2 sm:pt-6">
             <p
               aria-hidden="true"
-              className="select-none bg-gradient-to-b from-ivory/25 via-ivory/12 to-ivory/[0.04] bg-clip-text font-display text-[clamp(1.75rem,7vw,4.5rem)] font-semibold leading-none tracking-[0.2em] text-transparent"
+              className="select-none bg-gradient-to-b from-ivory/28 via-ivory/14 to-ivory/[0.04] bg-clip-text font-display text-[clamp(2.5rem,9.5vw,7rem)] font-semibold leading-none tracking-[0.18em] text-transparent"
             >
               BAKINFY
             </p>
