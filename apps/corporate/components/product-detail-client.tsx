@@ -130,8 +130,8 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
 
         {/* Portion / Weight Chips — compact 3-up horizontal row on mobile & desktop */}
         <div>
-          <p className="text-xs font-semibold tracking-[0.1em] text-cocoa uppercase">
-            Select Weight / Pack Size
+          <p className="text-xs font-semibold text-cocoa">
+            Select weight or pack size
           </p>
           <div
             role="radiogroup"
@@ -187,9 +187,9 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="cake-message-input"
-                className="text-xs font-semibold tracking-[0.1em] text-cocoa uppercase"
+                className="text-xs font-semibold text-cocoa"
               >
-                Message on Cake (Free · Optional)
+                Message on cake (free, optional)
               </label>
               <span className="text-xs text-cocoa">{cakeMessage.length}/25</span>
             </div>
@@ -265,9 +265,9 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
             href={whatsappOrderUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="bakinfy-pressable group inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-lg border border-[#128C7E]/45 bg-surface px-5 py-2.5 text-sm font-semibold text-navy shadow-soft transition-colors hover:border-[#128C7E] hover:bg-[#128C7E] hover:text-white"
+            className="bakinfy-pressable group inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-lg border border-whatsapp-dark/45 bg-surface px-5 py-2.5 text-sm font-semibold text-navy shadow-soft transition-colors hover:border-whatsapp-dark hover:bg-whatsapp-dark hover:text-white"
           >
-            <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white">
+            <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-whatsapp text-white">
               <svg
                 viewBox="0 0 24 24"
                 fill="currentColor"
@@ -281,12 +281,12 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
           </a>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-cocoa">
-            <span>UPI (GPay · PhonePe · Paytm) · Cards · Instant GST Invoice</span>
+            <span>UPI (GPay, PhonePe, Paytm), cards, GST invoice</span>
             <Link
               href="/custom-cakes"
               className="font-semibold text-navy underline hover:text-caramel"
             >
-              Customise multi-tier cake →
+              Customise multi-tier cake
             </Link>
           </div>
         </div>
@@ -314,17 +314,19 @@ export function ProductDetailClient({ product }: { product: CatalogueProduct }) 
           {matchingBagItem ? (
             <Link
               href="/checkout"
-              className="bakinfy-pressable inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground"
+              className="bakinfy-pressable inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground"
             >
-              Checkout →
+              <span>Checkout</span>
+              <ArrowRightIcon className="size-3.5" />
             </Link>
           ) : (
             <button
               type="button"
               onClick={handleAddItem}
-              className="bakinfy-pressable inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground"
+              className="bakinfy-pressable inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground"
             >
-              Add to Cart →
+              <span>Add to Cart</span>
+              <ArrowRightIcon className="size-3.5" />
             </button>
           )}
         </div>

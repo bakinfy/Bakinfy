@@ -5,7 +5,6 @@ import { ProductCard } from "./product-card";
 
 export function HomeProductRail({
   id,
-  eyebrow,
   heading,
   subtitle,
   ctaLabel,
@@ -42,18 +41,9 @@ export function HomeProductRail({
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            {eyebrow ? (
-              <p
-                className={`text-[11px] font-semibold tracking-[0.18em] uppercase ${
-                  isDark ? "text-gold" : "text-cocoa"
-                }`}
-              >
-                {eyebrow}
-              </p>
-            ) : null}
             <h2
               id={id}
-              className={`mt-1 font-display text-2xl font-medium tracking-[-0.02em] sm:text-4xl ${
+              className={`font-display text-2xl font-medium tracking-[-0.02em] sm:text-4xl ${
                 isDark ? "text-white" : "text-navy"
               }`}
             >
@@ -74,7 +64,7 @@ export function HomeProductRail({
             {secondaryCtaLabel && secondaryCtaHref ? (
               <Link
                 href={secondaryCtaHref}
-                className={`inline-flex min-h-9 items-center text-xs font-semibold tracking-[0.12em] uppercase hover:underline ${
+                className={`inline-flex min-h-9 items-center text-sm font-medium hover:underline ${
                   isDark
                     ? "text-ivory/85 hover:text-gold"
                     : "text-cocoa hover:text-navy"
@@ -85,7 +75,7 @@ export function HomeProductRail({
             ) : null}
             <Link
               href={ctaHref}
-              className={`inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold tracking-[0.12em] uppercase hover:underline ${
+              className={`inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold hover:underline ${
                 isDark ? "text-gold hover:text-ivory" : "text-navy hover:text-caramel"
               }`}
             >

@@ -1,9 +1,22 @@
+/* Hallmark · v2.0.0 · redesign: polish · genre: editorial · theme: bakinfy-brand · built: bakinfy */
+/* waive 64: font-mono retained on Razorpay test UPI ID literal in checkout-client.tsx */
 @import "tailwindcss";
 @import "@bakinfy/design-tokens/tokens.css";
 
 @theme inline {
   --font-display: var(--font-cormorant-garamond), "Iowan Old Style",
     "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --color-paper-warm: #fcfaf6;
+  --color-gold-bright: #f3d8a0;
+  --color-whatsapp: #25d366;
+  --color-whatsapp-dark: #128c7e;
+  --color-print-paper: #fcfaf6;
+  --color-print-ink: #0f172a;
+  --shadow-navy-hairline: inset 0 -1px 0 color-mix(in srgb, var(--color-ivory) 14%, transparent);
+  --shadow-bar-soft: 0 -4px 18px color-mix(in srgb, var(--color-navy) 6%, transparent);
+  --shadow-floating-soft: 0 12px 32px color-mix(in srgb, var(--color-navy) 12%, transparent);
+  --shadow-badge-soft: 0 2px 8px color-mix(in srgb, var(--color-navy) 6%, transparent);
+  --drop-shadow-hero: 0 2px 12px color-mix(in srgb, black 70%, transparent);
 }
 
 /* Native mobile touch, scroll & tap polish */
@@ -79,26 +92,30 @@ button,
 /* Matte quiet-luxury surfaces — solid opaque ink/ivory with crisp hairline edges (no frosted blur/glitter) */
 .bakinfy-glass-header-navy {
   background-color: var(--color-navy);
-  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.14);
+  box-shadow: var(--shadow-navy-hairline);
 }
 
 .bakinfy-glass-bar {
-  background-color: #ffffff;
-  box-shadow: 0 -4px 18px rgb(24 45 113 / 0.06);
+  background-color: var(--color-paper-warm);
+  box-shadow: var(--shadow-bar-soft);
 }
 
 .bakinfy-glass-floating {
-  background-color: #ffffff;
-  box-shadow: 0 12px 32px rgb(24 45 113 / 0.12);
+  background-color: var(--color-paper-warm);
+  box-shadow: var(--shadow-floating-soft);
 }
 
 .bakinfy-glass-badge {
-  background-color: #ffffff;
-  box-shadow: 0 2px 8px rgb(24 45 113 / 0.06);
+  background-color: var(--color-paper-warm);
+  box-shadow: var(--shadow-badge-soft);
 }
 
 .bakinfy-glass-dark {
   background-color: var(--color-navy);
+}
+
+.bakinfy-hero-shadow {
+  filter: drop-shadow(var(--drop-shadow-hero));
 }
 
 @keyframes bakinfy-materialize {
@@ -149,7 +166,7 @@ button,
   .bakinfy-glass-bar,
   .bakinfy-glass-floating,
   .bakinfy-glass-badge {
-    background-color: #ffffff;
+    background-color: var(--color-paper-warm);
   }
 }
 
@@ -159,7 +176,7 @@ button,
     margin: 12mm;
   }
   body {
-    background: #ffffff !important;
-    color: #0f172a !important;
+    background: var(--color-print-paper) !important;
+    color: var(--color-print-ink) !important;
   }
 }

@@ -823,7 +823,7 @@ export function CheckoutClient({
                 onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                 placeholder="Enter coupon code"
                 aria-label="Coupon code"
-                className="min-h-10 flex-1 rounded-lg border border-border bg-background px-3 font-mono text-xs uppercase text-navy"
+                className="min-h-10 flex-1 rounded-lg border border-border bg-background px-3 font-mono text-xs text-navy"
               />
               <button
                 type="button"
@@ -1251,10 +1251,9 @@ export function CheckoutClient({
                               .sort((a, b) => a.label.localeCompare(b.label))
                               .map((area) => (
                                 <option key={area.id} value={area.id}>
-                                  {area.label} —{" "}
-                                  {area.deliveryFeePaise === 0
+                                  {area.label} ({area.deliveryFeePaise === 0
                                     ? "Free"
-                                    : formatInrFromPaise(area.deliveryFeePaise)}
+                                    : formatInrFromPaise(area.deliveryFeePaise)})
                                 </option>
                               ))}
                           </select>
@@ -1350,8 +1349,8 @@ export function CheckoutClient({
                       {isGift ? (
                         <div className="grid grid-cols-1 gap-3 rounded-xl border border-gold/40 bg-background p-4 sm:grid-cols-2">
                           <div className="flex items-center justify-between sm:col-span-2">
-                            <span className="text-xs font-semibold text-navy uppercase">
-                              Gift Details
+                            <span className="text-xs font-semibold text-navy">
+                              Gift details
                             </span>
                             <button
                               type="button"
@@ -1426,7 +1425,7 @@ export function CheckoutClient({
 
             {/* Compact Date & Slot pills */}
             <div className="border-t border-border pt-4">
-              <span className="block text-xs font-semibold tracking-wider text-cocoa uppercase">
+              <span className="block text-xs font-semibold text-cocoa">
                 When
               </span>
               <div className="mt-2 grid grid-cols-3 gap-2">

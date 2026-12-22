@@ -103,9 +103,9 @@ export function HomeCategoryStrip({
         </h2>
         <Link
           href="/shop"
-          className="text-xs font-semibold tracking-[0.08em] text-cocoa uppercase hover:text-navy hover:underline"
+          className="text-xs font-semibold text-cocoa hover:text-navy hover:underline"
         >
-          View All
+          View all
         </Link>
       </div>
 
@@ -117,7 +117,7 @@ export function HomeCategoryStrip({
           return (
             <li key={tile.key} className="min-w-0">
               <Link href={tile.href} className="group block">
-                <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-border/80 bg-surface shadow-xs transition-all duration-200 group-hover:border-gold group-hover:shadow-soft sm:aspect-[4/3] sm:rounded-2xl">
+                <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-border/80 bg-surface shadow-xs transition-colors duration-200 group-hover:border-gold group-hover:shadow-soft sm:aspect-[4/3] sm:rounded-2xl">
                   {isDynamic ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -125,7 +125,7 @@ export function HomeCategoryStrip({
                       alt={tile.imageAlt}
                       loading={idx < 4 ? "eager" : "lazy"}
                       decoding="async"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                      className="h-full w-full object-cover"
                     />
                   ) : (
                     <Image
@@ -134,7 +134,7 @@ export function HomeCategoryStrip({
                       fill
                       loading={idx < 4 ? "eager" : "lazy"}
                       sizes="(min-width: 768px) 25vw, 24vw"
-                      className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                      className="object-cover"
                     />
                   )}
                 </div>

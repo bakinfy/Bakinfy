@@ -175,7 +175,7 @@ async function LiveHomeContent() {
             {PROMISE_TICKER_ITEMS.map((item) => (
               <span
                 key={`ticker-a-${item}`}
-                className="flex shrink-0 items-center gap-8 text-[11px] font-medium tracking-[0.14em] whitespace-nowrap uppercase"
+                className="flex shrink-0 items-center gap-8 text-xs font-medium whitespace-nowrap text-ivory/90"
               >
                 <span>{item}</span>
                 <span aria-hidden="true" className="size-1 rounded-full bg-gold" />
@@ -186,7 +186,7 @@ async function LiveHomeContent() {
             {PROMISE_TICKER_ITEMS.map((item) => (
               <span
                 key={`ticker-b-${item}`}
-                className="flex shrink-0 items-center gap-8 text-[11px] font-medium tracking-[0.14em] whitespace-nowrap uppercase"
+                className="flex shrink-0 items-center gap-8 text-xs font-medium whitespace-nowrap text-ivory/90"
               >
                 <span>{item}</span>
                 <span aria-hidden="true" className="size-1 rounded-full bg-gold" />
@@ -205,22 +205,17 @@ async function LiveHomeContent() {
         className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8"
       >
         <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-4">
-          <div>
-            <p className="text-[11px] font-semibold tracking-[0.18em] text-cocoa uppercase">
-              Curated Favorites
-            </p>
-            <h2
-              id="bestsellers-heading"
-              className="mt-1 font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl"
-            >
-              Bestsellers
-            </h2>
-          </div>
+          <h2
+            id="bestsellers-heading"
+            className="font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl"
+          >
+            Bestsellers
+          </h2>
           <Link
             href={links.shop}
-            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold tracking-[0.12em] text-navy uppercase hover:text-caramel hover:underline"
+            className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-navy hover:text-caramel hover:underline"
           >
-            <span>Explore Full Menu</span>
+            <span>Explore full menu</span>
             <ArrowRightIcon className="size-3.5" />
           </Link>
         </div>
@@ -302,45 +297,42 @@ async function LiveHomeContent() {
       >
         <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center lg:grid-cols-12">
           <div className="px-4 py-10 sm:px-6 sm:py-14 lg:col-span-6 lg:px-8 lg:py-16 lg:pr-12">
-            <p className="text-[11px] font-semibold tracking-[0.2em] text-gold uppercase">
-              Bespoke Studio · By Quote
-            </p>
             <h2
               id="home-custom-cakes-heading"
-              className="mt-2.5 text-balance font-display text-3xl font-medium tracking-[-0.02em] text-white sm:text-5xl"
+              className="text-balance font-display text-3xl font-medium tracking-[-0.02em] text-white sm:text-5xl"
             >
               Custom Celebration Cakes
             </h2>
             <p className="mt-3 max-w-lg text-sm leading-6 text-ivory/85 sm:text-base sm:leading-7">
-              From intimate birthdays to multi-tier wedding centrepieces — crafted 100% eggless to your flavour, weight, colour palette, and event date.
+              From intimate birthdays to multi-tier wedding centrepieces, crafted 100% eggless to your flavour, weight, colour palette, and event date.
             </p>
-            <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium tracking-[0.06em] text-ivory/80 uppercase">
+            <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-ivory/85">
               <li className="flex items-center gap-2">
                 <span aria-hidden="true" className="size-1 rounded-full bg-gold" />
-                Multi-Tier Designs
+                Multi-tier designs
               </li>
               <li className="flex items-center gap-2">
                 <span aria-hidden="true" className="size-1 rounded-full bg-gold" />
-                100% Eggless
+                100% eggless
               </li>
               <li className="flex items-center gap-2">
                 <span aria-hidden="true" className="size-1 rounded-full bg-gold" />
-                Written Quote First
+                Written quote first
               </li>
             </ul>
             <div className="mt-7 flex flex-wrap items-center gap-4">
               <Link
                 href={links.customCakes}
-                className="bakinfy-pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-gold px-6 py-2.5 text-xs font-semibold tracking-[0.12em] text-navy uppercase hover:bg-ivory"
+                className="bakinfy-pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-navy hover:bg-ivory"
               >
-                <span>Request Custom Quote</span>
+                <span>Request custom quote</span>
                 <ArrowRightIcon className="size-4" />
               </Link>
               <a
                 href={`${BAKINFY_CONTACT.whatsappHref}?text=${encodeURIComponent("Hello BAKINFY, I would like a quote for a 100% eggless custom celebration cake.")}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center text-xs font-semibold tracking-[0.12em] text-ivory/90 uppercase hover:text-gold hover:underline"
+                className="inline-flex min-h-11 items-center text-sm font-medium text-ivory/90 hover:text-gold hover:underline"
               >
                 Discuss on WhatsApp
               </a>
@@ -366,10 +358,7 @@ async function LiveHomeContent() {
       <section className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-14">
           <div className="min-w-0 lg:col-span-6">
-            <p className="text-[11px] font-semibold tracking-[0.18em] text-cocoa uppercase">
-              Our Central Kitchen
-            </p>
-            <h2 className="mt-2 text-balance font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl">
+            <h2 className="text-balance font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl">
               {kitchenHeading}
             </h2>
             <p className="mt-3 text-sm leading-6 text-cocoa sm:text-base">
@@ -394,9 +383,9 @@ async function LiveHomeContent() {
             <div className="mt-7">
               <Link
                 href="/our-kitchen"
-                className="bakinfy-pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-xs font-semibold tracking-[0.12em] text-primary-foreground uppercase"
+                className="bakinfy-pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground"
               >
-                <span>Inside Our Kitchen</span>
+                <span>Inside our kitchen</span>
                 <ArrowRightIcon className="size-4" />
               </Link>
             </div>
@@ -434,10 +423,7 @@ async function LiveHomeContent() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5">
               <div>
-                <p className="text-[11px] font-semibold tracking-[0.16em] text-cocoa uppercase">
-                  Direct Storefront
-                </p>
-                <h3 className="mt-1 font-display text-2xl font-medium text-navy">
+                <h3 className="font-display text-2xl font-medium text-navy">
                   Order Online or COD
                 </h3>
                 <p className="mt-1.5 text-sm text-cocoa">
@@ -446,19 +432,16 @@ async function LiveHomeContent() {
               </div>
               <Link
                 href={links.shop}
-                className="mt-4 inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold tracking-[0.1em] text-navy uppercase hover:text-caramel hover:underline"
+                className="mt-4 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-navy hover:text-caramel hover:underline"
               >
-                <span>Shop Direct</span>
+                <span>Shop direct</span>
                 <ArrowRightIcon className="size-3.5" />
               </Link>
             </div>
 
             <div className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5">
               <div>
-                <p className="text-[11px] font-semibold tracking-[0.16em] text-cocoa uppercase">
-                  Instant Delivery Apps
-                </p>
-                <h3 className="mt-1 font-display text-2xl font-medium text-navy">
+                <h3 className="font-display text-2xl font-medium text-navy">
                   Zomato &amp; Swiggy
                 </h3>
                 <p className="mt-1.5 text-sm text-cocoa">
@@ -472,10 +455,7 @@ async function LiveHomeContent() {
 
             <div className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5">
               <div>
-                <p className="text-[11px] font-semibold tracking-[0.16em] text-cocoa uppercase">
-                  Personal Help
-                </p>
-                <h3 className="mt-1 font-display text-2xl font-medium text-navy">
+                <h3 className="font-display text-2xl font-medium text-navy">
                   Order on WhatsApp
                 </h3>
                 <p className="mt-1.5 text-sm text-cocoa">
@@ -486,7 +466,7 @@ async function LiveHomeContent() {
                 href={`${BAKINFY_CONTACT.whatsappHref}?text=${encodeURIComponent("Hello BAKINFY, I would like to place an order.")}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold tracking-[0.1em] text-navy uppercase hover:text-caramel hover:underline"
+                className="mt-4 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-navy hover:text-caramel hover:underline"
               >
                 <span>Chat on WhatsApp</span>
                 <ArrowRightIcon className="size-3.5" />
@@ -497,10 +477,7 @@ async function LiveHomeContent() {
           {/* Mini FAQ Preview (4 real entries, zero extra JS) */}
           <div className="mt-10 grid grid-cols-1 gap-6 border-t border-border pt-8 lg:grid-cols-12 lg:gap-10">
             <div className="lg:col-span-4">
-              <p className="text-[11px] font-semibold tracking-[0.18em] text-cocoa uppercase">
-                Quick Answers
-              </p>
-              <h2 className="mt-1 font-display text-3xl font-medium tracking-[-0.02em] text-navy">
+              <h2 className="font-display text-3xl font-medium tracking-[-0.02em] text-navy">
                 Frequently Asked
               </h2>
               <p className="mt-2 text-sm text-cocoa">
@@ -508,9 +485,9 @@ async function LiveHomeContent() {
               </p>
               <Link
                 href="/faq"
-                className="mt-4 inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold tracking-[0.12em] text-navy uppercase hover:text-caramel hover:underline"
+                className="mt-4 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-navy hover:text-caramel hover:underline"
               >
-                <span>View All FAQs</span>
+                <span>View all FAQs</span>
                 <ArrowRightIcon className="size-3.5" />
               </Link>
             </div>
@@ -541,16 +518,16 @@ async function LiveHomeContent() {
             <div className="flex flex-wrap items-center gap-4">
               <Link
                 href="/partners"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-gold px-5 py-2 text-xs font-semibold tracking-[0.1em] text-navy uppercase hover:bg-ivory"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-gold px-5 py-2 text-sm font-semibold text-navy hover:bg-ivory"
               >
-                <span>Register Your Shop</span>
+                <span>Register your shop</span>
                 <ArrowRightIcon className="size-3.5" />
               </Link>
               <Link
                 href="/partners/login"
-                className="inline-flex min-h-10 items-center text-xs font-semibold tracking-[0.1em] text-ivory/85 uppercase hover:text-gold hover:underline"
+                className="inline-flex min-h-10 items-center text-sm font-medium text-ivory/85 hover:text-gold hover:underline"
               >
-                Partner Sign-In
+                Partner sign-in
               </Link>
             </div>
           </div>

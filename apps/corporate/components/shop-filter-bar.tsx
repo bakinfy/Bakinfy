@@ -277,8 +277,8 @@ export function ShopFilterBar({
           className="bakinfy-glass-enter w-full max-w-md rounded-t-2xl border border-border bg-surface p-5 pb-7 shadow-lifted sm:rounded-2xl sm:p-6"
         >
             <div className="flex items-center justify-between border-b border-border pb-3">
-              <p className="text-xs font-bold tracking-[0.14em] text-cocoa uppercase">
-                {openSheet === "sort" ? "Sort By" : "Filter by Collection"}
+              <p className="text-sm font-semibold text-navy">
+                {openSheet === "sort" ? "Sort by" : "Filter by collection"}
               </p>
               <button
                 type="button"

@@ -52,6 +52,7 @@ export function ProductCard({
             {isVideo ? (
               <video
                 src={mediaUrl}
+                poster={product.imageSrc !== mediaUrl ? product.imageSrc : "/images/hero-slide-cakes.jpg"}
                 muted
                 loop
                 autoPlay
@@ -90,7 +91,7 @@ export function ProductCard({
         </span>
 
         {product.isFeatured ? (
-          <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-navy px-2 py-0.5 text-[9px] font-semibold tracking-[0.06em] text-gold uppercase sm:left-3 sm:top-3 sm:px-2.5 sm:py-0.5 sm:text-[10px]">
+          <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-navy px-2 py-0.5 text-[10px] font-medium text-gold sm:left-3 sm:top-3 sm:px-2.5 sm:text-[11px]">
             Bestseller
           </span>
         ) : null}

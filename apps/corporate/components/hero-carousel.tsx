@@ -146,6 +146,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
               {isVideo ? (
                 <video
                   src={itemUrl}
+                  poster="/images/hero-slide-cakes.jpg"
                   autoPlay
                   muted
                   loop
@@ -192,21 +193,21 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
                   />
                   <div className="relative z-10 mx-auto flex min-h-[500px] w-full max-w-7xl flex-col justify-end px-4 pb-12 pt-16 sm:min-h-[580px] sm:px-8 sm:pb-14 lg:min-h-[650px] lg:px-20 lg:pb-16">
                     <div className="max-w-xl">
-                      <h1 className="text-balance font-display text-4xl font-medium leading-[1.08] tracking-[-0.02em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)] sm:text-6xl lg:text-7xl">
+                      <h1 className="bakinfy-hero-shadow text-balance font-display text-4xl font-medium leading-[1.08] tracking-[-0.02em] text-white sm:text-6xl lg:text-7xl">
                         {slide.headlineStart}{" "}
-                        <span className="italic text-[#F3D8A0]">{slide.headlineItalic}</span>
+                        <span className="italic text-gold-bright">{slide.headlineItalic}</span>
                       </h1>
 
                       {slide.microLine ? (
-                        <p className="mt-4 text-sm font-medium tracking-[0.04em] text-ivory/95 drop-shadow-sm sm:text-base">
-                          — {slide.microLine}
+                        <p className="mt-4 text-sm font-medium text-ivory/95 drop-shadow-sm sm:text-base">
+                          {slide.microLine}
                         </p>
                       ) : null}
 
                       <div className="mt-7 flex flex-wrap items-center gap-5">
                         <Link
                           href={slide.ctaHref || "/shop"}
-                          className="bakinfy-pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-gold px-7 py-3 text-xs font-semibold tracking-[0.12em] text-navy uppercase"
+                          className="bakinfy-pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-gold px-7 py-3 text-sm font-semibold text-navy"
                         >
                           <span>{slide.ctaLabel || "Explore Menu"}</span>
                           <ArrowRightIcon className="size-4" />
@@ -228,17 +229,21 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
             type="button"
             onClick={() => scrollToSlide(safeIndex - 1)}
             aria-label="Previous slide"
-            className="hidden lg:inline-flex lg:opacity-75 lg:hover:opacity-100 transition-opacity duration-150 absolute left-3 top-1/2 z-20 size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-lg font-bold text-white hover:bg-black/75"
+            className="hidden lg:inline-flex lg:opacity-75 lg:hover:opacity-100 transition-opacity duration-150 absolute left-3 top-1/2 z-20 size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75"
           >
-            ‹
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-4" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
           <button
             type="button"
             onClick={() => scrollToSlide(safeIndex + 1)}
             aria-label="Next slide"
-            className="hidden lg:inline-flex lg:opacity-75 lg:hover:opacity-100 transition-opacity duration-150 absolute right-3 top-1/2 z-20 size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-lg font-bold text-white hover:bg-black/75"
+            className="hidden lg:inline-flex lg:opacity-75 lg:hover:opacity-100 transition-opacity duration-150 absolute right-3 top-1/2 z-20 size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75"
           >
-            ›
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-4" aria-hidden="true">
+              <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
 
           {/* Bottom centered slide indicator dots */}
@@ -256,7 +261,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
                   aria-selected={index === safeIndex}
                   aria-label={`Slide ${index + 1}`}
                   onClick={() => scrollToSlide(index)}
-                  className={`h-2 rounded-full transition-all sm:h-2.5 ${
+                  className={`h-2 rounded-full transition-colors transition-opacity sm:h-2.5 ${
                     index === safeIndex
                       ? "w-7 bg-gold sm:w-8"
                       : "w-2 bg-white/55 hover:bg-white sm:w-2.5"

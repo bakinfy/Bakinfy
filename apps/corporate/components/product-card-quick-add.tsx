@@ -154,7 +154,7 @@ export function ProductCardQuickAdd({
               setJustAdded(true);
             }}
             aria-label={`Add ${title} (${activeVariant.label}) to cart`}
-            className="bakinfy-pressable inline-flex h-7.5 shrink-0 items-center gap-0.5 rounded-full border border-navy bg-primary px-2.5 text-[10px] font-semibold tracking-[0.04em] whitespace-nowrap text-primary-foreground uppercase shadow-soft sm:h-10 sm:px-4 sm:text-xs sm:tracking-[0.08em]"
+            className="bakinfy-pressable inline-flex h-7.5 shrink-0 items-center gap-0.5 rounded-full border border-navy bg-primary px-2.5 text-[11px] font-semibold whitespace-nowrap text-primary-foreground shadow-soft sm:h-10 sm:px-4 sm:text-xs"
           >
             <span>+ Add</span>
           </button>
