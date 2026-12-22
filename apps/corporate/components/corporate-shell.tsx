@@ -24,7 +24,7 @@ import {
 } from "./header-actions";
 import { UserIcon } from "./icons";
 import { MobileNavDrawer } from "./mobile-nav-drawer";
-import { SearchModalServer } from "./search-modal-server";
+import { SearchModal } from "./search-modal";
 
 export interface NavItem {
   label: string;
@@ -152,9 +152,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
       </Suspense>
       <FloatingCheckoutBar />
       <FloatingWhatsAppDongle />
-      <Suspense fallback={null}>
-        <SearchModalServer />
-      </Suspense>
+      <SearchModal />
 
       <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
         {children}

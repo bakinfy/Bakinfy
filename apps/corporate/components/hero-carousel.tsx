@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { isUnoptimizedMediaUrl } from "../lib/catalogue-data";
 import { ArrowRightIcon } from "./icons";
 
 interface HeroSlide {
@@ -80,18 +81,23 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
     [slideCount],
   );
 
+  const rafRef = useRef<number | null>(null);
   const handleTrackScroll = () => {
-    const track = trackRef.current;
-    if (!track || track.clientWidth <= 0) return;
-    const nextIdx = Math.round(track.scrollLeft / track.clientWidth);
-    if (
-      nextIdx !== activeIndexRef.current &&
-      nextIdx >= 0 &&
-      nextIdx < slideCount
-    ) {
-      activeIndexRef.current = nextIdx;
-      setActiveIndex(nextIdx);
-    }
+    if (rafRef.current !== null) return;
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null;
+      const track = trackRef.current;
+      if (!track || track.clientWidth <= 0) return;
+      const nextIdx = Math.round(track.scrollLeft / track.clientWidth);
+      if (
+        nextIdx !== activeIndexRef.current &&
+        nextIdx >= 0 &&
+        nextIdx < slideCount
+      ) {
+        activeIndexRef.current = nextIdx;
+        setActiveIndex(nextIdx);
+      }
+    });
   };
 
   useEffect(() => {
@@ -103,6 +109,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
       return;
     }
     const timer = window.setInterval(() => {
+      if (document.hidden) return;
       scrollToSlide((activeIndexRef.current + 1) % slideCount);
     }, AUTO_ADVANCE_MS);
     return () => window.clearInterval(timer);
@@ -135,8 +142,7 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
           const itemAlt =
             slide.mediaAlt ?? slide.imageAlt ?? slide.headlineStart;
           const isVideo = slide.mediaType === "video";
-          const isDynamic =
-            itemUrl.startsWith("/api/media/") || itemUrl.startsWith("http");
+          const isDynamic = isUnoptimizedMediaUrl(itemUrl);
 
           return (
             <div

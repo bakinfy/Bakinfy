@@ -1,5 +1,6 @@
 import Image from "next/image";
 import {
+  isUnoptimizedMediaUrl,
   resolveOrderedGalleryMedia,
   type CatalogueProduct,
 } from "../lib/catalogue-data";
@@ -28,8 +29,7 @@ export function ProductCard({
   const mediaUrl = primaryMedia.url;
   const isVideo =
     primaryMedia.type === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(mediaUrl);
-  const isDynamicMedia =
-    mediaUrl.startsWith("/api/media/") || mediaUrl.startsWith("http");
+  const isDynamicMedia = isUnoptimizedMediaUrl(mediaUrl);
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors duration-200 hover:border-navy/45 sm:rounded-2xl">

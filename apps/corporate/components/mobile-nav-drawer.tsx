@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import type { NavItem } from "./corporate-shell";
 import { ArrowUpRightIcon, CloseIcon, MenuIcon, SearchIcon } from "./icons";
 import { OverlayPortal } from "./overlay-portal";
-import { useStorefront } from "./storefront-provider";
+import { useStorefrontUi } from "./storefront-provider";
 
 export function MobileNavDrawer({
   items,
@@ -19,7 +19,7 @@ export function MobileNavDrawer({
     isMobileNavOpen: open,
     setMobileNavOpen: setOpen,
     setSearchOpen,
-  } = useStorefront();
+  } = useStorefrontUi();
   const pathname = usePathname();
   const prevPathnameRef = useRef(pathname);
 

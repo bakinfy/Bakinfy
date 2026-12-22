@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatInrFromPaise } from "@bakinfy/utilities";
+import { isUnoptimizedMediaUrl } from "../lib/catalogue-data";
 import { SearchIcon } from "./icons";
 import { OverlayPortal } from "./overlay-portal";
 import { useStorefront } from "./storefront-provider";
@@ -41,11 +42,32 @@ const POPULAR_SEARCH_TAGS = [
   "Pastry",
 ] as const;
 
+let cachedSearchProducts: SearchableCatalogueItem[] | null = null;
+let inflightSearchLoad: Promise<SearchableCatalogueItem[]> | null = null;
+
+async function loadSearchProducts(): Promise<SearchableCatalogueItem[]> {
+  if (cachedSearchProducts) return cachedSearchProducts;
+  if (!inflightSearchLoad) {
+    inflightSearchLoad = fetch("/api/catalogue")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { data?: { items?: SearchableCatalogueItem[] } } | null) => {
+        const items = Array.isArray(json?.data?.items) ? json.data.items : [];
+        if (items.length > 0) cachedSearchProducts = items;
+        return items;
+      })
+      .catch(() => [])
+      .finally(() => {
+        inflightSearchLoad = null;
+      });
+  }
+  return inflightSearchLoad;
+}
+
 export function SearchModal({
-  products,
+  products: initialProducts,
 }: {
-  products: readonly SearchableCatalogueItem[];
-}) {
+  products?: readonly SearchableCatalogueItem[];
+} = {}) {
   const {
     isSearchOpen,
     setSearchOpen,
@@ -53,10 +75,31 @@ export function SearchModal({
     addToBag,
     updateBagQuantity,
   } = useStorefront();
+  const [loadedProducts, setLoadedProducts] = useState<
+    readonly SearchableCatalogueItem[]
+  >(() => initialProducts ?? cachedSearchProducts ?? []);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(false);
+  const products = initialProducts ?? loadedProducts;
   const [query, setQuery] = useState("");
   const [hintIdx, setHintIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const router = useRouter();
+
+  useEffect(() => {
+    if (!isSearchOpen || initialProducts || loadedProducts.length > 0) return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) setIsLoadingProducts(true);
+    });
+    void loadSearchProducts().then((items) => {
+      if (!active) return;
+      setLoadedProducts(items);
+      setIsLoadingProducts(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isSearchOpen, initialProducts, loadedProducts.length]);
 
   useEffect(() => {
     if (!isSearchOpen || query.trim().length > 0) return;
@@ -207,12 +250,19 @@ export function SearchModal({
               ) : null}
             </div>
 
-            {matches.length > 0 ? (
+            {isLoadingProducts && matches.length === 0 ? (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="h-16 animate-pulse rounded-xl border border-border bg-background/70"
+                  />
+                ))}
+              </div>
+            ) : matches.length > 0 ? (
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {matches.map((item) => {
-                  const isDynamic =
-                    item.imageSrc.startsWith("/api/media/") ||
-                    item.imageSrc.startsWith("http");
+                  const isDynamic = isUnoptimizedMediaUrl(item.imageSrc);
                   const matchingBagItem = item.variantId
                     ? bagItems.find(
                         (b) =>

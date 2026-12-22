@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatInrFromPaise } from "@bakinfy/utilities";
 import { BagIcon, ChevronDownIcon, MapPinIcon, SearchIcon } from "./icons";
-import { useStorefront } from "./storefront-provider";
+import { useStorefront, useStorefrontUi } from "./storefront-provider";
 
 const HEADER_SEARCH_PROMPTS = [
   'Search "Chocolate"',
@@ -115,14 +115,31 @@ export function HeaderLocationButton({
 }
 
 export function HeaderSearchButton() {
-  const { setSearchOpen } = useStorefront();
+  const { setSearchOpen } = useStorefrontUi();
   const [promptIdx, setPromptIdx] = useState(0);
 
   useEffect(() => {
-    const id = window.setInterval(() => {
-      setPromptIdx((prev) => (prev + 1) % HEADER_SEARCH_PROMPTS.length);
-    }, 3200);
-    return () => window.clearInterval(id);
+    const mq = window.matchMedia("(min-width: 1280px)");
+    let id: number | null = null;
+    const syncTimer = () => {
+      if (id !== null) {
+        window.clearInterval(id);
+        id = null;
+      }
+      if (mq.matches && !document.hidden) {
+        id = window.setInterval(() => {
+          setPromptIdx((prev) => (prev + 1) % HEADER_SEARCH_PROMPTS.length);
+        }, 3200);
+      }
+    };
+    syncTimer();
+    mq.addEventListener("change", syncTimer);
+    document.addEventListener("visibilitychange", syncTimer);
+    return () => {
+      if (id !== null) window.clearInterval(id);
+      mq.removeEventListener("change", syncTimer);
+      document.removeEventListener("visibilitychange", syncTimer);
+    };
   }, []);
 
   return (

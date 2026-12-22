@@ -66,7 +66,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/api/((?!media/).*)",
+        source: "/api/((?!media/|catalogue$).*)",
         headers: [
           {
             key: "Cache-Control",

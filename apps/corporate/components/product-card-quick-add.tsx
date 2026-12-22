@@ -6,7 +6,7 @@ import {
   getDefaultVariant,
   type CatalogueVariant,
 } from "../lib/catalogue-data";
-import { useStorefront } from "./storefront-provider";
+import { useStorefrontData } from "./storefront-provider";
 
 const noopSubscribe = () => () => {};
 
@@ -21,7 +21,7 @@ export function ProductCardQuickAdd({
   imageSrc: string;
   variants: readonly CatalogueVariant[];
 }) {
-  const { bagItems, addToBag, updateBagQuantity } = useStorefront();
+  const { bagItems, addToBag, updateBagQuantity } = useStorefrontData();
   const hydrated = useSyncExternalStore(
     noopSubscribe,
     () => true,

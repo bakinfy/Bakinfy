@@ -14,7 +14,10 @@ import { ArrowRightIcon } from "../components/icons";
 import { JsonLd } from "../components/json-ld";
 import { ProductCard } from "../components/product-card";
 import { RecentlyViewedStrip } from "../components/recently-viewed-strip";
-import type { CatalogueProduct } from "../lib/catalogue-data";
+import {
+  isUnoptimizedMediaUrl,
+  type CatalogueProduct,
+} from "../lib/catalogue-data";
 import {
   BAKINFY_CONTACT,
   getEcosystemLinks,
@@ -143,8 +146,7 @@ async function LiveHomeContent() {
   );
 
   const kitchenImgSrc = siteContent.kitchenSection.imageSrc;
-  const isDynamicKitchenImg =
-    kitchenImgSrc.startsWith("/api/media/") || kitchenImgSrc.startsWith("http");
+  const isDynamicKitchenImg = isUnoptimizedMediaUrl(kitchenImgSrc);
 
   const kitchenHeading =
     siteContent.kitchenSection.heading === "Baked Fresh. Made With Love."
@@ -221,9 +223,9 @@ async function LiveHomeContent() {
         </div>
 
         <ul className="mt-5 grid grid-cols-2 gap-3 sm:mt-7 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4 lg:gap-7">
-          {bestsellers.map((product) => (
+          {bestsellers.map((product, idx) => (
             <li key={product.slug}>
-              <ProductCard product={product} eager />
+              <ProductCard product={product} eager={idx < 2} />
             </li>
           ))}
         </ul>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatInrFromPaise } from "@bakinfy/utilities";
 import {
   getDefaultVariant,
+  isUnoptimizedMediaUrl,
   resolveOrderedGalleryMedia,
   type CatalogueCategoryMeta,
   type CatalogueProduct,
@@ -111,9 +112,7 @@ export function HomeCategoryStrip({
 
       <ul className="mt-3.5 grid grid-cols-4 gap-2 sm:mt-4 sm:gap-5">
         {categoryTiles.map((tile, idx) => {
-          const isDynamic =
-            tile.imageSrc.startsWith("/api/media/") ||
-            tile.imageSrc.startsWith("http");
+          const isDynamic = isUnoptimizedMediaUrl(tile.imageSrc);
           return (
             <li key={tile.key} className="min-w-0">
               <Link href={tile.href} className="group block">

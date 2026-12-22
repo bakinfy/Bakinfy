@@ -219,7 +219,6 @@ export function CheckoutClient({
   const [isVerifying, setIsVerifying] = useState(false);
 
   useEffect(() => {
-    void loadRazorpayCheckoutScript();
     let active = true;
     void Promise.resolve().then(() => {
       if (!active) return;
@@ -269,6 +268,11 @@ export function CheckoutClient({
     };
   }, []);
 
+  const selectedLocationRef = useRef(selectedLocation);
+  useEffect(() => {
+    selectedLocationRef.current = selectedLocation;
+  }, [selectedLocation]);
+
   useEffect(() => {
     let active = true;
     fetch("/api/serviceability?q=", { cache: "no-store" })
@@ -285,31 +289,30 @@ export function CheckoutClient({
           const liveAreas = json?.data?.matchingAreas ?? [];
           const liveOutlets = json?.data?.nearbyOutlets ?? [];
           const liveSlots = json?.data?.slots ?? [];
+          const loc = selectedLocationRef.current;
           setAreas(liveAreas);
           setOutlets(liveOutlets);
           setSlots(liveSlots);
 
-          if (liveAreas.length > 0 && selectedLocation?.mode === "delivery") {
+          if (liveAreas.length > 0 && loc?.mode === "delivery") {
             const matchedArea =
-              liveAreas.find((a) => a.id === selectedLocation.areaId) ??
-              liveAreas.find(
-                (a) => a.pincodePrefix === selectedLocation.pincode,
-              );
+              liveAreas.find((a) => a.id === loc.areaId) ??
+              liveAreas.find((a) => a.pincodePrefix === loc.pincode);
             if (matchedArea) {
               setSelectedAreaId((prev) => prev || matchedArea.id);
             }
-            if (selectedLocation.pincode) {
-              setPincode((prev) => prev || selectedLocation.pincode || "");
+            if (loc.pincode) {
+              setPincode((prev) => prev || loc.pincode || "");
             }
           }
           if (liveOutlets.length > 0) {
             const preferredOutlet =
-              liveOutlets.find((o) => o.id === selectedLocation?.outletId) ??
+              liveOutlets.find((o) => o.id === loc?.outletId) ??
               liveOutlets[0]!;
             setSelectedOutletId((prev) => prev || preferredOutlet.id);
           }
           if (liveSlots.length > 0) {
-            setDeliverySlotId(liveSlots[0]!.id);
+            setDeliverySlotId((prev) => prev || liveSlots[0]!.id);
           }
           setLoadingOptions(false);
         },
@@ -320,12 +323,14 @@ export function CheckoutClient({
     return () => {
       active = false;
     };
-  }, [
-    selectedLocation?.mode,
-    selectedLocation?.areaId,
-    selectedLocation?.pincode,
-    selectedLocation?.outletId,
-  ]);
+  }, []);
+
+  // Preload Razorpay SDK only once the shopper actually reaches Step 3 with online payment selected
+  useEffect(() => {
+    if (step === 3 && paymentMethod === "razorpay") {
+      void loadRazorpayCheckoutScript();
+    }
+  }, [step, paymentMethod]);
 
   // Returning shopper shortcut: jump straight to Step 3 once everything is valid
   useEffect(() => {

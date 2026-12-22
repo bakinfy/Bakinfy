@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { formatInrFromPaise } from "@bakinfy/utilities";
 import { ArrowRightIcon } from "./icons";
-import { useStorefront } from "./storefront-provider";
+import { useStorefront, useStorefrontData } from "./storefront-provider";
 
 const noopSubscribe = () => () => {};
 
@@ -20,7 +20,7 @@ const HIDDEN_PREFIXES = [
 
 export function CartClearanceSpacer() {
   const pathname = usePathname();
-  const { totalBagCount } = useStorefront();
+  const { totalBagCount } = useStorefrontData();
   const hydrated = useSyncExternalStore(
     noopSubscribe,
     () => true,

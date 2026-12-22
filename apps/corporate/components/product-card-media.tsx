@@ -2,7 +2,10 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import type { CatalogueMediaItem } from "../lib/catalogue-data";
+import {
+  isUnoptimizedMediaUrl,
+  type CatalogueMediaItem,
+} from "../lib/catalogue-data";
 import { ProductPrefetchLink } from "./product-prefetch-link";
 
 function isVideoUrl(url: string): boolean {
@@ -10,7 +13,7 @@ function isVideoUrl(url: string): boolean {
 }
 
 function isDynamicUrl(url: string): boolean {
-  return url.startsWith("/api/media/") || url.startsWith("http");
+  return isUnoptimizedMediaUrl(url);
 }
 
 export function ProductCardMediaCarousel({
@@ -28,14 +31,19 @@ export function ProductCardMediaCarousel({
   const [activeIndex, setActiveIndex] = useState(0);
   const [galleryEngaged, setGalleryEngaged] = useState(false);
 
+  const rafRef = useRef<number | null>(null);
   const handleScroll = () => {
     if (!galleryEngaged) setGalleryEngaged(true);
-    const track = trackRef.current;
-    if (!track || track.clientWidth <= 0) return;
-    const nextIdx = Math.round(track.scrollLeft / track.clientWidth);
-    if (nextIdx !== activeIndex && nextIdx >= 0 && nextIdx < media.length) {
-      setActiveIndex(nextIdx);
-    }
+    if (rafRef.current !== null) return;
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null;
+      const track = trackRef.current;
+      if (!track || track.clientWidth <= 0) return;
+      const nextIdx = Math.round(track.scrollLeft / track.clientWidth);
+      if (nextIdx !== activeIndex && nextIdx >= 0 && nextIdx < media.length) {
+        setActiveIndex(nextIdx);
+      }
+    });
   };
 
   const scrollTo = (index: number) => {

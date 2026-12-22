@@ -61,6 +61,26 @@ export interface CatalogueCategoryMeta {
 }
 
 /**
+ * Returns true only for URLs that Next.js Image Optimizer cannot proxy safely
+ * (`/api/media/*` or external hosts outside `next.config.ts` `remotePatterns`).
+ * Supabase public storage URLs return false so they get AVIF/WebP + responsive sizing.
+ */
+export function isUnoptimizedMediaUrl(url: string): boolean {
+  if (url.startsWith("/api/media/")) return true;
+  if (!url.startsWith("http")) return false;
+  try {
+    const parsed = new URL(url);
+    return !(
+      parsed.protocol === "https:" &&
+      parsed.hostname.endsWith(".supabase.co") &&
+      parsed.pathname.startsWith("/storage/v1/object/public/")
+    );
+  } catch {
+    return true;
+  }
+}
+
+/**
  * Orders a media list with the primary cover first, falling back cleanly to a single cover image.
  */
 export function resolveOrderedGalleryMedia(

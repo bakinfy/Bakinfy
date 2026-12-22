@@ -318,7 +318,7 @@ export class BakinfyEngine {
         cleanPath === "/locations" ||
         cleanPath === "/serviceability" ||
         cleanPath === "/invoice-profile" ||
-        cleanPath === "/delivery-options");
+        cleanPath === "/delivery/options");
 
     const adminReadScopes =
       method === "GET" && cleanPath.startsWith("/admin/")

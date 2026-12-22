@@ -2,14 +2,17 @@
 
 import { useCallback, useRef, useState } from "react";
 import Image from "next/image";
-import type { CatalogueMediaItem } from "../lib/catalogue-data";
+import {
+  isUnoptimizedMediaUrl,
+  type CatalogueMediaItem,
+} from "../lib/catalogue-data";
 
 function isVideoUrl(url: string): boolean {
   return /\.(mp4|webm|mov)(\?|$)/i.test(url);
 }
 
 function isDynamicUrl(url: string): boolean {
-  return url.startsWith("/api/media/") || url.startsWith("http");
+  return isUnoptimizedMediaUrl(url);
 }
 
 function GallerySlideContent({
@@ -110,13 +113,18 @@ export function ProductGallery({
     [items.length],
   );
 
+  const rafRef = useRef<number | null>(null);
   const handleTrackScroll = () => {
-    const track = trackRef.current;
-    if (!track || track.clientWidth <= 0) return;
-    const nextIdx = Math.round(track.scrollLeft / track.clientWidth);
-    if (nextIdx !== selectedIndex && nextIdx >= 0 && nextIdx < items.length) {
-      setSelectedIndex(nextIdx);
-    }
+    if (rafRef.current !== null) return;
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null;
+      const track = trackRef.current;
+      if (!track || track.clientWidth <= 0) return;
+      const nextIdx = Math.round(track.scrollLeft / track.clientWidth);
+      if (nextIdx !== selectedIndex && nextIdx >= 0 && nextIdx < items.length) {
+        setSelectedIndex(nextIdx);
+      }
+    });
   };
 
   return (

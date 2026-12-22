@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { formatInrFromPaise } from "@bakinfy/utilities";
+import { isUnoptimizedMediaUrl } from "../lib/catalogue-data";
 import { CloseIcon } from "./icons";
 import { OverlayPortal } from "./overlay-portal";
 import { useStorefront } from "./storefront-provider";
@@ -93,9 +94,7 @@ export function BagDrawer({
           ) : (
             <ul className="flex flex-col gap-3.5">
               {bagItems.map((item) => {
-                const isDynamicImage =
-                  item.imageSrc.startsWith("/api/media/") ||
-                  item.imageSrc.startsWith("http");
+                const isDynamicImage = isUnoptimizedMediaUrl(item.imageSrc);
                 const lineTotalPaise = item.unitPricePaise * item.quantity;
                 return (
                   <li
@@ -264,9 +263,7 @@ export function BagDrawer({
                   </p>
                   <div className="mt-2.5 flex flex-col gap-2">
                     {availableComplements.map((addon) => {
-                      const isDynamicAddon =
-                        addon.imageSrc.startsWith("/api/media/") ||
-                        addon.imageSrc.startsWith("http");
+                      const isDynamicAddon = isUnoptimizedMediaUrl(addon.imageSrc);
                       return (
                         <div
                           key={addon.slug}

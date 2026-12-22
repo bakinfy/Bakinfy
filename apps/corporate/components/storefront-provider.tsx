@@ -71,6 +71,24 @@ interface StorefrontContextValue {
   recordProductView: (slug: string) => void;
 }
 
+interface StorefrontUiContextValue {
+  isLocationModalOpen: boolean;
+  setLocationModalOpen: (open: boolean) => void;
+  isSearchOpen: boolean;
+  setSearchOpen: (open: boolean) => void;
+  isMobileNavOpen: boolean;
+  setMobileNavOpen: (open: boolean) => void;
+  isBagOpen: boolean;
+  setBagOpen: (open: boolean) => void;
+}
+
+type StorefrontDataContextValue = Omit<
+  StorefrontContextValue,
+  keyof StorefrontUiContextValue
+>;
+
+const StorefrontUiContext = createContext<StorefrontUiContextValue | null>(null);
+const StorefrontDataContext = createContext<StorefrontDataContextValue | null>(null);
 const StorefrontContext = createContext<StorefrontContextValue | null>(null);
 
 export function StorefrontProvider({ children }: { children: ReactNode }) {
@@ -281,23 +299,15 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
     [visibleBagItems],
   );
 
-  const value = useMemo<StorefrontContextValue>(
+  const dataValue = useMemo<StorefrontDataContextValue>(
     () => ({
       deliveryArea,
       setDeliveryArea,
       selectedLocation: visibleLocation,
       setSelectedLocation,
-      isLocationModalOpen,
-      setLocationModalOpen,
-      isSearchOpen,
-      setSearchOpen,
-      isMobileNavOpen,
-      setMobileNavOpen,
       bagItems: visibleBagItems,
       totalBagCount,
       subtotalPaise,
-      isBagOpen,
-      setBagOpen,
       addToBag,
       updateBagQuantity,
       updateBagItemMessage,
@@ -311,23 +321,61 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
     [
       deliveryArea,
       visibleLocation,
-      isLocationModalOpen,
-      isSearchOpen,
-      isMobileNavOpen,
       visibleBagItems,
       totalBagCount,
       subtotalPaise,
-      isBagOpen,
       visibleWishlist,
       visibleRecent,
     ],
   );
 
-  return (
-    <StorefrontContext.Provider value={value}>
-      {children}
-    </StorefrontContext.Provider>
+  const uiValue = useMemo<StorefrontUiContextValue>(
+    () => ({
+      isLocationModalOpen,
+      setLocationModalOpen,
+      isSearchOpen,
+      setSearchOpen,
+      isMobileNavOpen,
+      setMobileNavOpen,
+      isBagOpen,
+      setBagOpen,
+    }),
+    [isLocationModalOpen, isSearchOpen, isMobileNavOpen, isBagOpen],
   );
+
+  const value = useMemo<StorefrontContextValue>(
+    () => ({
+      ...dataValue,
+      ...uiValue,
+    }),
+    [dataValue, uiValue],
+  );
+
+  return (
+    <StorefrontUiContext.Provider value={uiValue}>
+      <StorefrontDataContext.Provider value={dataValue}>
+        <StorefrontContext.Provider value={value}>
+          {children}
+        </StorefrontContext.Provider>
+      </StorefrontDataContext.Provider>
+    </StorefrontUiContext.Provider>
+  );
+}
+
+export function useStorefrontData() {
+  const ctx = useContext(StorefrontDataContext);
+  if (!ctx) {
+    throw new Error("useStorefrontData must be used inside StorefrontProvider");
+  }
+  return ctx;
+}
+
+export function useStorefrontUi() {
+  const ctx = useContext(StorefrontUiContext);
+  if (!ctx) {
+    throw new Error("useStorefrontUi must be used inside StorefrontProvider");
+  }
+  return ctx;
 }
 
 export function useStorefront() {
