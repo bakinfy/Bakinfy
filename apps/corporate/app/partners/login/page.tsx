@@ -38,10 +38,7 @@ export default function PartnerLoginPage() {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col px-4 py-14 sm:py-20">
       <div className="rounded-2xl border border-border bg-surface p-6 shadow-soft sm:p-8">
-        <p className="text-xs font-semibold tracking-[0.14em] text-cocoa uppercase">
-          Approved Outlets &amp; Cafés
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-medium text-navy">
+        <h1 className="font-display text-3xl font-medium text-navy">
           Partner Portal Sign-In
         </h1>
         <p className="mt-1 text-sm text-cocoa">

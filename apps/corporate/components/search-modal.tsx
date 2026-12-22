@@ -157,7 +157,7 @@ export function SearchModal({
 
             <button
               type="submit"
-              className="bakinfy-pressable hidden min-h-12 shrink-0 items-center rounded-xl bg-primary px-5 text-xs font-semibold tracking-[0.08em] text-primary-foreground uppercase sm:inline-flex"
+              className="bakinfy-pressable hidden min-h-12 shrink-0 items-center rounded-xl bg-primary px-5 text-xs font-semibold text-primary-foreground sm:inline-flex"
             >
               Search
             </button>
@@ -172,7 +172,7 @@ export function SearchModal({
 
           {/* Quick Popular Search Pills */}
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[11px] font-semibold tracking-[0.08em] text-cocoa uppercase">
+            <span className="mr-1 text-xs font-medium text-cocoa">
               Popular:
             </span>
             {POPULAR_SEARCH_TAGS.map((tag) => (
@@ -193,8 +193,8 @@ export function SearchModal({
           {/* Instant Matching Results */}
           <div className="mt-4 max-h-[58dvh] overflow-y-auto">
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-[11px] font-semibold tracking-[0.12em] text-cocoa uppercase">
-                {trimmed ? `Results for "${trimmed}"` : "Popular Bestsellers"}
+              <p className="text-xs font-semibold text-cocoa">
+                {trimmed ? `Results for "${trimmed}"` : "Popular bestsellers"}
               </p>
               {trimmed ? (
                 <Link
@@ -202,7 +202,7 @@ export function SearchModal({
                   onClick={() => setSearchOpen(false)}
                   className="text-xs font-semibold text-navy underline hover:text-caramel"
                 >
-                  View all results →
+                  View all results
                 </Link>
               ) : null}
             </div>
@@ -329,7 +329,7 @@ export function SearchModal({
                   onClick={() => setSearchOpen(false)}
                   className="font-semibold text-navy underline"
                 >
-                  Request a Custom Cake Quote →
+                  Request a custom cake quote
                 </Link>
               </div>
             )}

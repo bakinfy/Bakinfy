@@ -259,8 +259,8 @@ export function BagDrawer({
               if (availableComplements.length === 0) return null;
               return (
                 <div className="mt-4 rounded-xl border border-border bg-surface p-3">
-                  <p className="text-[11px] font-semibold tracking-[0.1em] text-navy uppercase">
-                    Pair With a Fresh Treat
+                  <p className="text-xs font-semibold text-navy">
+                    Pair with a fresh treat
                   </p>
                   <div className="mt-2.5 flex flex-col gap-2">
                     {availableComplements.map((addon) => {
@@ -363,8 +363,8 @@ export function BagDrawer({
                   </p>
                   <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-emerald-950/10">
                     <div
-                      className="h-full rounded-full bg-emerald-700 transition-all duration-300"
-                      style={{ width: `${pct}%` }}
+                      className="h-full w-full origin-left rounded-full bg-emerald-700 transition-transform duration-300 motion-reduce:transition-none"
+                      style={{ transform: `scaleX(${pct / 100})` }}
                     />
                   </div>
                 </div>
@@ -429,17 +429,17 @@ export function BagDrawer({
                         onClick={() => setBagOpen(false)}
                         className="bakinfy-pressable inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
                       >
-                        Express Checkout · {formatInrFromPaise(estimatedTotalPaise)} →
+                        Express checkout ({formatInrFromPaise(estimatedTotalPaise)})
                       </Link>
                       <button
                         type="button"
                         onClick={() => setBagOpen(false)}
                         className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-navy hover:border-gold"
                       >
-                        Continue Shopping
+                        Continue shopping
                       </button>
                       <p className="text-center text-[11px] text-cocoa">
-                        UPI (GPay · PhonePe · Paytm) · Cards · ₹0 Shop Pickup
+                        UPI (GPay, PhonePe, Paytm), cards, or free shop pickup
                       </p>
                     </>
                   ) : (

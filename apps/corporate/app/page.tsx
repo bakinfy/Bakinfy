@@ -247,12 +247,11 @@ async function LiveHomeContent() {
       {/* 7. Whole Cheesecakes Dark Navy Spotlight Band */}
       <HomeProductRail
         id="home-cheesecakes-heading"
-        eyebrow="Slow-Set & Baked Velvety"
         heading="Whole Cheesecakes"
         subtitle={
           minCheesecakePaise
-            ? `250 g, 500 g & 1 kg · Starting from ${formatInrFromPaise(minCheesecakePaise)}`
-            : "100% eggless cream cheese creations."
+            ? `250 g, 500 g and 1 kg, starting from ${formatInrFromPaise(minCheesecakePaise)}`
+            : "100% eggless cream cheese cakes."
         }
         ctaLabel={`View All ${wholeCheesecakes.length}`}
         ctaHref={links.categoryUrl("cheesecakes")}
@@ -263,12 +262,11 @@ async function LiveHomeContent() {
       {/* 8. Cheesecake Slices Horizontal Rail */}
       <HomeProductRail
         id="home-cheesecake-slices-heading"
-        eyebrow="Chilled Single Serve"
         heading="Cheesecake Slices"
         subtitle={
           minSlicePaise
-            ? `All ${cheesecakeSlices.length} gourmet flavours · ${formatInrFromPaise(minSlicePaise)} per slice`
-            : "Generous 100% eggless cheesecake slices."
+            ? `All ${cheesecakeSlices.length} flavours at ${formatInrFromPaise(minSlicePaise)} per slice`
+            : "Single-serve 100% eggless cheesecake slices."
         }
         ctaLabel={`View All ${cheesecakeSlices.length}`}
         ctaHref={links.categoryUrl("cheesecake-slices")}
@@ -278,12 +276,11 @@ async function LiveHomeContent() {
       {/* 9. Fresh Pastries Horizontal Rail */}
       <HomeProductRail
         id="home-pastries-heading"
-        eyebrow="Crafted Daily"
         heading="Fresh Pastries"
         subtitle={
           minPastryPaise
-            ? `Single-serve favourites starting from ${formatInrFromPaise(minPastryPaise)}`
-            : "Fresh daily 100% eggless pastries."
+            ? `Single-serve pastries starting from ${formatInrFromPaise(minPastryPaise)}`
+            : "Daily baked 100% eggless pastries."
         }
         ctaLabel={`Explore All ${pastries.length}`}
         ctaHref={links.categoryUrl("pastries")}
@@ -420,14 +417,14 @@ async function LiveHomeContent() {
         className="border-t border-border bg-surface/60 py-8 sm:py-12"
       >
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5">
+          <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
+            <div className="flex flex-col justify-between py-6 first:pt-0 md:px-6 md:py-2 md:first:pl-0">
               <div>
                 <h3 className="font-display text-2xl font-medium text-navy">
                   Order Online or COD
                 </h3>
-                <p className="mt-1.5 text-sm text-cocoa">
-                  Scheduled delivery or pickup with UPI, cards &amp; Cash on Delivery.
+                <p className="mt-1.5 text-sm leading-6 text-cocoa">
+                  Scheduled delivery or pickup with UPI, cards, and Cash on Delivery.
                 </p>
               </div>
               <Link
@@ -439,13 +436,13 @@ async function LiveHomeContent() {
               </Link>
             </div>
 
-            <div className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5">
+            <div className="flex flex-col justify-between py-6 md:px-6 md:py-2">
               <div>
                 <h3 className="font-display text-2xl font-medium text-navy">
                   Zomato &amp; Swiggy
                 </h3>
-                <p className="mt-1.5 text-sm text-cocoa">
-                  Find BAKINFY fresh 100% eggless bakes on your preferred delivery app.
+                <p className="mt-1.5 text-sm leading-6 text-cocoa">
+                  Order BAKINFY 100% eggless bakes on your preferred delivery app.
                 </p>
               </div>
               <div className="mt-4">
@@ -453,13 +450,13 @@ async function LiveHomeContent() {
               </div>
             </div>
 
-            <div className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5">
+            <div className="flex flex-col justify-between py-6 last:pb-0 md:px-6 md:py-2 md:last:pr-0">
               <div>
                 <h3 className="font-display text-2xl font-medium text-navy">
                   Order on WhatsApp
                 </h3>
-                <p className="mt-1.5 text-sm text-cocoa">
-                  Quick help with flavours, messages, bulk trays &amp; custom quotes.
+                <p className="mt-1.5 text-sm leading-6 text-cocoa">
+                  Quick help with flavours, messages, bulk trays, and custom quotes.
                 </p>
               </div>
               <a
@@ -497,7 +494,7 @@ async function LiveHomeContent() {
                 <details key={faq.id} className="group py-3.5">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-navy sm:text-base">
                     <span>{faq.question}</span>
-                    <span className="shrink-0 text-lg leading-none text-cocoa transition-transform group-open:rotate-45">
+                    <span className="shrink-0 text-lg leading-none text-cocoa transition-transform motion-reduce:transition-none group-open:rotate-45">
                       +
                     </span>
                   </summary>

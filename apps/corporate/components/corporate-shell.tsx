@@ -217,7 +217,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
             {/* Mobile accordions for Shop, Bakery, Policies + Single Company block */}
             <div className="flex flex-col gap-0 sm:hidden">
               <details className="group border-b border-white/15 py-3">
-                <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-gold">
                   <span>Shop</span>
                   <span className="text-sm text-ivory/70 transition-transform group-open:rotate-45">+</span>
                 </summary>
@@ -231,7 +231,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                 </ul>
               </details>
               <details className="group border-b border-white/15 py-3">
-                <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-gold">
                   <span>Bakery</span>
                   <span className="text-sm text-ivory/70 transition-transform group-open:rotate-45">+</span>
                 </summary>
@@ -247,7 +247,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                 </ul>
               </details>
               <details className="group border-b border-white/15 py-3">
-                <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-gold">
                   <span>Policies</span>
                   <span className="text-sm text-ivory/70 transition-transform group-open:rotate-45">+</span>
                 </summary>
@@ -262,7 +262,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                 </ul>
               </details>
               <details className="group border-b border-white/15 py-3">
-                <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-gold">
                   <span>Company</span>
                   <span className="text-sm text-ivory/70 transition-transform group-open:rotate-45">+</span>
                 </summary>
@@ -280,7 +280,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
 
             <div className="hidden gap-x-6 gap-y-7 sm:grid sm:grid-cols-2 sm:gap-9 lg:max-w-3xl lg:grid-cols-4">
               <div>
-                <h2 className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase sm:text-xs">
+                <h2 className="text-xs font-semibold text-gold">
                   Shop
                 </h2>
                 <ul className="mt-2 flex flex-col gap-0.5 text-[13px] text-ivory/90 sm:mt-3 sm:gap-1.5 sm:text-sm">
@@ -318,7 +318,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               </div>
 
               <div>
-                <h2 className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase sm:text-xs">
+                <h2 className="text-xs font-semibold text-gold">
                   Bakery
                 </h2>
                 <ul className="mt-2 flex flex-col gap-0.5 text-[13px] text-ivory/90 sm:mt-3 sm:gap-1.5 sm:text-sm">
@@ -366,7 +366,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               </div>
 
               <div>
-                <h2 className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase sm:text-xs">
+                <h2 className="text-xs font-semibold text-gold">
                   Policies
                 </h2>
                 <ul className="mt-2 flex flex-col gap-0.5 text-xs text-ivory/90 sm:mt-3 sm:gap-2 sm:text-sm">
@@ -386,15 +386,12 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               <Suspense
                 fallback={
                   <div>
-                    <h2 className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase sm:text-xs">
+                    <h2 className="text-xs font-semibold text-gold">
                       Company
                     </h2>
                     <div className="mt-2 sm:mt-3">
-                      <h3 className="text-[11px] font-semibold tracking-[0.08em] text-ivory uppercase sm:text-xs">
-                        Copyright &amp; Address
-                      </h3>
-                      <p className="mt-1 text-[11px] leading-4 text-ivory/80 sm:mt-2 sm:text-sm sm:leading-5">
-                        © 2026 BAKINFY · 100% Eggless Artisan Bakery · Varanasi, India
+                      <p className="text-xs leading-5 text-ivory/80 sm:text-sm">
+                        © 2026 BAKINFY, 100% Eggless Bakery, Varanasi, India
                       </p>
                     </div>
                   </div>

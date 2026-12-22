@@ -47,7 +47,7 @@ function CheckoutBarButton() {
       prefetch={true}
       aria-busy={opening}
       onClick={() => setOpening(true)}
-      className="bakinfy-pressable inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gold px-4 py-2 text-xs font-semibold tracking-[0.08em] text-navy uppercase shadow-soft"
+      className="bakinfy-pressable inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gold px-4 py-2 text-xs font-semibold text-navy shadow-soft"
     >
       <span>{opening ? "Opening…" : "Checkout"}</span>
       <ArrowRightIcon className="size-3.5" />
@@ -92,8 +92,8 @@ export function FloatingCheckoutBar() {
           onClick={() => setBagOpen(true)}
           className="min-w-0 text-left"
         >
-          <p className="text-[11px] font-semibold tracking-[0.08em] text-gold uppercase">
-            {totalBagCount} {totalBagCount === 1 ? "item" : "items"} in cart · View
+          <p className="text-xs font-medium whitespace-nowrap text-gold">
+            {totalBagCount} {totalBagCount === 1 ? "item" : "items"} in cart, view
           </p>
           <p className="font-sans text-[17px] font-bold tracking-[-0.015em] text-white tabular-nums">
             {formatInrFromPaise(subtotalPaise)}{" "}

@@ -47,10 +47,7 @@ export default function LocationsPage() {
 
       <header className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold tracking-[0.16em] text-cocoa uppercase">
-            Pincode Coverage &amp; Bakery Shops
-          </p>
-          <h1 className="mt-2 font-display text-4xl font-medium tracking-[-0.03em] text-navy sm:text-6xl">
+          <h1 className="font-display text-4xl font-medium tracking-[-0.03em] text-navy sm:text-6xl">
             Locations &amp; Nearby Shops
           </h1>
           <p className="mt-2 max-w-xl text-sm text-cocoa sm:text-base">
@@ -60,9 +57,9 @@ export default function LocationsPage() {
 
         <Link
           href="/custom-cakes"
-          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-navy px-5 py-2 text-xs font-semibold tracking-[0.1em] text-navy uppercase hover:bg-navy hover:text-ivory"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-navy px-5 py-2 text-xs font-semibold text-navy hover:bg-navy hover:text-ivory"
         >
-          Custom Cake Enquiry
+          Custom cake enquiry
         </Link>
       </header>
 

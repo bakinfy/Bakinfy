@@ -271,8 +271,7 @@ function cake(
     title,
     categorySlug: "cakes",
     shortDescription,
-    craftStory:
-      "Baked fresh and made with love — every Bakinfy cake is handcrafted 100% eggless using fine couverture chocolate, fresh seasonal fruit and velvety cream.",
+    craftStory: `100% eggless ${title.toLowerCase()}, baked fresh in our Varanasi kitchen. ${shortDescription}`,
     flavourNotes: [tier, "100% Eggless", "Baked Fresh"],
     craftAttribute: tier === "Exotic" ? "Gift-Ready" : "Daily Bake",
     storageNote:
@@ -311,11 +310,10 @@ function pastry(
     title,
     categorySlug: "pastries",
     shortDescription,
-    craftStory:
-      "Hand-layered 100% eggless fresh pastry crafted daily with light sponge, couverture chocolate, and velvety cream.",
+    craftStory: `100% eggless single-serve ${title.toLowerCase()}, baked fresh daily. ${shortDescription}`,
     flavourNotes: [tier, "Per Piece", "100% Eggless"],
     craftAttribute: "Daily Bake",
-    storageNote: "Keep chilled until serving for crisp layers and velvety texture.",
+    storageNote: "Keep chilled until serving for crisp layers and clean cream texture.",
     featuredRank: rank,
     isActive: true,
     isFeatured: false,
@@ -348,9 +346,8 @@ function cheesecake(
     title,
     categorySlug: "cheesecakes",
     shortDescription,
-    craftStory:
-      "100% eggless velvety cream-cheese body resting on a buttery biscuit crust finished with signature toppings.",
-    flavourNotes: ["Cheesecake", "Velvety Cream", "100% Eggless"],
+    craftStory: `100% eggless ${title.toLowerCase()} on a crisp biscuit base. ${shortDescription}`,
+    flavourNotes: ["Cheesecake", "Cream Cheese", "100% Eggless"],
     craftAttribute: "Chilled Craft",
     storageNote: "Keep refrigerated at 2–5°C; serve chilled.",
     featuredRank: rank,
@@ -385,8 +382,7 @@ function cheesecakeSlice(
     title,
     categorySlug: "cheesecake-slices",
     shortDescription,
-    craftStory:
-      "Rich, chilled 100% eggless cheesecake cut to a single-serve slice — freshly packed.",
+    craftStory: `Chilled 100% eggless ${title.toLowerCase()} cut for a single serving. ${shortDescription}`,
     flavourNotes: ["Cheesecake Slice", "₹79 Slice", "100% Eggless"],
     craftAttribute: "Chilled Craft",
     storageNote: "Serve chilled; consume within 48 hours of delivery.",

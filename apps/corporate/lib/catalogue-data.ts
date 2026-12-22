@@ -165,8 +165,7 @@ function buildWholeCake(params: {
     categorySlug: "cakes",
     categoryTitle: "Whole Cakes",
     shortDescription: params.shortDescription,
-    craftStory:
-      "Baked fresh and made with love — 100% eggless sponge layered using fine couverture chocolate, fresh seasonal fruit, and velvety cream.",
+    craftStory: `100% eggless ${params.title.toLowerCase()}, baked fresh in our Varanasi kitchen. ${params.shortDescription}`,
     flavourNotes: [params.tier, "100% Eggless", "Baked Fresh"],
     craftAttribute: params.tier === "Exotic" ? "Gift-Ready" : "Daily Bake",
     egglessGuarantee: "100% Eggless",
@@ -200,8 +199,7 @@ function buildPastry(params: {
     categorySlug: "pastries",
     categoryTitle: "Fresh Pastries",
     shortDescription: params.shortDescription,
-    craftStory:
-      "Hand-layered 100% eggless single-serve pastry finished fresh every morning for effortless celebrations and coffee pairings.",
+    craftStory: `100% eggless single-serve ${params.title.toLowerCase()}, baked fresh daily. ${params.shortDescription}`,
     flavourNotes: [params.tier, "Per Piece", "100% Eggless"],
     craftAttribute: "Daily Bake",
     egglessGuarantee: "100% Eggless",
@@ -230,9 +228,8 @@ function buildWholeCheesecake(params: {
     categorySlug: "cheesecakes",
     categoryTitle: "Whole Cheesecakes",
     shortDescription: params.shortDescription,
-    craftStory:
-      "Handcrafted 100% eggless velvety cream-cheese body resting on a buttery biscuit base with gourmet toppings.",
-    flavourNotes: ["Cheesecake", "Velvety Cream", "100% Eggless"],
+    craftStory: `100% eggless ${params.title.toLowerCase()} on a crisp biscuit base. ${params.shortDescription}`,
+    flavourNotes: ["Cheesecake", "Cream Cheese", "100% Eggless"],
     craftAttribute: "Chilled Craft",
     egglessGuarantee: "100% Eggless",
     storageNote: "Store refrigerated at 2–5°C; serve chilled directly from the fridge.",
@@ -262,8 +259,7 @@ function buildCheesecakeSlice(params: {
     categorySlug: "cheesecake-slices",
     categoryTitle: "Cheesecake Slices",
     shortDescription: params.shortDescription,
-    craftStory:
-      "Rich, chilled 100% eggless cheesecake cut to a generous single-serve slice — freshly packed.",
+    craftStory: `Chilled 100% eggless ${params.title.toLowerCase()} cut for a single serving. ${params.shortDescription}`,
     flavourNotes: ["Cheesecake Slice", "₹79 Slice", "100% Eggless"],
     craftAttribute: "Chilled Craft",
     egglessGuarantee: "100% Eggless",

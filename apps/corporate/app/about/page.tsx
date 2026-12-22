@@ -60,7 +60,7 @@ export default function AboutPage() {
           </p>
 
           <blockquote className="my-8 border-l-2 border-gold pl-6 font-display text-2xl italic leading-9 text-navy">
-            “Eggless is our baseline craft commitment — never a fallback and never paired
+            “Eggless is our baseline craft commitment: never a fallback and never paired
             with unverified health claims.”
           </blockquote>
 

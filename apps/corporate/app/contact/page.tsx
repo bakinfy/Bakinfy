@@ -104,8 +104,8 @@ export default function ContactPage() {
             </dl>
 
             <div className="mt-6 border-t border-border pt-5">
-              <h3 className="text-xs font-semibold tracking-[0.16em] text-cocoa uppercase">
-                Helpful Shortcuts
+              <h3 className="text-xs font-semibold text-cocoa">
+                Helpful shortcuts
               </h3>
               <ul className="mt-3 flex flex-col gap-2 text-sm">
                 <li>
@@ -137,7 +137,7 @@ export default function ContactPage() {
             </div>
 
             <div className="mt-6 border-t border-border pt-5">
-              <h3 className="text-xs font-semibold tracking-[0.16em] text-cocoa uppercase">
+              <h3 className="text-xs font-semibold text-cocoa">
                 Policies
               </h3>
               <ul className="mt-3 flex flex-col gap-1.5 text-sm">

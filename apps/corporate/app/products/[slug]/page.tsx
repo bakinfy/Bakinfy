@@ -92,9 +92,12 @@ async function LiveProductDetailContent({
       <div className="flex items-center justify-between gap-4">
         <Link
           href={`/categories/${product.categorySlug}`}
-          className="inline-flex min-h-10 items-center rounded-full border border-border bg-surface px-4 py-1.5 text-xs font-semibold tracking-[0.08em] text-navy uppercase hover:border-gold"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-1.5 text-xs font-semibold text-navy hover:border-gold"
         >
-          ← {product.categoryTitle}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-3.5" aria-hidden="true">
+            <path d="M19 12H5m6 6-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span>{product.categoryTitle}</span>
         </Link>
       </div>
 

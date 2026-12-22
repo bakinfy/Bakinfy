@@ -67,7 +67,7 @@ export function DesktopNavLinks({ items }: { items: readonly NavItem[] }) {
               key={item.label}
               href={item.href}
               onMouseEnter={() => setOpenMenu(null)}
-              className="inline-flex min-h-11 items-center gap-1 text-xs font-medium tracking-[0.12em] text-ivory/90 uppercase transition-colors hover:text-gold"
+              className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ivory/90 transition-colors hover:text-gold"
             >
               <span>{item.label}</span>
               <ArrowUpRightIcon className="size-3.5" />
@@ -95,7 +95,7 @@ export function DesktopNavLinks({ items }: { items: readonly NavItem[] }) {
               prefetch={true}
               aria-current={isActive ? "page" : undefined}
               onFocus={() => setOpenMenu(megaMenu ? item.label : null)}
-              className={`inline-flex min-h-11 items-center gap-1 text-[11px] font-medium tracking-[0.16em] uppercase transition-colors ${
+              className={`inline-flex min-h-11 items-center gap-1 text-sm font-medium transition-colors ${
                 isActive ? "text-gold" : "text-ivory/85 hover:text-gold"
               }`}
             >
@@ -108,7 +108,7 @@ export function DesktopNavLinks({ items }: { items: readonly NavItem[] }) {
                 <div className="grid grid-cols-2 gap-5">
                   {megaMenu.map((col) => (
                     <div key={col.heading}>
-                      <p className="text-xs font-semibold tracking-[0.1em] text-cocoa uppercase">
+                      <p className="text-xs font-semibold text-cocoa">
                         {col.heading}
                       </p>
                       <ul className="mt-2.5 flex flex-col gap-1.5">

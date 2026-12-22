@@ -78,10 +78,7 @@ export default function TrackOrderPage() {
       <Breadcrumbs
         items={[{ label: "Home", href: "/" }, { label: "Track Order" }]}
       />
-      <p className="mt-5 text-xs font-semibold tracking-[0.16em] text-cocoa uppercase">
-        Live Kitchen &amp; Delivery Updates
-      </p>
-      <h1 className="mt-2 font-display text-4xl font-medium tracking-[-0.03em] text-navy sm:text-5xl">
+      <h1 className="mt-5 font-display text-4xl font-medium tracking-[-0.03em] text-navy sm:text-5xl">
         Track Your Order
       </h1>
       <p className="mt-2 text-sm text-cocoa sm:text-base">

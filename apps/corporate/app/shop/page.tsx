@@ -65,7 +65,7 @@ export default function ShopPage({
 
         <Link
           href="/custom-cakes"
-          className="inline-flex h-8.5 shrink-0 items-center justify-center rounded-full border border-navy px-3 text-[11px] font-semibold tracking-[0.06em] whitespace-nowrap text-navy uppercase hover:bg-navy hover:text-ivory sm:min-h-10 sm:px-5 sm:text-xs sm:tracking-[0.08em]"
+          className="inline-flex h-8.5 shrink-0 items-center justify-center rounded-full border border-navy px-3 text-xs font-semibold whitespace-nowrap text-navy hover:bg-navy hover:text-ivory sm:min-h-10 sm:px-5"
         >
           Custom Cakes
         </Link>

@@ -331,11 +331,11 @@ export default function PartnerPortalPage() {
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-6">
         <div>
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-[0.12em] text-cocoa uppercase">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-cocoa">
             <span>
-              {data.partner.businessType} · {data.partner.locality}
+              {data.partner.businessType}, {data.partner.locality}
             </span>
-            <span className="rounded bg-gold/25 px-2 py-0.5 text-[10px] text-navy">
+            <span className="rounded bg-gold/25 px-2 py-0.5 text-[11px] font-semibold text-navy">
               Terms: {(data.partner.paymentTerms ?? "cod").toUpperCase()}
             </span>
             {data.partner.googleMapsUrl ? (
@@ -592,7 +592,7 @@ export default function PartnerPortalPage() {
                 rel="noopener noreferrer"
                 className="inline-flex min-h-11 items-center justify-center rounded-lg border border-navy bg-background px-5 text-xs font-semibold text-navy hover:bg-navy hover:text-ivory"
               >
-                Send Order on WhatsApp →
+                Send order on WhatsApp
               </a>
             </div>
           </form>

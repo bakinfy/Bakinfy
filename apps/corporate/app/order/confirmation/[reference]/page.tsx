@@ -130,13 +130,13 @@ async function OrderConfirmationContent({
       {/* Separate Order / Payment / Fulfilment State Machines (docs/06 §5) */}
       <div className="mt-6 grid grid-cols-1 gap-3 border-y border-border py-5 sm:grid-cols-3">
         <div className="rounded-xl bg-background p-3.5">
-          <p className="text-xs font-semibold text-cocoa uppercase">Order Status</p>
+          <p className="text-xs font-semibold text-cocoa">Order status</p>
           <p className="mt-1 font-semibold text-navy capitalize">
             {order.orderStatus.replace(/_/g, " ")}
           </p>
         </div>
         <div className="rounded-xl bg-background p-3.5">
-          <p className="text-xs font-semibold text-cocoa uppercase">Payment</p>
+          <p className="text-xs font-semibold text-cocoa">Payment</p>
           <p
             className={`mt-1 font-semibold capitalize ${
               isPaid ? "text-emerald-800" : isCod ? "text-caramel" : "text-navy"
@@ -150,7 +150,7 @@ async function OrderConfirmationContent({
           </p>
         </div>
         <div className="rounded-xl bg-background p-3.5">
-          <p className="text-xs font-semibold text-cocoa uppercase">Fulfilment</p>
+          <p className="text-xs font-semibold text-cocoa">Fulfilment</p>
           <p className="mt-1 font-semibold text-navy capitalize">
             {order.fulfilmentStatus.replace(/_/g, " ")}
           </p>
@@ -208,7 +208,7 @@ async function OrderConfirmationContent({
             href={`/invoice/order/${encodeURIComponent(order.publicReference)}?token=${encodeURIComponent(token)}`}
             className="bakinfy-pressable inline-flex min-h-10 items-center rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
           >
-            Print / Save PDF Invoice →
+            Print / Save PDF invoice
           </Link>
         </div>
       </div>

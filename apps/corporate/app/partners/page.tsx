@@ -144,10 +144,7 @@ export default function PartnersApplyPage() {
     <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-16">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold tracking-[0.16em] text-cocoa uppercase">
-            BAKINFY Distribution &amp; Franchise Network
-          </p>
-          <h1 className="mt-2 font-display text-4xl font-medium tracking-[-0.03em] text-navy sm:text-5xl">
+          <h1 className="font-display text-4xl font-medium tracking-[-0.03em] text-navy sm:text-5xl">
             Stock &amp; Sell BAKINFY in Your Shop
           </h1>
           <p className="mt-2 text-sm leading-6 text-cocoa sm:text-base">
@@ -163,21 +160,21 @@ export default function PartnersApplyPage() {
             }
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center rounded-full border border-navy bg-surface px-5 text-xs font-semibold tracking-[0.08em] text-navy uppercase hover:bg-navy hover:text-ivory"
+            className="inline-flex min-h-11 items-center rounded-full border border-navy bg-surface px-5 text-xs font-semibold text-navy hover:bg-navy hover:text-ivory"
           >
             WhatsApp Partner Desk
           </a>
           <a
             href={program?.phoneHref ?? "tel:+918318000757"}
-            className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-5 text-xs font-semibold tracking-[0.08em] text-navy uppercase hover:border-gold"
+            className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-5 text-xs font-semibold text-navy hover:border-gold"
           >
             Call {program?.phoneDisplay ?? "+91 83180 00757"}
           </a>
           <Link
             href="/partners/login"
-            className="bakinfy-pressable inline-flex min-h-11 items-center rounded-full bg-primary px-6 text-xs font-semibold tracking-[0.1em] text-primary-foreground uppercase"
+            className="bakinfy-pressable inline-flex min-h-11 items-center rounded-full bg-primary px-6 text-xs font-semibold text-primary-foreground"
           >
-            Approved Partner Sign-In →
+            Approved Partner Sign-In
           </Link>
         </div>
       </div>
@@ -185,8 +182,8 @@ export default function PartnersApplyPage() {
       {/* Partner Formats & Admin-Configured Commercial Terms */}
       <section className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-border bg-surface p-5">
-          <p className="text-[11px] font-semibold tracking-[0.12em] text-caramel uppercase">
-            Model 01 · Exclusive Counter
+          <p className="text-xs font-semibold text-caramel">
+            Model 01, exclusive counter
           </p>
           <h2 className="mt-1 font-display text-2xl font-medium text-navy">
             Franchise Outlet
@@ -197,8 +194,8 @@ export default function PartnersApplyPage() {
         </div>
 
         <div className="rounded-2xl border border-border bg-surface p-5">
-          <p className="text-[11px] font-semibold tracking-[0.12em] text-caramel uppercase">
-            Model 02 · HoReCa Supply
+          <p className="text-xs font-semibold text-caramel">
+            Model 02, HoReCa supply
           </p>
           <h2 className="mt-1 font-display text-2xl font-medium text-navy">
             Café / Restaurant
@@ -209,8 +206,8 @@ export default function PartnersApplyPage() {
         </div>
 
         <div className="rounded-2xl border border-border bg-surface p-5">
-          <p className="text-[11px] font-semibold tracking-[0.12em] text-caramel uppercase">
-            Model 03 · Chiller Point
+          <p className="text-xs font-semibold text-caramel">
+            Model 03, chiller point
           </p>
           <h2 className="mt-1 font-display text-2xl font-medium text-navy">
             Retail Stockist
@@ -223,8 +220,8 @@ export default function PartnersApplyPage() {
 
       {cfg ? (
         <section className="mt-6 rounded-2xl border border-gold/40 bg-surface p-5 text-xs">
-          <p className="font-semibold tracking-[0.12em] text-caramel uppercase">
-            Live Distribution &amp; Commercial Policy (Admin-Managed)
+          <p className="text-xs font-semibold text-caramel">
+            Live distribution &amp; commercial policy (admin-managed)
           </p>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-border bg-background p-3">
@@ -268,8 +265,8 @@ export default function PartnersApplyPage() {
 
       {confirmation ? (
         <div className="mt-8 rounded-2xl border border-gold bg-surface p-8 shadow-soft">
-          <p className="font-mono text-xs font-semibold text-caramel uppercase">
-            Application ID: {confirmation.applicationId}
+          <p className="text-xs font-semibold text-caramel">
+            Application ID: <span className="font-mono">{confirmation.applicationId}</span>
           </p>
           <h2 className="mt-2 font-display text-3xl font-medium text-navy">
             Shop Registered for Review
@@ -282,7 +279,7 @@ export default function PartnersApplyPage() {
               rel="noopener noreferrer"
               className="bakinfy-pressable inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-xs font-semibold text-primary-foreground"
             >
-              Send Application Details on WhatsApp →
+              Send application details on WhatsApp
             </a>
             <a
               href="tel:+918318000757"

@@ -47,6 +47,20 @@ a,
   touch-action: manipulation;
 }
 
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bakinfy-pressable,
+  .bakinfy-card-media,
+  .bakinfy-glass-enter {
+    animation: none;
+    transition: none;
+  }
+}
+
 button,
 [role="button"] {
   user-select: none;

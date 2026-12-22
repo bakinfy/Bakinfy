@@ -505,6 +505,20 @@ export class AdminService {
     if (Array.isArray(parsed.categories) && parsed.categories.length > 0) {
       this.categories.splice(0, this.categories.length, ...parsed.categories);
     }
+    // Upgrade legacy generic cake craftStory containing "fresh seasonal fruit" on non-fruit cakes
+    const LEGACY_CAKE_STORY =
+      "Baked fresh and made with love — every Bakinfy cake is handcrafted 100% eggless using fine couverture chocolate, fresh seasonal fruit and velvety cream.";
+    const LEGACY_CAKE_STORY_ALT =
+      "Baked fresh and made with love — 100% eggless sponge layered using fine couverture chocolate, fresh seasonal fruit, and velvety cream.";
+    for (const product of this.products) {
+      if (
+        product.categorySlug === "cakes" &&
+        (product.craftStory === LEGACY_CAKE_STORY ||
+          product.craftStory === LEGACY_CAKE_STORY_ALT)
+      ) {
+        product.craftStory = `100% eggless ${product.title.toLowerCase()}, baked fresh in our Varanasi kitchen. ${product.shortDescription}`;
+      }
+    }
     if (parsed.siteContent?.heroSlides && parsed.siteContent?.kitchenSection) {
       const legacyHeroMediaMap: Record<string, string> = {
         "/images/hero-showcase.jpg": "/images/hero-slide-cakes.jpg",

@@ -64,7 +64,7 @@ export default function CustomerLoginPage({
         </h1>
         <p className="mt-2 text-sm leading-6 text-cocoa">
           Track all past cake orders, download GST invoices, and auto-fill
-          Varanasi checkout details — or order straight as a guest.
+          Varanasi checkout details, or order straight as a guest.
         </p>
 
         <Suspense
