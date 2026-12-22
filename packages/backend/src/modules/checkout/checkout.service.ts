@@ -970,7 +970,7 @@ export class CheckoutService {
     };
   }
 
-  processRazorpayWebhook(
+  async processRazorpayWebhook(
     rawBody: Buffer | undefined,
     signatureHeader: string | undefined,
     eventIdHeader: string | undefined,
@@ -1007,9 +1007,140 @@ export class CheckoutService {
     if (this.processedWebhookEvents.has(eventKey)) {
       return { processed: true, duplicate: true };
     }
+
+    let eventPayload: {
+      event?: string;
+      payload?: {
+        payment?: {
+          entity?: {
+            id?: string;
+            order_id?: string;
+            amount?: number;
+            currency?: string;
+          };
+        };
+      };
+    } | null = null;
+    try {
+      eventPayload = JSON.parse(rawBody.toString("utf8"));
+    } catch {
+      eventPayload = null;
+    }
+
+    const eventName = eventPayload?.event ?? "";
+    const paymentEntity = eventPayload?.payload?.payment?.entity;
+    const razorpayOrderId = paymentEntity?.order_id;
+    let reconciledReference: string | undefined;
+
+    if (
+      razorpayOrderId &&
+      (eventName === "payment.captured" ||
+        eventName === "order.paid" ||
+        eventName === "payment.failed")
+    ) {
+      // ponytail: linear scan over ordersByReference; index providerOrderId -> order when order count grows large
+      let matchedOrder: StoredOrderRecord | undefined;
+      let matchedAttempt: StoredOrderRecord["paymentAttempts"][number] | undefined;
+      for (const order of this.ordersByReference.values()) {
+        const attempt = order.paymentAttempts.find(
+          (entry) => entry.providerOrderId === razorpayOrderId,
+        );
+        if (attempt) {
+          matchedOrder = order;
+          matchedAttempt = attempt;
+          break;
+        }
+      }
+
+      if (matchedOrder && matchedAttempt) {
+        if (eventName === "payment.failed") {
+          if (
+            matchedOrder.paymentStatus !== "paid" &&
+            matchedAttempt.status !== "paid" &&
+            canTransitionPaymentStatus(matchedOrder.paymentStatus, "failed")
+          ) {
+            matchedAttempt.status = "failed";
+            matchedOrder.paymentStatus = "failed";
+            if (paymentEntity?.id) {
+              matchedAttempt.providerPaymentId = paymentEntity.id;
+            }
+            reconciledReference = matchedOrder.publicReference;
+          }
+        } else {
+          // payment.captured / order.paid — verify currency & amount before marking paid
+          const amountMatches =
+            paymentEntity?.amount === undefined ||
+            paymentEntity.amount === matchedOrder.totalPaise;
+          const currencyMatches =
+            paymentEntity?.currency === undefined ||
+            paymentEntity.currency.toUpperCase() === "INR";
+
+          if (!amountMatches || !currencyMatches) {
+            throw new CheckoutDomainError(
+              "PAYMENT_NOT_VERIFIED",
+              400,
+              "Webhook payment amount or currency does not match order total",
+            );
+          }
+
+          if (matchedOrder.paymentStatus !== "paid") {
+            const currentPaymentStatus =
+              matchedOrder.paymentStatus === "failed" &&
+              canTransitionPaymentStatus("failed", "pending")
+                ? "pending"
+                : matchedOrder.paymentStatus;
+
+            if (
+              canTransitionPaymentStatus(currentPaymentStatus, "paid") &&
+              canTransitionOrderStatus({
+                from: matchedOrder.orderStatus,
+                to: "confirmed",
+                paymentStatus: "paid",
+                fulfilmentStatus: matchedOrder.fulfilmentStatus,
+              })
+            ) {
+              if (paymentEntity?.id) {
+                matchedAttempt.providerPaymentId = paymentEntity.id;
+              }
+              matchedAttempt.status = "paid";
+              matchedOrder.paymentStatus = "paid";
+              matchedOrder.orderStatus = "confirmed";
+              reconciledReference = matchedOrder.publicReference;
+
+              if (matchedOrder.couponCode) {
+                const usedCoupon = this.coupons.find(
+                  (c) => c.code === matchedOrder.couponCode,
+                );
+                if (usedCoupon) {
+                  usedCoupon.usedCount += 1;
+                  this.persistCoupons();
+                }
+              }
+
+              await this.notificationService?.sendOrderPaidNotifications({
+                publicReference: matchedOrder.publicReference,
+                customerName: matchedOrder.customerName,
+                customerEmail: matchedOrder.customerEmail,
+                customerPhone: matchedOrder.customerPhone,
+                totalPaise: matchedOrder.totalPaise,
+                deliveryArea: matchedOrder.deliveryArea,
+                deliveryDate: matchedOrder.deliveryDate,
+                deliverySlotLabel: matchedOrder.deliverySlotLabel,
+                items: matchedOrder.items,
+              });
+            }
+          }
+        }
+      }
+    }
+
     this.processedWebhookEvents.add(eventKey);
     this.persistOrders();
-    return { processed: true, duplicate: false };
+    return {
+      processed: true,
+      duplicate: false,
+      ...(reconciledReference ? { reconciledReference } : {}),
+    };
   }
 
   private customerMatchesOrder(

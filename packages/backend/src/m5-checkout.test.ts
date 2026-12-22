@@ -651,12 +651,137 @@ describe("M5 Checkout, Razorpay Sandbox & Guest Order Security", () => {
         },
       });
       assert.equal(prepaidRes.statusCode, 201);
+      const prepaidOrder = prepaidRes.json().data;
       const rejectMarkPaid = await app.inject({
         method: "PATCH",
-        url: `/v1/admin/orders/${prepaidRes.json().data.publicReference}/mark-paid`,
+        url: `/v1/admin/orders/${prepaidOrder.publicReference}/mark-paid`,
         headers: adminHeaders,
       });
       assert.equal(rejectMarkPaid.statusCode, 409);
+
+      // Signed payment.captured webhook auto-reconciles pending order without browser /verify
+      const webhookSecret = "whsec_test_bakinfy_reconcile_1234";
+      const prevWebhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+      process.env.RAZORPAY_WEBHOOK_SECRET = webhookSecret;
+      try {
+        const sign = (body: string) =>
+          crypto.createHmac("sha256", webhookSecret).update(body).digest("hex");
+
+        // Underpaid webhook must be rejected
+        const underpaidBody = JSON.stringify({
+          event: "payment.captured",
+          payload: {
+            payment: {
+              entity: {
+                id: "pay_underpaid_1",
+                order_id: prepaidOrder.razorpay.orderId,
+                amount: 100,
+                currency: "INR",
+              },
+            },
+          },
+        });
+        const underpaidRes = await app.inject({
+          method: "POST",
+          url: "/v1/webhooks/razorpay",
+          headers: {
+            "x-razorpay-signature": sign(underpaidBody),
+            "x-razorpay-event-id": "evt_underpaid_1",
+          },
+          payload: JSON.parse(underpaidBody),
+        });
+        assert.equal(underpaidRes.statusCode, 400);
+
+        // Matching captured webhook marks order paid
+        const capturedBody = JSON.stringify({
+          event: "payment.captured",
+          payload: {
+            payment: {
+              entity: {
+                id: "pay_captured_1",
+                order_id: prepaidOrder.razorpay.orderId,
+                amount: prepaidOrder.totalPaise,
+                currency: "INR",
+              },
+            },
+          },
+        });
+        const capturedRes = await app.inject({
+          method: "POST",
+          url: "/v1/webhooks/razorpay",
+          headers: {
+            "x-razorpay-signature": sign(capturedBody),
+            "x-razorpay-event-id": "evt_captured_1",
+          },
+          payload: JSON.parse(capturedBody),
+        });
+        assert.equal(capturedRes.statusCode, 201);
+        assert.equal(capturedRes.json().data.reconciledReference, prepaidOrder.publicReference);
+
+        const afterWebhook = await app.inject({
+          method: "POST",
+          url: "/v1/orders/track",
+          payload: {
+            publicReference: prepaidOrder.publicReference,
+            contact: "9876543288",
+          },
+        });
+        assert.equal(afterWebhook.json().data.paymentStatus, "paid");
+
+        // Duplicate event ID is ignored idempotently
+        const dupRes = await app.inject({
+          method: "POST",
+          url: "/v1/webhooks/razorpay",
+          headers: {
+            "x-razorpay-signature": sign(capturedBody),
+            "x-razorpay-event-id": "evt_captured_1",
+          },
+          payload: JSON.parse(capturedBody),
+        });
+        assert.equal(dupRes.json().data.duplicate, true);
+
+        // Late payment.failed webhook MUST NOT overwrite an already-paid order
+        const failedBody = JSON.stringify({
+          event: "payment.failed",
+          payload: {
+            payment: {
+              entity: {
+                id: "pay_failed_late",
+                order_id: prepaidOrder.razorpay.orderId,
+                amount: prepaidOrder.totalPaise,
+                currency: "INR",
+              },
+            },
+          },
+        });
+        const failedRes = await app.inject({
+          method: "POST",
+          url: "/v1/webhooks/razorpay",
+          headers: {
+            "x-razorpay-signature": sign(failedBody),
+            "x-razorpay-event-id": "evt_failed_late",
+          },
+          payload: JSON.parse(failedBody),
+        });
+        assert.equal(failedRes.statusCode, 201);
+        assert.equal(failedRes.json().data.reconciledReference, undefined);
+
+        const stillPaid = await app.inject({
+          method: "POST",
+          url: "/v1/orders/track",
+          payload: {
+            publicReference: prepaidOrder.publicReference,
+            contact: "9876543288",
+          },
+        });
+        assert.equal(stillPaid.json().data.paymentStatus, "paid");
+      } finally {
+        if (prevWebhookSecret === undefined) {
+          delete process.env.RAZORPAY_WEBHOOK_SECRET;
+        } else {
+          process.env.RAZORPAY_WEBHOOK_SECRET = prevWebhookSecret;
+        }
+      }
     } finally {
       await app.close();
     }

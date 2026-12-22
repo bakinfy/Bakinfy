@@ -451,7 +451,7 @@ export class BakinfyEngine {
               : JSON.stringify(input.body ?? {}),
             "utf8",
           );
-        const result = this.checkoutService.processRazorpayWebhook(
+        const result = await this.checkoutService.processRazorpayWebhook(
           rawBuf,
           signature,
           eventId,
