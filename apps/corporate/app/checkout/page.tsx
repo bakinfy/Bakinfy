@@ -45,7 +45,7 @@ export default function CheckoutPage() {
           Checkout
         </h1>
         <p className="mt-0.5 text-xs text-cocoa sm:text-sm">
-          Quick 3-step checkout · UPI, Cards, or Cash on Delivery.
+          Fast 2-step checkout · UPI, Cards, or Cash on Delivery.
         </p>
       </header>
 

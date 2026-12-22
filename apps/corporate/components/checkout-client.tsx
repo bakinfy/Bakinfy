@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatInrFromPaise } from "@bakinfy/utilities";
+import { isUnoptimizedMediaUrl } from "../lib/catalogue-data";
 import { BAKINFY_CONTACT } from "../lib/corporate-data";
 import {
   AlertCircleIcon,
@@ -104,7 +105,14 @@ const CUSTOMER_PROFILE_STORAGE_KEY = "bakinfy_customer_profile_v1";
 const SAVED_ADDRESSES_STORAGE_KEY = "bakinfy_saved_addresses_v1";
 const QUICK_DATE_OPTIONS = ["Today", "Tomorrow", "This Weekend"] as const;
 
-type CheckoutStep = 1 | 2 | 3;
+type CheckoutStep = 1 | 2;
+
+type CheckoutFieldErrors = Partial<
+  Record<
+    "phone" | "name" | "email" | "pincode" | "address" | "outlet" | "recipientName",
+    string
+  >
+>;
 
 interface SavedCustomerProfile {
   name: string;
@@ -212,6 +220,10 @@ export function CheckoutClient({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<CheckoutFieldErrors>({});
+  const clearFieldError = (field: keyof CheckoutFieldErrors) => {
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+  };
   const [pendingPayment, setPendingPayment] = useState<CreatedOrderInfo | null>(
     null,
   );
@@ -325,14 +337,14 @@ export function CheckoutClient({
     };
   }, []);
 
-  // Preload Razorpay SDK only once the shopper actually reaches Step 3 with online payment selected
+  // Preload Razorpay SDK only once the shopper actually reaches Step 2 (Payment) with online payment selected
   useEffect(() => {
-    if (step === 3 && paymentMethod === "razorpay") {
+    if (step === 2 && paymentMethod === "razorpay") {
       void loadRazorpayCheckoutScript();
     }
   }, [step, paymentMethod]);
 
-  // Returning shopper shortcut: jump straight to Step 3 once everything is valid
+  // Returning shopper shortcut: jump straight to Step 2 (Payment) once saved details are complete & valid
   useEffect(() => {
     if (autoJumpedRef.current || loadingOptions || !savedProfileLoaded) return;
     const validContact =
@@ -349,13 +361,11 @@ export function CheckoutClient({
       fulfilmentMode === "pickup" && outlets.length > 0 && Boolean(selectedOutletId);
 
     autoJumpedRef.current = true;
-    void Promise.resolve().then(() => {
-      if (validDelivery || validPickup) {
-        setStep(3);
-      } else {
+    if (validDelivery || validPickup) {
+      void Promise.resolve().then(() => {
         setStep(2);
-      }
-    });
+      });
+    }
   }, [
     loadingOptions,
     savedProfileLoaded,
@@ -592,27 +602,22 @@ export function CheckoutClient({
 
   const handleStep1Continue = () => {
     setErrorMessage("");
+    const nextErrors: CheckoutFieldErrors = {};
+
     const phoneDigits = normalizeTenDigitPhone(customerPhone);
-    if (phoneDigits.length !== 10) {
-      setErrorMessage("Enter a valid 10-digit mobile number.");
-      return;
+    if (phoneDigits.length !== 10 || !/^[6-9]\d{9}$/.test(phoneDigits)) {
+      nextErrors.phone = "Enter a valid 10-digit Indian mobile number.";
     }
     if (customerName.trim().length < 2) {
-      setErrorMessage("Enter your name so we can deliver your order.");
-      return;
+      nextErrors.name = "Enter your full name.";
     }
     if (
       customerEmail.trim().length > 0 &&
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim())
     ) {
-      setErrorMessage("Enter a valid email address or leave it blank.");
-      return;
+      nextErrors.email = "Enter a valid email address or leave it blank.";
     }
-    setStep(2);
-  };
 
-  const handleStep2Continue = () => {
-    setErrorMessage("");
     if (noServiceConfigured) {
       setErrorMessage(
         fulfilmentMode === "delivery"
@@ -621,28 +626,48 @@ export function CheckoutClient({
       );
       return;
     }
+
     if (fulfilmentMode === "delivery") {
-      if (!activeArea) {
-        setErrorMessage(
-          trimmedPincode.length === 6
-            ? `Delivery is unavailable for ${trimmedPincode}. Switch to Shop Pickup.`
-            : "Enter a valid 6-digit delivery pincode.",
-        );
-        return;
+      if (trimmedPincode.length !== 6) {
+        nextErrors.pincode = "Enter a 6-digit delivery pincode.";
+      } else if (!activeArea) {
+        nextErrors.pincode = `Delivery is unavailable for ${trimmedPincode}. Switch to Pickup.`;
       }
       if (addressLine1.trim().length < 5) {
-        setErrorMessage("Enter your house / flat number and street.");
-        return;
+        nextErrors.address = "Enter your house / flat number and street.";
       }
     } else if (!selectedOutletId) {
-      setErrorMessage("Choose a shop for pickup.");
-      return;
+      nextErrors.outlet = "Choose a shop for pickup.";
     }
+
     if (isGift && !recipientName.trim()) {
-      setErrorMessage("Enter the recipient's name for your gift order.");
+      nextErrors.recipientName = "Enter the recipient's name.";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      const firstId = nextErrors.phone
+        ? "co-phone"
+        : nextErrors.name
+          ? "co-name"
+          : nextErrors.email
+            ? "co-email"
+            : nextErrors.pincode
+              ? "co-pincode"
+              : nextErrors.address
+                ? "co-address"
+                : nextErrors.outlet
+                  ? "co-outlet"
+                  : null;
+      if (firstId) {
+        document.getElementById(firstId)?.focus();
+      }
       return;
     }
-    setStep(3);
+
+    setFieldErrors({});
+    setStep(2);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handlePlaceOrder = async () => {
@@ -767,8 +792,7 @@ export function CheckoutClient({
         {bagItems.map((item) => (
           <li key={item.key} className="flex items-center gap-3">
             <div className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-border bg-background">
-              {item.imageSrc.startsWith("/api/media/") ||
-              item.imageSrc.startsWith("http") ? (
+              {isUnoptimizedMediaUrl(item.imageSrc) ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={item.imageSrc}
@@ -889,15 +913,14 @@ export function CheckoutClient({
     </>
   );
 
-  const steps: { id: CheckoutStep; label: string }[] = [
-    { id: 1, label: "Contact" },
-    { id: 2, label: "Delivery" },
-    { id: 3, label: "Pay" },
+  const steps: { id: CheckoutStep; code: string; label: string }[] = [
+    { id: 1, code: "01", label: "Details" },
+    { id: 2, code: "02", label: "Payment" },
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-10">
-      {/* Mobile collapsible order summary strip (GoKwik pattern) */}
+    <div className="grid grid-cols-1 gap-5 pb-20 lg:grid-cols-12 lg:items-start lg:gap-10 lg:pb-0">
+      {/* Mobile collapsible order summary strip */}
       <div className="rounded-xl border border-border bg-surface lg:hidden">
         <button
           type="button"
@@ -907,7 +930,8 @@ export function CheckoutClient({
         >
           <span className="flex items-center gap-1.5 text-sm font-medium text-navy">
             <span>
-              {itemCount} {itemCount === 1 ? "item" : "items"}
+              {itemCount} {itemCount === 1 ? "item" : "items"} ·{" "}
+              {summaryOpenMobile ? "Hide" : "View order details"}
             </span>
             <ChevronDownIcon
               className={`size-4 text-cocoa transition-transform ${
@@ -926,18 +950,18 @@ export function CheckoutClient({
         ) : null}
       </div>
 
-      {/* Main 3-step focused flow */}
-      <div className="rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-8 lg:col-span-7">
-        {/* Step pills */}
+      {/* Main 2-step focused flow */}
+      <div className="rounded-2xl border border-border bg-surface p-5 sm:p-8 lg:col-span-7">
+        {/* Compact 2-step progress indicator */}
         <nav
           aria-label="Checkout steps"
-          className="flex items-center gap-2 border-b border-border pb-4"
+          className="flex items-center gap-2.5 border-b border-border pb-4"
         >
           {steps.map((s, idx) => {
             const active = step === s.id;
             const completed = step > s.id;
             return (
-              <div key={s.id} className="flex items-center gap-2">
+              <div key={s.id} className="flex items-center gap-2.5">
                 <button
                   type="button"
                   disabled={!completed}
@@ -955,11 +979,11 @@ export function CheckoutClient({
                         : "text-cocoa/60"
                   }`}
                 >
-                  <span>{completed ? "✓" : s.id}</span>
+                  <span className="tabular-nums">{completed ? "✓" : s.code}</span>
                   <span>{s.label}</span>
                 </button>
                 {idx < steps.length - 1 ? (
-                  <span className="h-px w-4 bg-border" aria-hidden="true" />
+                  <span className="h-px w-6 bg-border" aria-hidden="true" />
                 ) : null}
               </div>
             );
@@ -976,13 +1000,18 @@ export function CheckoutClient({
           </div>
         ) : null}
 
-        {/* STEP 1: CONTACT */}
+        {/* STEP 1: DETAILS & DELIVERY */}
         {step === 1 ? (
-          <div className="mt-6 flex flex-col gap-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-display text-2xl font-medium text-navy">
-                Your Contact
-              </h2>
+          <div className="mt-5 flex flex-col gap-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="font-display text-2xl font-medium text-navy sm:text-3xl">
+                  Almost there.
+                </h2>
+                <p className="mt-0.5 text-xs text-cocoa sm:text-sm">
+                  Let&apos;s get your treats ready.
+                </p>
+              </div>
               {signedInCustomer ? (
                 <span className="text-xs font-semibold text-emerald-700">
                   Signed in
@@ -997,51 +1026,76 @@ export function CheckoutClient({
               )}
             </div>
 
-            <div>
-              <label
-                htmlFor="co-phone"
-                className="block text-sm font-semibold text-navy"
-              >
-                Mobile number
-              </label>
-              <div className="mt-1.5 flex overflow-hidden rounded-lg border border-border bg-background focus-within:border-navy">
-                <span className="flex items-center border-r border-border px-3 text-sm font-semibold text-cocoa">
-                  +91
-                </span>
-                <input
-                  id="co-phone"
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
-                  autoComplete="tel-national"
-                  value={customerPhone}
-                  onChange={(e) =>
-                    setCustomerPhone(
-                      e.target.value.replace(/\D/g, "").slice(0, 10),
-                    )
-                  }
-                  placeholder="98765 43210"
-                  className="min-h-12 flex-1 bg-transparent px-3.5 text-base font-medium text-navy outline-none"
-                />
+            {/* Contact Fields */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="co-phone"
+                  className="block text-sm font-semibold text-navy"
+                >
+                  Mobile number
+                </label>
+                <div
+                  className={`mt-1.5 flex overflow-hidden rounded-lg border bg-background focus-within:border-navy ${
+                    fieldErrors.phone ? "border-red-500" : "border-border"
+                  }`}
+                >
+                  <span className="flex items-center border-r border-border px-3 text-sm font-semibold text-cocoa">
+                    +91
+                  </span>
+                  <input
+                    id="co-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    autoComplete="tel-national"
+                    aria-invalid={Boolean(fieldErrors.phone)}
+                    value={customerPhone}
+                    onChange={(e) => {
+                      setCustomerPhone(
+                        e.target.value.replace(/\D/g, "").slice(0, 10),
+                      );
+                      clearFieldError("phone");
+                    }}
+                    placeholder="98765 43210"
+                    className="min-h-12 flex-1 bg-transparent px-3.5 text-base font-medium text-navy outline-none"
+                  />
+                </div>
+                {fieldErrors.phone ? (
+                  <p role="alert" className="mt-1 text-xs text-red-700">
+                    {fieldErrors.phone}
+                  </p>
+                ) : null}
               </div>
-            </div>
 
-            <div>
-              <label
-                htmlFor="co-name"
-                className="block text-sm font-semibold text-navy"
-              >
-                Full name
-              </label>
-              <input
-                id="co-name"
-                type="text"
-                autoComplete="name"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Ananya Verma"
-                className="mt-1.5 min-h-12 w-full rounded-lg border border-border bg-background px-3.5 text-base text-navy outline-none focus:border-navy"
-              />
+              <div>
+                <label
+                  htmlFor="co-name"
+                  className="block text-sm font-semibold text-navy"
+                >
+                  Full name
+                </label>
+                <input
+                  id="co-name"
+                  type="text"
+                  autoComplete="name"
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  value={customerName}
+                  onChange={(e) => {
+                    setCustomerName(e.target.value);
+                    clearFieldError("name");
+                  }}
+                  placeholder="Ananya Verma"
+                  className={`mt-1.5 min-h-12 w-full rounded-lg border bg-background px-3.5 text-base text-navy outline-none focus:border-navy ${
+                    fieldErrors.name ? "border-red-500" : "border-border"
+                  }`}
+                />
+                {fieldErrors.name ? (
+                  <p role="alert" className="mt-1 text-xs text-red-700">
+                    {fieldErrors.name}
+                  </p>
+                ) : null}
+              </div>
             </div>
 
             {showEmailField || customerEmail ? (
@@ -1056,45 +1110,46 @@ export function CheckoutClient({
                   id="co-email"
                   type="email"
                   autoComplete="email"
+                  aria-invalid={Boolean(fieldErrors.email)}
                   value={customerEmail}
-                  onChange={(e) => setCustomerEmail(e.target.value)}
-                  placeholder="For GST receipt (optional)"
-                  className="mt-1.5 min-h-12 w-full rounded-lg border border-border bg-background px-3.5 text-base text-navy outline-none focus:border-navy"
+                  onChange={(e) => {
+                    setCustomerEmail(e.target.value);
+                    clearFieldError("email");
+                  }}
+                  placeholder="For order receipt (optional)"
+                  className={`mt-1.5 min-h-12 w-full rounded-lg border bg-background px-3.5 text-base text-navy outline-none focus:border-navy ${
+                    fieldErrors.email ? "border-red-500" : "border-border"
+                  }`}
                 />
+                {fieldErrors.email ? (
+                  <p role="alert" className="mt-1 text-xs text-red-700">
+                    {fieldErrors.email}
+                  </p>
+                ) : null}
               </div>
             ) : (
               <button
                 type="button"
                 onClick={() => setShowEmailField(true)}
-                className="self-start text-xs font-semibold text-cocoa underline underline-offset-2 hover:text-navy"
+                className="-mt-2 self-start text-xs font-semibold text-cocoa underline underline-offset-2 hover:text-navy"
               >
                 + Add email for receipt (optional)
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={handleStep1Continue}
-              className="bakinfy-pressable mt-1 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-soft"
-            >
-              <span>Continue</span>
-              <ArrowRightIcon className="size-4" />
-            </button>
-          </div>
-        ) : null}
-
-        {/* STEP 2: DELIVERY & SLOT */}
-        {step === 2 ? (
-          <div className="mt-6 flex flex-col gap-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-display text-2xl font-medium text-navy">
-                Delivery &amp; Time
-              </h2>
+            {/* Delivery / Pickup Divider */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+              <h3 className="text-sm font-semibold text-navy">
+                How would you like to receive it?
+              </h3>
               <div className="inline-flex rounded-lg border border-border bg-background p-1 text-xs font-semibold">
                 <button
                   type="button"
-                  onClick={() => setManualFulfilment("delivery")}
-                  className={`min-h-8 rounded-md px-3 ${
+                  onClick={() => {
+                    setManualFulfilment("delivery");
+                    clearFieldError("outlet");
+                  }}
+                  className={`min-h-8 rounded-md px-3.5 transition-colors ${
                     fulfilmentMode === "delivery"
                       ? "bg-primary text-primary-foreground"
                       : "text-navy"
@@ -1104,8 +1159,12 @@ export function CheckoutClient({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setManualFulfilment("pickup")}
-                  className={`min-h-8 rounded-md px-3 ${
+                  onClick={() => {
+                    setManualFulfilment("pickup");
+                    clearFieldError("pincode");
+                    clearFieldError("address");
+                  }}
+                  className={`min-h-8 rounded-md px-3.5 transition-colors ${
                     fulfilmentMode === "pickup"
                       ? "bg-primary text-primary-foreground"
                       : "text-navy"
@@ -1117,7 +1176,7 @@ export function CheckoutClient({
             </div>
 
             {loadingOptions ? (
-              <p className="py-4 text-sm text-cocoa">Loading delivery areas…</p>
+              <p className="py-2 text-sm text-cocoa">Loading delivery areas…</p>
             ) : fulfilmentMode === "delivery" ? (
               areas.length === 0 ? (
                 <div className="rounded-xl border border-caramel/40 bg-background p-4 text-xs text-cocoa">
@@ -1146,6 +1205,8 @@ export function CheckoutClient({
                               setPincode(saved.pincode);
                               setAddressLine1(saved.addressLine1);
                               setLandmark(saved.landmark);
+                              clearFieldError("pincode");
+                              clearFieldError("address");
                               const match = areas.find(
                                 (a) => a.pincodePrefix === saved.pincode,
                               );
@@ -1191,19 +1252,20 @@ export function CheckoutClient({
                             return;
                           }
                           setPincode(res.pincode);
+                          clearFieldError("pincode");
                           const match = areas.find(
                             (a) => a.pincodePrefix === res.pincode,
                           );
                           if (match) setSelectedAreaId(match.id);
                         }}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-navy hover:text-caramel disabled:opacity-60"
+                        className="inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-navy hover:text-caramel disabled:opacity-60"
                       >
                         <CrosshairIcon
                           className={`size-3.5 text-caramel ${
                             detectingGps ? "animate-spin" : ""
                           }`}
                         />
-                        <span>{detectingGps ? "Detecting…" : "Use GPS"}</span>
+                        <span>{detectingGps ? "Detecting…" : "Use my location"}</span>
                       </button>
                     </div>
                     <input
@@ -1211,6 +1273,7 @@ export function CheckoutClient({
                       type="text"
                       inputMode="numeric"
                       maxLength={6}
+                      aria-invalid={Boolean(fieldErrors.pincode)}
                       value={pincode}
                       onChange={(e) => {
                         const digits = e.target.value
@@ -1218,6 +1281,7 @@ export function CheckoutClient({
                           .slice(0, 6);
                         setPincode(digits);
                         setGpsError("");
+                        clearFieldError("pincode");
                         if (digits.length === 6) {
                           const firstMatch = areas.find(
                             (a) => a.pincodePrefix === digits,
@@ -1226,10 +1290,16 @@ export function CheckoutClient({
                         }
                       }}
                       placeholder="6-digit pincode (e.g. 221005)"
-                      className="mt-1.5 min-h-12 w-full rounded-lg border border-border bg-background px-3.5 text-base text-navy outline-none focus:border-navy"
+                      className={`mt-1.5 min-h-12 w-full rounded-lg border bg-background px-3.5 text-base text-navy outline-none focus:border-navy ${
+                        fieldErrors.pincode ? "border-red-500" : "border-border"
+                      }`}
                     />
                     {gpsError ? (
-                      <p className="mt-1.5 text-xs text-red-700">{gpsError}</p>
+                      <p className="mt-1 text-xs text-red-700">{gpsError}</p>
+                    ) : fieldErrors.pincode ? (
+                      <p role="alert" className="mt-1 text-xs text-red-700">
+                        {fieldErrors.pincode}
+                      </p>
                     ) : null}
 
                     {trimmedPincode.length === 6 && activeArea ? (
@@ -1290,7 +1360,7 @@ export function CheckoutClient({
                     ) : null}
                   </div>
 
-                  {/* Reveal address field only once pincode is serviceable */}
+                  {/* Reveal address field once pincode is serviceable */}
                   {activeArea ? (
                     <>
                       <div>
@@ -1304,11 +1374,22 @@ export function CheckoutClient({
                           id="co-address"
                           type="text"
                           autoComplete="street-address"
+                          aria-invalid={Boolean(fieldErrors.address)}
                           value={addressLine1}
-                          onChange={(e) => setAddressLine1(e.target.value)}
+                          onChange={(e) => {
+                            setAddressLine1(e.target.value);
+                            clearFieldError("address");
+                          }}
                           placeholder="e.g. B-12, Lanka Main Road"
-                          className="mt-1.5 min-h-12 w-full rounded-lg border border-border bg-background px-3.5 text-base text-navy outline-none focus:border-navy"
+                          className={`mt-1.5 min-h-12 w-full rounded-lg border bg-background px-3.5 text-base text-navy outline-none focus:border-navy ${
+                            fieldErrors.address ? "border-red-500" : "border-border"
+                          }`}
                         />
+                        {fieldErrors.address ? (
+                          <p role="alert" className="mt-1 text-xs text-red-700">
+                            {fieldErrors.address}
+                          </p>
+                        ) : null}
                       </div>
 
                       <div className="flex flex-wrap gap-4 text-xs font-semibold text-cocoa">
@@ -1364,20 +1445,36 @@ export function CheckoutClient({
                                 setRecipientName("");
                                 setRecipientPhone("");
                                 setGiftNote("");
+                                clearFieldError("recipientName");
                               }}
                               className="text-xs text-cocoa underline"
                             >
                               Remove
                             </button>
                           </div>
-                          <input
-                            type="text"
-                            value={recipientName}
-                            onChange={(e) => setRecipientName(e.target.value)}
-                            placeholder="Recipient name"
-                            aria-label="Recipient name"
-                            className="min-h-11 rounded-lg border border-border bg-surface px-3 text-base text-navy"
-                          />
+                          <div>
+                            <input
+                              type="text"
+                              value={recipientName}
+                              onChange={(e) => {
+                                setRecipientName(e.target.value);
+                                clearFieldError("recipientName");
+                              }}
+                              placeholder="Recipient name"
+                              aria-label="Recipient name"
+                              aria-invalid={Boolean(fieldErrors.recipientName)}
+                              className={`min-h-11 w-full rounded-lg border bg-surface px-3 text-base text-navy ${
+                                fieldErrors.recipientName
+                                  ? "border-red-500"
+                                  : "border-border"
+                              }`}
+                            />
+                            {fieldErrors.recipientName ? (
+                              <p role="alert" className="mt-1 text-xs text-red-700">
+                                {fieldErrors.recipientName}
+                              </p>
+                            ) : null}
+                          </div>
                           <input
                             type="tel"
                             value={recipientPhone}
@@ -1416,8 +1513,13 @@ export function CheckoutClient({
                 <select
                   id="co-outlet"
                   value={selectedOutletId}
-                  onChange={(e) => setSelectedOutletId(e.target.value)}
-                  className="mt-1.5 min-h-12 w-full rounded-lg border border-border bg-background px-3.5 text-base text-navy"
+                  onChange={(e) => {
+                    setSelectedOutletId(e.target.value);
+                    clearFieldError("outlet");
+                  }}
+                  className={`mt-1.5 min-h-12 w-full rounded-lg border bg-background px-3.5 text-base text-navy ${
+                    fieldErrors.outlet ? "border-red-500" : "border-border"
+                  }`}
                 >
                   {outlets.map((outlet) => (
                     <option key={outlet.id} value={outlet.id}>
@@ -1425,6 +1527,11 @@ export function CheckoutClient({
                     </option>
                   ))}
                 </select>
+                {fieldErrors.outlet ? (
+                  <p role="alert" className="mt-1 text-xs text-red-700">
+                    {fieldErrors.outlet}
+                  </p>
+                ) : null}
               </div>
             )}
 
@@ -1492,22 +1599,33 @@ export function CheckoutClient({
               ) : null}
             </div>
 
-            <button
-              type="button"
-              onClick={handleStep2Continue}
-              disabled={noServiceConfigured}
-              className="bakinfy-pressable inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-soft disabled:opacity-60"
-            >
-              <span>Continue to Payment</span>
-              <ArrowRightIcon className="size-4" />
-            </button>
+            <div className="hidden lg:block">
+              <button
+                type="button"
+                onClick={handleStep1Continue}
+                disabled={noServiceConfigured}
+                className="bakinfy-pressable inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-soft disabled:opacity-60"
+              >
+                <span>Continue to Payment</span>
+                <ArrowRightIcon className="size-4" />
+              </button>
+            </div>
           </div>
         ) : null}
 
-        {/* STEP 3: PAYMENT (GoKwik 2-card choice) */}
-        {step === 3 ? (
-          <div className="mt-6 flex flex-col gap-5">
-            {/* Compact recap chip */}
+        {/* STEP 2: PAYMENT */}
+        {step === 2 ? (
+          <div className="mt-5 flex flex-col gap-5">
+            <div>
+              <h2 className="font-display text-2xl font-medium text-navy sm:text-3xl">
+                Your order is almost ready.
+              </h2>
+              <p className="mt-0.5 text-xs text-cocoa sm:text-sm">
+                Choose how you&apos;d like to pay.
+              </p>
+            </div>
+
+            {/* Compact editable recap */}
             <div className="flex items-start justify-between gap-3 rounded-xl border border-border bg-background px-4 py-3 text-xs">
               <div className="min-w-0 space-y-0.5 text-cocoa">
                 <p className="truncate font-semibold text-navy">
@@ -1527,7 +1645,7 @@ export function CheckoutClient({
                 type="button"
                 onClick={() => {
                   setErrorMessage("");
-                  setStep(2);
+                  setStep(1);
                 }}
                 className="shrink-0 font-semibold text-navy underline hover:text-caramel"
               >
@@ -1535,104 +1653,134 @@ export function CheckoutClient({
               </button>
             </div>
 
-            <div>
-              <h2 className="font-display text-2xl font-medium text-navy">
-                Choose Payment
-              </h2>
-              <div className="mt-3 flex flex-col gap-3">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("razorpay")}
-                  aria-pressed={paymentMethod === "razorpay"}
-                  className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("razorpay")}
+                aria-pressed={paymentMethod === "razorpay"}
+                className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
+                  paymentMethod === "razorpay"
+                    ? "border-navy bg-navy/[0.04] ring-1 ring-navy"
+                    : "border-border bg-background hover:border-gold"
+                }`}
+              >
+                <span
+                  className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border ${
                     paymentMethod === "razorpay"
-                      ? "border-navy bg-navy/[0.04] ring-1 ring-navy"
-                      : "border-border bg-background hover:border-gold"
+                      ? "border-navy bg-navy"
+                      : "border-cocoa/40"
                   }`}
                 >
-                  <span
-                    className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border ${
-                      paymentMethod === "razorpay"
-                        ? "border-navy bg-navy"
-                        : "border-cocoa/40"
-                    }`}
-                  >
-                    {paymentMethod === "razorpay" ? (
-                      <span className="size-1.5 rounded-full bg-ivory" />
-                    ) : null}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-navy">
-                      Pay Online (UPI / Card / Netbanking)
-                    </p>
-                    <p className="mt-0.5 text-xs text-cocoa">
-                      GPay, PhonePe, Paytm &amp; cards · Secured by Razorpay
-                    </p>
-                  </div>
-                  <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
-                    Fastest
-                  </span>
-                </button>
+                  {paymentMethod === "razorpay" ? (
+                    <span className="size-1.5 rounded-full bg-ivory" />
+                  ) : null}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-navy">
+                    Pay Online
+                  </p>
+                  <p className="mt-0.5 text-xs text-cocoa">
+                    UPI, Cards &amp; Net Banking · Secured by Razorpay
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                  Fastest
+                </span>
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("cod")}
-                  aria-pressed={paymentMethod === "cod"}
-                  className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
+              <button
+                type="button"
+                onClick={() => setPaymentMethod("cod")}
+                aria-pressed={paymentMethod === "cod"}
+                className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
+                  paymentMethod === "cod"
+                    ? "border-navy bg-navy/[0.04] ring-1 ring-navy"
+                    : "border-border bg-background hover:border-gold"
+                }`}
+              >
+                <span
+                  className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border ${
                     paymentMethod === "cod"
-                      ? "border-navy bg-navy/[0.04] ring-1 ring-navy"
-                      : "border-border bg-background hover:border-gold"
+                      ? "border-navy bg-navy"
+                      : "border-cocoa/40"
                   }`}
                 >
-                  <span
-                    className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border ${
-                      paymentMethod === "cod"
-                        ? "border-navy bg-navy"
-                        : "border-cocoa/40"
-                    }`}
-                  >
-                    {paymentMethod === "cod" ? (
-                      <span className="size-1.5 rounded-full bg-ivory" />
-                    ) : null}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-navy">
-                      Cash on Delivery (COD)
-                    </p>
-                    <p className="mt-0.5 text-xs text-cocoa">
-                      Pay cash or UPI QR when your order arrives
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-xs font-semibold text-navy">
-                    ₹0 fee
-                  </span>
-                </button>
-              </div>
+                  {paymentMethod === "cod" ? (
+                    <span className="size-1.5 rounded-full bg-ivory" />
+                  ) : null}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-navy">
+                    Cash on Delivery
+                  </p>
+                  <p className="mt-0.5 text-xs text-cocoa">
+                    Pay when your order arrives
+                  </p>
+                </div>
+                <span className="shrink-0 text-xs font-semibold text-navy">
+                  ₹0 fee
+                </span>
+              </button>
             </div>
 
-            <button
-              type="button"
-              disabled={isSubmitting || isVerifying || noServiceConfigured}
-              onClick={handlePlaceOrder}
-              className="bakinfy-pressable inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-soft disabled:opacity-60"
-            >
-              <span>
-                {isSubmitting || isVerifying
-                  ? paymentMethod === "cod"
-                    ? "Placing Order…"
-                    : "Opening Razorpay…"
-                  : paymentMethod === "cod"
-                    ? `Place COD Order · ${formatInrFromPaise(grandTotalPaise)}`
-                    : `Pay ${formatInrFromPaise(grandTotalPaise)} Securely`}
-              </span>
-              <ArrowRightIcon className="size-4" />
-            </button>
+            <div className="hidden lg:block">
+              <button
+                type="button"
+                disabled={isSubmitting || isVerifying || noServiceConfigured}
+                onClick={handlePlaceOrder}
+                className="bakinfy-pressable inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-soft disabled:opacity-60"
+              >
+                <span>
+                  {isSubmitting || isVerifying
+                    ? paymentMethod === "cod"
+                      ? "Placing Order…"
+                      : "Opening Razorpay…"
+                    : paymentMethod === "cod"
+                      ? "Place Order"
+                      : `Pay ${formatInrFromPaise(grandTotalPaise)} Securely`}
+                </span>
+                <ArrowRightIcon className="size-4" />
+              </button>
+            </div>
 
             <p className="text-center text-[11px] text-cocoa">
-              100% Eggless Kitchen · Freshly Baked to Order
+              100% Eggless Kitchen · Freshly Baked · Secure Payments
             </p>
           </div>
         ) : null}
+      </div>
+
+      {/* Sticky mobile bottom CTA (safe-area aware) */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 lg:hidden">
+        {step === 1 ? (
+          <button
+            type="button"
+            onClick={handleStep1Continue}
+            disabled={noServiceConfigured}
+            className="bakinfy-pressable inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-soft disabled:opacity-60"
+          >
+            <span>Continue to Payment</span>
+            <ArrowRightIcon className="size-4" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={isSubmitting || isVerifying || noServiceConfigured}
+            onClick={handlePlaceOrder}
+            className="bakinfy-pressable inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-soft disabled:opacity-60"
+          >
+            <span>
+              {isSubmitting || isVerifying
+                ? paymentMethod === "cod"
+                  ? "Placing Order…"
+                  : "Opening Razorpay…"
+                : paymentMethod === "cod"
+                  ? "Place Order"
+                  : `Pay ${formatInrFromPaise(grandTotalPaise)} Securely`}
+            </span>
+            <ArrowRightIcon className="size-4" />
+          </button>
+        )}
       </div>
 
       {/* Desktop minimal summary */}
