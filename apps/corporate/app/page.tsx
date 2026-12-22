@@ -30,6 +30,7 @@ import {
   fetchLiveSiteContent,
 } from "../lib/live-catalogue";
 import { buildBakeryLocalBusinessJsonLd } from "../lib/seo-schema";
+import HomeLoading from "./loading";
 
 export const metadata: Metadata = {
   title: "BAKINFY — 100% Eggless Bakery in India | Cakes, Cheesecakes & Pastries",
@@ -541,7 +542,7 @@ async function LiveHomeContent() {
 
 export default function CorporateHomePage() {
   return (
-    <Suspense fallback={<div className="min-h-[600px] bg-background" />}>
+    <Suspense fallback={<HomeLoading />}>
       <LiveHomeContent />
     </Suspense>
   );

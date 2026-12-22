@@ -1,19 +1,30 @@
 export default function ShopLoading() {
   return (
-    <div className="mx-auto w-full max-w-7xl animate-pulse px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-8 lg:px-8 lg:py-12">
-      <div className="h-4 w-28 rounded bg-surface" />
-      <div className="mt-3 h-10 w-56 rounded-lg bg-surface sm:h-12" />
+    <div
+      aria-busy="true"
+      aria-label="Loading menu"
+      className="mx-auto w-full max-w-7xl px-4 pb-16 pt-4 sm:px-6 sm:pb-20 sm:pt-8 lg:px-8 lg:pb-24 lg:pt-12"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="bakinfy-skeleton h-8 w-44 rounded-lg sm:h-11 sm:w-64" />
+        <div className="bakinfy-skeleton h-8.5 w-28 rounded-full sm:h-10" />
+      </div>
+      <div className="mt-5 flex gap-2 overflow-hidden">
+        {Array.from({ length: 5 }).map((_, idx) => (
+          <div key={idx} className="bakinfy-skeleton h-8.5 w-24 shrink-0 rounded-full" />
+        ))}
+      </div>
       <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4 lg:gap-6">
         {Array.from({ length: 8 }).map((_, idx) => (
           <div
             key={idx}
             className="overflow-hidden rounded-xl border border-border bg-surface sm:rounded-2xl"
           >
-            <div className="aspect-[4/5] w-full bg-background/80" />
-            <div className="space-y-2.5 p-3 sm:p-4">
-              <div className="h-4 w-4/5 rounded bg-background" />
-              <div className="h-4 w-1/2 rounded bg-background" />
-              <div className="h-9 w-full rounded-lg bg-background" />
+            <div className="bakinfy-skeleton aspect-[4/5] w-full" />
+            <div className="space-y-2.5 p-2.5 sm:p-4">
+              <div className="bakinfy-skeleton h-4 w-4/5 rounded" />
+              <div className="bakinfy-skeleton h-3.5 w-1/2 rounded" />
+              <div className="bakinfy-skeleton h-8 w-full rounded-full sm:h-10" />
             </div>
           </div>
         ))}
