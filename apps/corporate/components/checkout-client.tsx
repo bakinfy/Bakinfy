@@ -152,7 +152,6 @@ export function CheckoutClient({
     useStorefront();
 
   const [step, setStep] = useState<CheckoutStep>(1);
-  const autoJumpedRef = useRef(false);
 
   const [areas, setAreas] = useState<ServiceAreaOption[]>([]);
   const [slots, setSlots] = useState<ServiceSlotOption[]>([]);
@@ -202,7 +201,6 @@ export function CheckoutClient({
   const [savedAddresses, setSavedAddresses] = useState<SavedDeliveryAddress[]>(
     [],
   );
-  const [savedProfileLoaded, setSavedProfileLoaded] = useState(false);
 
   const [detectingGps, setDetectingGps] = useState(false);
   const [gpsError, setGpsError] = useState("");
@@ -265,7 +263,6 @@ export function CheckoutClient({
       } catch {
         // Ignore storage access errors
       }
-      setSavedProfileLoaded(true);
     });
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) {
@@ -343,41 +340,6 @@ export function CheckoutClient({
       void loadRazorpayCheckoutScript();
     }
   }, [step, paymentMethod]);
-
-  // Returning shopper shortcut: jump straight to Step 2 (Payment) once saved details are complete & valid
-  useEffect(() => {
-    if (autoJumpedRef.current || loadingOptions || !savedProfileLoaded) return;
-    const validContact =
-      normalizeTenDigitPhone(customerPhone).length === 10 &&
-      customerName.trim().length >= 2;
-    if (!validContact) return;
-
-    const validDelivery =
-      fulfilmentMode === "delivery" &&
-      pincode.trim().length === 6 &&
-      addressLine1.trim().length >= 5 &&
-      areas.some((a) => a.pincodePrefix === pincode.trim());
-    const validPickup =
-      fulfilmentMode === "pickup" && outlets.length > 0 && Boolean(selectedOutletId);
-
-    autoJumpedRef.current = true;
-    if (validDelivery || validPickup) {
-      void Promise.resolve().then(() => {
-        setStep(2);
-      });
-    }
-  }, [
-    loadingOptions,
-    savedProfileLoaded,
-    customerPhone,
-    customerName,
-    fulfilmentMode,
-    pincode,
-    addressLine1,
-    areas,
-    outlets.length,
-    selectedOutletId,
-  ]);
 
   const itemCount = bagItems.reduce((sum, i) => sum + i.quantity, 0);
   const trimmedPincode = pincode.trim();
