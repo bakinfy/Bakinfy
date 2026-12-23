@@ -24,6 +24,7 @@ import {
 } from "./header-actions";
 import { UserIcon } from "./icons";
 import { MobileNavDrawer } from "./mobile-nav-drawer";
+import { PwaInstallAction, PwaRegistrar } from "./pwa-install-controls";
 import { SearchModal } from "./search-modal";
 
 export interface NavItem {
@@ -153,6 +154,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
       <FloatingCheckoutBar />
       <FloatingWhatsAppDongle />
       <SearchModal />
+      <PwaRegistrar />
 
       <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
         {children}
@@ -209,6 +211,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
                   <SocialBrandIcon label="WhatsApp" />
                   <span>Order on WhatsApp</span>
                 </a>
+                <PwaInstallAction variant="footer" />
               </div>
             </div>
 

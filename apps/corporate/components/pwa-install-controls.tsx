@@ -1,0 +1,184 @@
+"use client";
+
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+const listeners = new Set<() => void>();
+let deferredPrompt: BeforeInstallPromptEvent | null = null;
+let installedFlag = false;
+let initialized = false;
+
+function notify() {
+  for (const listener of listeners) listener();
+}
+
+function initListeners() {
+  if (initialized || typeof window === "undefined") return;
+  initialized = true;
+
+  installedFlag =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredPrompt = event as BeforeInstallPromptEvent;
+    notify();
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    installedFlag = true;
+    notify();
+  });
+}
+
+function subscribe(listener: () => void) {
+  initListeners();
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function getPromptSnapshot() {
+  initListeners();
+  return Boolean(deferredPrompt);
+}
+
+function getInstalledSnapshot() {
+  initListeners();
+  return installedFlag;
+}
+
+function getIsIosSnapshot() {
+  if (typeof navigator === "undefined") return false;
+  return /iphone|ipad|ipod/i.test(navigator.userAgent);
+}
+
+const noopSubscribe = () => () => {};
+
+export function PwaRegistrar() {
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      !("serviceWorker" in navigator)
+    ) {
+      return;
+    }
+    const isLocalhost =
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1";
+    if (window.location.protocol !== "https:" && !isLocalhost) return;
+
+    const register = () => {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
+        // Non-fatal: app keeps working normally over network
+      });
+    };
+
+    if (document.readyState === "complete") {
+      register();
+    } else {
+      window.addEventListener("load", register, { once: true });
+      return () => window.removeEventListener("load", register);
+    }
+  }, []);
+
+  return null;
+}
+
+function DownloadIcon({ className = "size-4 shrink-0" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M12 3v12m0 0-4-4m4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function PwaInstallAction({
+  variant = "drawer",
+  onAfterAction,
+}: {
+  variant?: "drawer" | "footer";
+  onAfterAction?: () => void;
+}) {
+  const canPrompt = useSyncExternalStore(subscribe, getPromptSnapshot, () => false);
+  const isInstalled = useSyncExternalStore(subscribe, getInstalledSnapshot, () => false);
+  const isIos = useSyncExternalStore(noopSubscribe, getIsIosSnapshot, () => false);
+  const [showIosHint, setShowIosHint] = useState(false);
+
+  if (isInstalled || (!canPrompt && !isIos)) {
+    return null;
+  }
+
+  const handleClick = async () => {
+    if (deferredPrompt) {
+      const promptEvent = deferredPrompt;
+      deferredPrompt = null;
+      notify();
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice.outcome === "accepted") {
+        installedFlag = true;
+        notify();
+      }
+      onAfterAction?.();
+      return;
+    }
+    if (isIos) {
+      setShowIosHint((prev) => !prev);
+    }
+  };
+
+  if (variant === "footer") {
+    return (
+      <div className="inline-flex flex-col items-start gap-1">
+        <button
+          type="button"
+          onClick={() => void handleClick()}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-ivory/25 bg-transparent px-3 py-1.5 text-xs font-medium text-ivory/85 transition-colors hover:border-gold hover:text-gold"
+        >
+          <DownloadIcon className="size-3.5 shrink-0" />
+          <span>Install app</span>
+        </button>
+        {showIosHint ? (
+          <p className="text-[11px] leading-4 text-ivory/70">
+            In Safari, tap Share then &ldquo;Add to Home Screen&rdquo;.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mb-2.5">
+      <button
+        type="button"
+        onClick={() => void handleClick()}
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-navy/20 bg-background px-3 text-sm font-semibold text-navy transition-colors hover:border-navy hover:bg-navy hover:text-ivory"
+      >
+        <DownloadIcon className="size-4 shrink-0" />
+        <span>Install BAKINFY App</span>
+      </button>
+      {showIosHint ? (
+        <p className="mt-1.5 rounded-md bg-background px-3 py-2 text-xs leading-5 text-cocoa">
+          In Safari, tap the <strong>Share</strong> icon and choose{" "}
+          <strong>Add to Home Screen</strong>.
+        </p>
+      ) : null}
+    </div>
+  );
+}

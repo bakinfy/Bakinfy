@@ -50,6 +50,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: "#182D71",
 };
 
@@ -62,6 +63,14 @@ export const metadata: Metadata = {
   description:
     "BAKINFY is India's 100% eggless artisan bakery brand, handcrafted fresh daily in Varanasi and expanding across India. Order Whole Cakes from ₹199, Cheesecakes, Cheesecake Slices (₹79), Fresh Pastries (from ₹39), and Custom Celebration Cakes.",
   applicationName: "BAKINFY",
+  appleWebApp: {
+    capable: true,
+    title: "BAKINFY",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    apple: "/icons/apple-touch-icon.png",
+  },
   keywords: [
     "BAKINFY",
     "Bakinfy Bakery",

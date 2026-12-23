@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import type { NavItem } from "./corporate-shell";
 import { ArrowUpRightIcon, CloseIcon, MenuIcon, SearchIcon } from "./icons";
 import { OverlayPortal } from "./overlay-portal";
+import { PwaInstallAction } from "./pwa-install-controls";
 import { useStorefrontUi } from "./storefront-provider";
 
 export function MobileNavDrawer({
@@ -152,6 +153,10 @@ export function MobileNavDrawer({
             </nav>
 
             <div className="border-t border-border pt-4">
+              <PwaInstallAction
+                variant="drawer"
+                onAfterAction={() => setOpen(false)}
+              />
               <Link
                 href={shopHref}
                 onClick={() => setOpen(false)}
