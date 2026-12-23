@@ -171,7 +171,7 @@ async function LiveProductDetailContent({
         </section>
       ) : null}
 
-      <RecentlyViewedStrip currentSlug={product.slug} />
+      <RecentlyViewedStrip currentSlug={product.slug} catalogProducts={products} />
     </div>
   );
 }

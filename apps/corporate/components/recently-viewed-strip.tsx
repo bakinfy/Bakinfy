@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { getProductBySlug, type CatalogueProduct } from "../lib/catalogue-data";
+import type { CatalogueProduct } from "../lib/catalogue-data";
 import { ProductCard } from "./product-card";
 import { useStorefront } from "./storefront-provider";
 
@@ -37,12 +37,8 @@ export function RecentlyViewedStrip({
 
   const items = recentlyViewedSlugs
     .filter((slug) => !currentSlug || slug !== currentSlug)
-    .map(
-      (slug) =>
-        catalogProducts?.find((product) => product.slug === slug) ??
-        getProductBySlug(slug),
-    )
-    .filter((item): item is NonNullable<typeof item> => Boolean(item))
+    .map((slug) => catalogProducts?.find((product) => product.slug === slug))
+    .filter((item): item is CatalogueProduct => Boolean(item))
     .slice(0, 4);
 
   if (items.length === 0) {
