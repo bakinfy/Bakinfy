@@ -179,6 +179,7 @@ export function CheckoutClient({
   const [selectedAreaId, setSelectedAreaId] = useState(
     selectedLocation?.areaId ?? "",
   );
+  const [showLocalityPicker, setShowLocalityPicker] = useState(false);
   const [selectedOutletId, setSelectedOutletId] = useState(
     selectedLocation?.outletId ?? "",
   );
@@ -1274,10 +1275,13 @@ export function CheckoutClient({
                         setGpsError("");
                         clearFieldError("pincode");
                         if (digits.length === 6) {
-                          const firstMatch = areas.find(
+                          const matches = areas.filter(
                             (a) => a.pincodePrefix === digits,
                           );
-                          if (firstMatch) setSelectedAreaId(firstMatch.id);
+                          if (matches.length > 0) setSelectedAreaId(matches[0]!.id);
+                          setShowLocalityPicker(matches.length > 1);
+                        } else {
+                          setShowLocalityPicker(false);
                         }
                       }}
                       placeholder="6-digit pincode (e.g. 221005)"
@@ -1296,19 +1300,32 @@ export function CheckoutClient({
                     {trimmedPincode.length === 6 && activeArea ? (
                       <div className="mt-2.5 space-y-2.5">
                         <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-600/30 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
-                          <span className="flex items-center gap-1.5 font-semibold">
+                          <span className="flex min-w-0 items-center gap-1.5 font-semibold">
                             <CheckCircleIcon className="size-4 shrink-0 text-emerald-700" />
-                            <span>
+                            <span className="truncate">
                               Delivering to {activeArea.label}
                             </span>
                           </span>
-                          <span className="shrink-0 font-semibold tabular-nums">
-                            {areaDeliveryFeePaise === 0
-                              ? "FREE delivery"
-                              : `${formatInrFromPaise(areaDeliveryFeePaise)} delivery`}
-                          </span>
+                          <div className="flex shrink-0 items-center gap-2.5">
+                            <span className="font-semibold tabular-nums">
+                              {areaDeliveryFeePaise === 0
+                                ? "FREE delivery"
+                                : `${formatInrFromPaise(areaDeliveryFeePaise)} delivery`}
+                            </span>
+                            {exactMatchingAreas.length > 1 ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setShowLocalityPicker((prev) => !prev)
+                                }
+                                className="font-semibold text-navy underline underline-offset-2 hover:text-caramel"
+                              >
+                                {showLocalityPicker ? "Done" : "Change"}
+                              </button>
+                            ) : null}
+                          </div>
                         </div>
-                        {exactMatchingAreas.length > 1 ? (
+                        {exactMatchingAreas.length > 1 && showLocalityPicker ? (
                           <div>
                             <p className="mb-1.5 text-xs font-semibold text-cocoa">
                               Select your locality
@@ -1337,7 +1354,10 @@ export function CheckoutClient({
                                       type="button"
                                       role="radio"
                                       aria-checked={isSelected}
-                                      onClick={() => setSelectedAreaId(area.id)}
+                                      onClick={() => {
+                                        setSelectedAreaId(area.id);
+                                        setShowLocalityPicker(false);
+                                      }}
                                       className={`flex min-h-11 w-full items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs transition-colors ${
                                         isSelected
                                           ? "border-navy bg-navy text-ivory"
