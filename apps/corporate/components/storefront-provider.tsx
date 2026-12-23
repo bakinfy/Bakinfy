@@ -140,7 +140,9 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
     void Promise.resolve().then(() => {
       if (!active) return;
       try {
-        const savedBag = window.sessionStorage.getItem("bakinfy_bag_v1");
+        const savedBag =
+          window.localStorage.getItem("bakinfy_bag_v1") ??
+          window.sessionStorage.getItem("bakinfy_bag_v1");
         if (savedBag) {
           const parsed = JSON.parse(savedBag) as PreviewBagItem[];
           if (Array.isArray(parsed)) setBagItems(parsed);
@@ -165,7 +167,8 @@ export function StorefrontProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      window.sessionStorage.setItem("bakinfy_bag_v1", JSON.stringify(bagItems));
+      window.localStorage.setItem("bakinfy_bag_v1", JSON.stringify(bagItems));
+      window.sessionStorage.removeItem("bakinfy_bag_v1");
       if (selectedLocation) {
         const serialized = JSON.stringify(selectedLocation);
         window.localStorage.setItem("bakinfy_location_v2", serialized);
