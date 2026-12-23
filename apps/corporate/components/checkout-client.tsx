@@ -919,7 +919,7 @@ export function CheckoutClient({
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-5 pb-20 lg:grid-cols-12 lg:items-start lg:gap-10 lg:pb-0">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start lg:gap-10">
       {/* Mobile collapsible order summary strip */}
       <div className="rounded-xl border border-border bg-surface lg:hidden">
         <button
@@ -1599,17 +1599,15 @@ export function CheckoutClient({
               ) : null}
             </div>
 
-            <div className="hidden lg:block">
-              <button
-                type="button"
-                onClick={handleStep1Continue}
-                disabled={noServiceConfigured}
-                className="bakinfy-pressable inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-soft disabled:opacity-60"
-              >
-                <span>Continue to Payment</span>
-                <ArrowRightIcon className="size-4" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleStep1Continue}
+              disabled={noServiceConfigured}
+              className="bakinfy-pressable inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-soft disabled:opacity-60"
+            >
+              <span>Continue to Payment</span>
+              <ArrowRightIcon className="size-4" />
+            </button>
           </div>
         ) : null}
 
@@ -1723,64 +1721,29 @@ export function CheckoutClient({
               </button>
             </div>
 
-            <div className="hidden lg:block">
-              <button
-                type="button"
-                disabled={isSubmitting || isVerifying || noServiceConfigured}
-                onClick={handlePlaceOrder}
-                className="bakinfy-pressable inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-soft disabled:opacity-60"
-              >
-                <span>
-                  {isSubmitting || isVerifying
-                    ? paymentMethod === "cod"
-                      ? "Placing Order…"
-                      : "Opening Razorpay…"
-                    : paymentMethod === "cod"
-                      ? "Place Order"
-                      : `Pay ${formatInrFromPaise(grandTotalPaise)} Securely`}
-                </span>
-                <ArrowRightIcon className="size-4" />
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={isSubmitting || isVerifying || noServiceConfigured}
+              onClick={handlePlaceOrder}
+              className="bakinfy-pressable inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-soft disabled:opacity-60"
+            >
+              <span>
+                {isSubmitting || isVerifying
+                  ? paymentMethod === "cod"
+                    ? "Placing Order…"
+                    : "Opening Razorpay…"
+                  : paymentMethod === "cod"
+                    ? "Place Order"
+                    : `Pay ${formatInrFromPaise(grandTotalPaise)} Securely`}
+              </span>
+              <ArrowRightIcon className="size-4" />
+            </button>
 
             <p className="text-center text-[11px] text-cocoa">
               100% Eggless Kitchen · Freshly Baked · Secure Payments
             </p>
           </div>
         ) : null}
-      </div>
-
-      {/* Sticky mobile bottom CTA (safe-area aware) */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 lg:hidden">
-        {step === 1 ? (
-          <button
-            type="button"
-            onClick={handleStep1Continue}
-            disabled={noServiceConfigured}
-            className="bakinfy-pressable inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-soft disabled:opacity-60"
-          >
-            <span>Continue to Payment</span>
-            <ArrowRightIcon className="size-4" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={isSubmitting || isVerifying || noServiceConfigured}
-            onClick={handlePlaceOrder}
-            className="bakinfy-pressable inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-soft disabled:opacity-60"
-          >
-            <span>
-              {isSubmitting || isVerifying
-                ? paymentMethod === "cod"
-                  ? "Placing Order…"
-                  : "Opening Razorpay…"
-                : paymentMethod === "cod"
-                  ? "Place Order"
-                  : `Pay ${formatInrFromPaise(grandTotalPaise)} Securely`}
-            </span>
-            <ArrowRightIcon className="size-4" />
-          </button>
-        )}
       </div>
 
       {/* Desktop minimal summary */}
