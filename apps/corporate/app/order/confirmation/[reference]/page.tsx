@@ -4,6 +4,7 @@ import Link from "next/link";
 import { formatInrFromPaise } from "@bakinfy/utilities";
 import { Breadcrumbs } from "../../../../components/breadcrumbs";
 import { CheckCircleIcon } from "../../../../components/icons";
+import { BAKINFY_CONTACT } from "../../../../lib/corporate-data";
 import { getCustomerSessionToken } from "../../../../lib/customer-session";
 import { dispatchToBackendJson } from "../../../../lib/server-bff";
 
@@ -196,20 +197,54 @@ async function OrderConfirmationContent({
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <a
-            href={`https://wa.me/918318000757?text=${encodeURIComponent(`Hello BAKINFY, checking on my Order ${order.publicReference} (${formatInrFromPaise(order.totalPaise)}).`)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-10 items-center rounded-lg border border-navy bg-background px-4 py-2 text-xs font-semibold text-navy hover:bg-navy hover:text-ivory"
-          >
-            WhatsApp Kitchen Help
-          </a>
           <Link
             href={`/invoice/order/${encodeURIComponent(order.publicReference)}?token=${encodeURIComponent(token)}`}
-            className="bakinfy-pressable inline-flex min-h-10 items-center rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
+            className="bakinfy-pressable inline-flex min-h-10 items-center rounded-lg border border-navy/25 bg-background px-4 py-2 text-xs font-semibold text-navy hover:border-navy hover:bg-navy hover:text-ivory"
           >
             Print / Save PDF invoice
           </Link>
+        </div>
+      </div>
+
+      {/* Highlighted WhatsApp & Call Kitchen Help Card */}
+      <div className="mt-6 rounded-2xl border border-whatsapp-dark/30 bg-whatsapp/10 p-4 sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-sm font-semibold text-navy">
+              <span className="relative flex size-2.5 shrink-0" aria-hidden="true">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-whatsapp opacity-75 motion-reduce:animate-none" />
+                <span className="relative inline-flex size-2.5 rounded-full bg-whatsapp-dark" />
+              </span>
+              <span>Need an update or extra change?</span>
+            </p>
+            <p className="mt-1 text-xs leading-5 text-cocoa sm:text-sm">
+              Connect with our kitchen directly for order status, cake message tweaks, or special delivery instructions.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-2 sm:shrink-0 sm:flex-row">
+            <a
+              href={`${BAKINFY_CONTACT.whatsappHref}?text=${encodeURIComponent(`Hello BAKINFY Kitchen, I have a question/request about my Order ${order.publicReference} (${formatInrFromPaise(order.totalPaise)}, ${order.deliveryDate} · ${order.deliverySlotLabel}).`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bakinfy-pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-whatsapp-dark px-5 py-2.5 text-sm font-semibold whitespace-nowrap text-white shadow-soft transition-colors hover:bg-emerald-800"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" className="size-4.5 shrink-0" aria-hidden="true">
+                <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.4 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1a14 14 0 0 1-5.8-4.9c-.6-.8-1.4-2-1.4-3.1 0-1.1.6-1.6.8-1.9.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.4l.8 1.9c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.5 1.5.3.1.5.1.7-.1l.9-1c.2-.2.4-.2.6-.1l1.9.9c.3.1.5.2.5.4.1.2.1 1-.1 1.6z" />
+              </svg>
+              <span>WhatsApp Kitchen Help</span>
+            </a>
+
+            <a
+              href={BAKINFY_CONTACT.phoneHref}
+              className="bakinfy-pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-navy/25 bg-surface px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-navy transition-colors hover:border-navy hover:bg-navy hover:text-ivory"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-4 shrink-0" aria-hidden="true">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span>Call {BAKINFY_CONTACT.phoneDisplay}</span>
+            </a>
+          </div>
         </div>
       </div>
     </div>
