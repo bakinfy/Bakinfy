@@ -175,7 +175,6 @@ export function CheckoutClient({
   const [customerEmail, setCustomerEmail] = useState(
     signedInCustomer?.email ?? "",
   );
-  const [showEmailField, setShowEmailField] = useState(false);
 
   const [selectedAreaId, setSelectedAreaId] = useState(
     selectedLocation?.areaId ?? "",
@@ -188,7 +187,7 @@ export function CheckoutClient({
   const [landmark, setLandmark] = useState("");
   const [showLandmark, setShowLandmark] = useState(false);
 
-  const [deliveryDate, setDeliveryDate] = useState("Tomorrow");
+  const [deliveryDate, setDeliveryDate] = useState("Today");
   const [deliverySlotId, setDeliverySlotId] = useState("standard");
 
   const [isGift, setIsGift] = useState(false);
@@ -1013,15 +1012,17 @@ export function CheckoutClient({
                 </p>
               </div>
               {signedInCustomer ? (
-                <span className="text-xs font-semibold text-emerald-700">
-                  Signed in
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/30 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+                  <CheckCircleIcon className="size-3.5" />
+                  <span>Signed in</span>
                 </span>
               ) : (
                 <Link
                   href="/login?next=%2Fcheckout"
-                  className="text-xs font-semibold text-navy underline hover:text-caramel"
+                  className="bakinfy-pressable group inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-navy/25 bg-background px-3.5 py-1.5 text-xs font-semibold text-navy transition-colors hover:border-navy hover:bg-navy hover:text-ivory"
                 >
-                  Have an account? Sign in
+                  <span>Have an account? Sign in</span>
+                  <ArrowRightIcon className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 </Link>
               )}
             </div>
@@ -1098,44 +1099,34 @@ export function CheckoutClient({
               </div>
             </div>
 
-            {showEmailField || customerEmail ? (
-              <div>
-                <label
-                  htmlFor="co-email"
-                  className="block text-sm font-semibold text-navy"
-                >
-                  Email <span className="font-normal text-cocoa">(optional)</span>
-                </label>
-                <input
-                  id="co-email"
-                  type="email"
-                  autoComplete="email"
-                  aria-invalid={Boolean(fieldErrors.email)}
-                  value={customerEmail}
-                  onChange={(e) => {
-                    setCustomerEmail(e.target.value);
-                    clearFieldError("email");
-                  }}
-                  placeholder="For order receipt (optional)"
-                  className={`mt-1.5 min-h-12 w-full rounded-lg border bg-background px-3.5 text-base text-navy outline-none focus:border-navy ${
-                    fieldErrors.email ? "border-red-500" : "border-border"
-                  }`}
-                />
-                {fieldErrors.email ? (
-                  <p role="alert" className="mt-1 text-xs text-red-700">
-                    {fieldErrors.email}
-                  </p>
-                ) : null}
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowEmailField(true)}
-                className="-mt-2 self-start text-xs font-semibold text-cocoa underline underline-offset-2 hover:text-navy"
+            <div>
+              <label
+                htmlFor="co-email"
+                className="block text-sm font-semibold text-navy"
               >
-                + Add email for receipt (optional)
-              </button>
-            )}
+                Email <span className="font-normal text-cocoa">(optional)</span>
+              </label>
+              <input
+                id="co-email"
+                type="email"
+                autoComplete="email"
+                aria-invalid={Boolean(fieldErrors.email)}
+                value={customerEmail}
+                onChange={(e) => {
+                  setCustomerEmail(e.target.value);
+                  clearFieldError("email");
+                }}
+                placeholder="For order receipt (optional)"
+                className={`mt-1.5 min-h-12 w-full rounded-lg border bg-background px-3.5 text-base text-navy outline-none focus:border-navy ${
+                  fieldErrors.email ? "border-red-500" : "border-border"
+                }`}
+              />
+              {fieldErrors.email ? (
+                <p role="alert" className="mt-1 text-xs text-red-700">
+                  {fieldErrors.email}
+                </p>
+              ) : null}
+            </div>
 
             {/* Delivery / Pickup Divider */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
@@ -1303,35 +1294,85 @@ export function CheckoutClient({
                     ) : null}
 
                     {trimmedPincode.length === 6 && activeArea ? (
-                      <div className="mt-2 space-y-2 rounded-lg border border-emerald-600/30 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
-                        <div className="flex items-center justify-between gap-2">
+                      <div className="mt-2.5 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-600/30 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
                           <span className="flex items-center gap-1.5 font-semibold">
                             <CheckCircleIcon className="size-4 shrink-0 text-emerald-700" />
-                            {activeArea.label}
+                            <span>
+                              Delivering to {activeArea.label}
+                            </span>
                           </span>
-                          <span className="font-semibold tabular-nums">
+                          <span className="shrink-0 font-semibold tabular-nums">
                             {areaDeliveryFeePaise === 0
                               ? "FREE delivery"
                               : `${formatInrFromPaise(areaDeliveryFeePaise)} delivery`}
                           </span>
                         </div>
                         {exactMatchingAreas.length > 1 ? (
-                          <select
-                            aria-label="Select locality"
-                            value={activeArea.id}
-                            onChange={(e) => setSelectedAreaId(e.target.value)}
-                            className="min-h-10 w-full rounded-md border border-emerald-700/30 bg-white px-2.5 text-sm text-navy"
-                          >
-                            {[...exactMatchingAreas]
-                              .sort((a, b) => a.label.localeCompare(b.label))
-                              .map((area) => (
-                                <option key={area.id} value={area.id}>
-                                  {area.label} ({area.deliveryFeePaise === 0
-                                    ? "Free"
-                                    : formatInrFromPaise(area.deliveryFeePaise)})
-                                </option>
-                              ))}
-                          </select>
+                          <div>
+                            <p className="mb-1.5 text-xs font-semibold text-cocoa">
+                              Select your locality
+                            </p>
+                            <div
+                              role="radiogroup"
+                              aria-label="Select locality"
+                              className="grid max-h-56 grid-cols-1 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-2"
+                            >
+                              {[...exactMatchingAreas]
+                                .sort((a, b) => a.label.localeCompare(b.label))
+                                .map((area) => {
+                                  const isSelected = area.id === activeArea.id;
+                                  const areaFreeUnlocked = Boolean(
+                                    area.freeAbovePaise &&
+                                      area.freeAbovePaise > 0 &&
+                                      subtotalPaise >= area.freeAbovePaise,
+                                  );
+                                  const feeText =
+                                    areaFreeUnlocked || area.deliveryFeePaise === 0
+                                      ? "FREE"
+                                      : formatInrFromPaise(area.deliveryFeePaise);
+                                  return (
+                                    <button
+                                      key={area.id}
+                                      type="button"
+                                      role="radio"
+                                      aria-checked={isSelected}
+                                      onClick={() => setSelectedAreaId(area.id)}
+                                      className={`flex min-h-11 w-full items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-xs transition-colors ${
+                                        isSelected
+                                          ? "border-navy bg-navy text-ivory"
+                                          : "border-border bg-background text-navy hover:border-gold"
+                                      }`}
+                                    >
+                                      <span className="flex min-w-0 items-center gap-2">
+                                        <span
+                                          aria-hidden="true"
+                                          className={`flex size-3.5 shrink-0 items-center justify-center rounded-full border ${
+                                            isSelected
+                                              ? "border-gold bg-gold"
+                                              : "border-cocoa/40"
+                                          }`}
+                                        >
+                                          {isSelected ? (
+                                            <span className="size-1.5 rounded-full bg-navy" />
+                                          ) : null}
+                                        </span>
+                                        <span className="truncate font-semibold">
+                                          {area.label}
+                                        </span>
+                                      </span>
+                                      <span
+                                        className={`shrink-0 font-semibold tabular-nums ${
+                                          isSelected ? "text-gold" : "text-cocoa"
+                                        }`}
+                                      >
+                                        {feeText}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                            </div>
+                          </div>
                         ) : null}
                       </div>
                     ) : trimmedPincode.length === 6 ? (
