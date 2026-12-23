@@ -1,6 +1,19 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { useStorefront } from "./storefront-provider";
+
+const DISMISS_STORAGE_KEY = "bakinfy_pwa_install_dismissed_at";
+const DISMISS_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+const BANNER_HIDDEN_PREFIXES = [
+  "/checkout",
+  "/admin",
+  "/invoice",
+  "/order/",
+  "/partners",
+  "/login",
+] as const;
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -179,6 +192,136 @@ export function PwaInstallAction({
           <strong>Add to Home Screen</strong>.
         </p>
       ) : null}
+    </div>
+  );
+}
+
+export function PwaInstallBanner() {
+  const pathname = usePathname();
+  const {
+    totalBagCount,
+    isBagOpen,
+    isSearchOpen,
+    isMobileNavOpen,
+    isLocationModalOpen,
+  } = useStorefront();
+  const canPrompt = useSyncExternalStore(subscribe, getPromptSnapshot, () => false);
+  const isInstalled = useSyncExternalStore(subscribe, getInstalledSnapshot, () => false);
+  const isIos = useSyncExternalStore(noopSubscribe, getIsIosSnapshot, () => false);
+  const [ready, setReady] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const [showIosHint, setShowIosHint] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = Number(window.localStorage.getItem(DISMISS_STORAGE_KEY) ?? "0");
+      if (saved > 0 && Date.now() - saved < DISMISS_COOLDOWN_MS) {
+        void Promise.resolve().then(() => setDismissed(true));
+        return;
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+    const timer = window.setTimeout(() => setReady(true), 3500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const handleDismiss = () => {
+    setDismissed(true);
+    try {
+      window.localStorage.setItem(DISMISS_STORAGE_KEY, String(Date.now()));
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
+  const handleInstall = async () => {
+    if (deferredPrompt) {
+      const promptEvent = deferredPrompt;
+      deferredPrompt = null;
+      notify();
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice.outcome === "accepted") {
+        installedFlag = true;
+        notify();
+      } else {
+        handleDismiss();
+      }
+      return;
+    }
+    if (isIos) {
+      setShowIosHint((prev) => !prev);
+    }
+  };
+
+  const isBlockedRoute = BANNER_HIDDEN_PREFIXES.some((prefix) =>
+    pathname.startsWith(prefix),
+  );
+  const hasActiveOverlay =
+    isBagOpen || isSearchOpen || isMobileNavOpen || isLocationModalOpen;
+
+  if (
+    !ready ||
+    dismissed ||
+    isInstalled ||
+    isBlockedRoute ||
+    hasActiveOverlay ||
+    totalBagCount > 0 ||
+    (!canPrompt && !isIos)
+  ) {
+    return null;
+  }
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-[calc(4.5rem+env(safe-area-inset-top))] z-40 flex justify-center px-3 sm:top-[calc(5.25rem+env(safe-area-inset-top))] sm:justify-end sm:px-6 lg:top-[calc(5.5rem+env(safe-area-inset-top))] lg:px-8">
+      <div
+        role="region"
+        aria-label="Install BAKINFY app"
+        className="bakinfy-glass-enter pointer-events-auto w-full max-w-sm rounded-2xl border border-gold/45 bg-surface p-3 shadow-elevated"
+      >
+        <div className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/icons/icon-192.png"
+            alt="BAKINFY"
+            width={40}
+            height={40}
+            className="size-10 shrink-0 rounded-xl shadow-xs"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-navy">
+              Install BAKINFY
+            </p>
+            <p className="truncate text-[11px] text-cocoa">
+              Faster ordering &amp; one-tap tracking
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleInstall()}
+            className="bakinfy-pressable inline-flex min-h-9 shrink-0 items-center rounded-full bg-navy px-4 py-1.5 text-xs font-semibold text-ivory hover:bg-navy/90"
+          >
+            Install
+          </button>
+          <button
+            type="button"
+            onClick={handleDismiss}
+            aria-label="Dismiss install notification"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-cocoa transition-colors hover:bg-background hover:text-navy"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-4" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
+        {showIosHint ? (
+          <p className="mt-2.5 rounded-lg bg-background px-3 py-2 text-xs leading-5 text-cocoa">
+            In Safari, tap <strong>Share</strong> then{" "}
+            <strong>Add to Home Screen</strong>.
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }
