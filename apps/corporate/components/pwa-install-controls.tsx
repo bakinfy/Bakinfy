@@ -209,8 +209,24 @@ export function PwaInstallBanner() {
   const isInstalled = useSyncExternalStore(subscribe, getInstalledSnapshot, () => false);
   const isIos = useSyncExternalStore(noopSubscribe, getIsIosSnapshot, () => false);
   const [ready, setReady] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
   const [showIosHint, setShowIosHint] = useState(false);
+
+  const isBlockedRoute = BANNER_HIDDEN_PREFIXES.some((prefix) =>
+    pathname.startsWith(prefix),
+  );
+  const hasActiveOverlay =
+    isBagOpen || isSearchOpen || isMobileNavOpen || isLocationModalOpen;
+  const isVisible =
+    ready &&
+    !dismissed &&
+    !isInstalled &&
+    !isBlockedRoute &&
+    !hasActiveOverlay &&
+    totalBagCount === 0 &&
+    (canPrompt || isIos);
 
   useEffect(() => {
     try {
@@ -222,12 +238,24 @@ export function PwaInstallBanner() {
     } catch {
       // Ignore storage access errors
     }
-    const timer = window.setTimeout(() => setReady(true), 3500);
+    const timer = window.setTimeout(() => setReady(true), 10_000);
     return () => window.clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    if (!isVisible || closing || isPaused || showIosHint) return;
+    const hideTimer = window.setTimeout(() => setClosing(true), 10_000);
+    return () => window.clearTimeout(hideTimer);
+  }, [isVisible, closing, isPaused, showIosHint]);
+
+  useEffect(() => {
+    if (!closing) return;
+    const finishTimer = window.setTimeout(() => setDismissed(true), 260);
+    return () => window.clearTimeout(finishTimer);
+  }, [closing]);
+
   const handleDismiss = () => {
-    setDismissed(true);
+    setClosing(true);
     try {
       window.localStorage.setItem(DISMISS_STORAGE_KEY, String(Date.now()));
     } catch {
@@ -255,21 +283,7 @@ export function PwaInstallBanner() {
     }
   };
 
-  const isBlockedRoute = BANNER_HIDDEN_PREFIXES.some((prefix) =>
-    pathname.startsWith(prefix),
-  );
-  const hasActiveOverlay =
-    isBagOpen || isSearchOpen || isMobileNavOpen || isLocationModalOpen;
-
-  if (
-    !ready ||
-    dismissed ||
-    isInstalled ||
-    isBlockedRoute ||
-    hasActiveOverlay ||
-    totalBagCount > 0 ||
-    (!canPrompt && !isIos)
-  ) {
+  if (!isVisible) {
     return null;
   }
 
@@ -278,29 +292,37 @@ export function PwaInstallBanner() {
       <div
         role="region"
         aria-label="Install BAKINFY app"
-        className="bakinfy-glass-enter pointer-events-auto w-full max-w-sm rounded-2xl border border-gold/45 bg-surface p-3 shadow-elevated"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onFocus={() => setIsPaused(true)}
+        onBlur={() => setIsPaused(false)}
+        className={`bakinfy-liquid-glass pointer-events-auto w-full max-w-sm rounded-[22px] p-3 transition-[opacity,transform] duration-250 ease-out motion-reduce:transition-none ${
+          closing
+            ? "-translate-y-2 scale-[0.98] opacity-0"
+            : "bakinfy-glass-enter translate-y-0 scale-100 opacity-100"
+        }`}
       >
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/icons/icon-192.png"
             alt="BAKINFY"
-            width={40}
-            height={40}
-            className="size-10 shrink-0 rounded-xl shadow-xs"
+            width={42}
+            height={42}
+            className="size-10.5 shrink-0 rounded-[12px] ring-1 ring-white/60 shadow-xs"
           />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-navy">
+            <p className="truncate text-[13.5px] font-semibold tracking-[-0.01em] text-navy">
               Install BAKINFY
             </p>
-            <p className="truncate text-[11px] text-cocoa">
+            <p className="truncate text-[11px] font-medium text-cocoa">
               Faster ordering &amp; one-tap tracking
             </p>
           </div>
           <button
             type="button"
             onClick={() => void handleInstall()}
-            className="bakinfy-pressable inline-flex min-h-9 shrink-0 items-center rounded-full bg-navy px-4 py-1.5 text-xs font-semibold text-ivory hover:bg-navy/90"
+            className="bakinfy-pressable inline-flex min-h-9 shrink-0 items-center rounded-full bg-navy px-4 py-1.5 text-xs font-semibold text-ivory shadow-xs hover:bg-navy/90"
           >
             Install
           </button>
@@ -308,15 +330,15 @@ export function PwaInstallBanner() {
             type="button"
             onClick={handleDismiss}
             aria-label="Dismiss install notification"
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-cocoa transition-colors hover:bg-background hover:text-navy"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-navy/60 transition-colors hover:bg-white/60 hover:text-navy"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-4" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-3.5" aria-hidden="true">
               <path d="M18 6 6 18M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
         </div>
         {showIosHint ? (
-          <p className="mt-2.5 rounded-lg bg-background px-3 py-2 text-xs leading-5 text-cocoa">
+          <p className="mt-2.5 rounded-xl border border-white/60 bg-white/55 px-3 py-2 text-xs leading-5 text-navy">
             In Safari, tap <strong>Share</strong> then{" "}
             <strong>Add to Home Screen</strong>.
           </p>
