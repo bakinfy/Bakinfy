@@ -1598,41 +1598,42 @@ export function CheckoutClient({
                 ))}
               </div>
               {slots.length > 0 ? (
-                <div className="mt-2.5 flex flex-col gap-2">
+                <div className="mt-2.5 grid grid-cols-3 gap-2">
                   {slots.map((slot) => {
                     const isSelected = deliverySlotId === slot.id;
-                    const slotFeeLabel =
-                      fulfilmentMode === "delivery" && slot.surchargePaise > 0
-                        ? `+${formatInrFromPaise(slot.surchargePaise)}`
-                        : "Free";
+                    const hasSurcharge =
+                      fulfilmentMode === "delivery" && slot.surchargePaise > 0;
                     return (
                       <button
                         key={slot.id}
                         type="button"
                         onClick={() => setDeliverySlotId(slot.id)}
-                        className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-left text-xs transition-colors ${
+                        aria-pressed={isSelected}
+                        className={`flex min-h-14 flex-col items-center justify-center rounded-lg border px-2 py-2 text-center transition-colors ${
                           isSelected
                             ? "border-navy bg-navy text-ivory"
                             : "border-border bg-background text-navy hover:border-gold"
                         }`}
                       >
-                        <div className="min-w-0">
-                          <span className="block font-semibold">{slot.label}</span>
-                          <span
-                            className={`block text-[11px] ${
-                              isSelected ? "text-ivory/80" : "text-cocoa"
-                            }`}
-                          >
-                            {slot.windowLabel}
-                          </span>
-                        </div>
+                        <span className="text-xs font-semibold leading-tight">
+                          {slot.label}
+                        </span>
                         <span
-                          className={`shrink-0 font-semibold tabular-nums ${
-                            isSelected ? "text-gold" : "text-navy"
+                          className={`mt-0.5 text-[10px] leading-tight sm:text-[11px] ${
+                            isSelected ? "text-ivory/80" : "text-cocoa"
                           }`}
                         >
-                          {slotFeeLabel}
+                          {slot.windowLabel}
                         </span>
+                        {hasSurcharge ? (
+                          <span
+                            className={`mt-0.5 text-[10px] font-semibold tabular-nums ${
+                              isSelected ? "text-gold" : "text-navy"
+                            }`}
+                          >
+                            +{formatInrFromPaise(slot.surchargePaise)}
+                          </span>
+                        ) : null}
                       </button>
                     );
                   })}

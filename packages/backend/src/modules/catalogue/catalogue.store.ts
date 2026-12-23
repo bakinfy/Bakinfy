@@ -492,9 +492,9 @@ export const SERVER_CATALOGUE_PRODUCTS: readonly ServerCatalogueProduct[] = [
 export const VARANASI_DELIVERY_AREAS: readonly DeliveryAreaOption[] = [];
 
 export const DELIVERY_SLOT_OPTIONS: readonly DeliverySlotOption[] = [
-  { id: "standard", label: "Standard Day Slot", windowLabel: "11:00 AM – 6:00 PM", surchargePaise: 0 },
-  { id: "evening", label: "Evening Celebration", windowLabel: "6:00 PM – 9:00 PM", surchargePaise: 4900 },
-  { id: "midnight", label: "Midnight Window", windowLabel: "11:00 PM – 12:15 AM", surchargePaise: 14900 },
+  { id: "standard", label: "Morning", windowLabel: "10 AM – 2 PM", surchargePaise: 0 },
+  { id: "afternoon", label: "Afternoon", windowLabel: "2 PM – 6 PM", surchargePaise: 0 },
+  { id: "evening", label: "Evening", windowLabel: "6 PM – 10 PM", surchargePaise: 0 },
 ];
 
 type LiveProductsProvider = () => readonly ServerCatalogueProduct[];
