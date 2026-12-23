@@ -288,7 +288,7 @@ export function PwaInstallBanner() {
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-[calc(4.5rem+env(safe-area-inset-top))] z-40 flex justify-center px-3 sm:top-[calc(5.25rem+env(safe-area-inset-top))] sm:justify-end sm:px-6 lg:top-[calc(5.5rem+env(safe-area-inset-top))] lg:px-8">
+    <div className="pointer-events-none fixed inset-x-0 top-[calc(4.5rem+env(safe-area-inset-top))] z-40 flex justify-center pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:top-[calc(5.25rem+env(safe-area-inset-top))] sm:justify-end sm:pr-[max(1.5rem,env(safe-area-inset-right))] lg:top-[calc(5.5rem+env(safe-area-inset-top))] lg:pr-[max(2rem,env(safe-area-inset-right))]">
       <div
         role="region"
         aria-label="Install BAKINFY app"

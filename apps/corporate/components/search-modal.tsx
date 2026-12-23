@@ -167,7 +167,7 @@ export function SearchModal({
       align="top"
     >
       <div className="border-b border-border bg-surface shadow-2xl">
-        <div className="mx-auto w-full max-w-5xl px-4 pb-5 pt-4 sm:px-6">
+        <div className="mx-auto w-full max-w-5xl pb-5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[calc(1rem+env(safe-area-inset-top))] sm:px-6">
           <form onSubmit={handleSubmit} role="search" className="flex items-center gap-2.5">
             <div className="relative flex-1">
               <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 size-4.5 -translate-y-1/2 text-cocoa" />
@@ -178,6 +178,7 @@ export function SearchModal({
                 ref={inputRef}
                 id="instant-bakinfy-search"
                 type="search"
+                enterKeyHint="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={SEARCH_PLACEHOLDERS[hintIdx]}

@@ -74,7 +74,7 @@ async function LiveProductDetailContent({
     .slice(0, 4);
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-3 sm:px-6 sm:pt-6 lg:px-8 lg:py-10">
+    <div className="mx-auto w-full max-w-7xl px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pt-6 lg:px-8 lg:py-10">
       <JsonLd
         data={[
           buildProductJsonLd(product),

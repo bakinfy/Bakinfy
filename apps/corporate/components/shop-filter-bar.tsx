@@ -139,8 +139,8 @@ export function ShopFilterBar({
           <div
             className={
               hideCategories === "desktop"
-                ? "sticky top-16 z-20 -mx-4 border-b border-border/70 bg-background px-4 py-2 sm:top-[76px] md:hidden"
-                : "sticky top-16 z-20 -mx-4 border-b border-border/70 bg-background px-4 py-2 sm:top-[76px] sm:mx-0 sm:border-b-0 sm:bg-transparent sm:px-0 sm:py-0"
+                ? "sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 -mx-4 border-b border-border/70 bg-background px-4 py-2 sm:top-[calc(76px+env(safe-area-inset-top))] md:hidden"
+                : "sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 -mx-4 border-b border-border/70 bg-background px-4 py-2 sm:top-[calc(76px+env(safe-area-inset-top))] sm:mx-0 sm:border-b-0 sm:bg-transparent sm:px-0 sm:py-0"
             }
           >
             <div className="relative w-full min-w-0">

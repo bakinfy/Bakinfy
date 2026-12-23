@@ -109,10 +109,10 @@ export function OverlayPortal({
     align === "right"
       ? "flex justify-end bg-navy/45"
       : align === "sheet"
-        ? "flex items-end justify-center bg-navy/45 sm:items-center sm:p-4"
+        ? "flex items-end justify-center bg-navy/45 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] sm:items-center sm:p-4"
         : align === "top"
           ? "flex flex-col bg-navy/45"
-          : "overflow-y-auto bg-navy/55 p-3 sm:flex sm:items-center sm:justify-center sm:p-6";
+          : "overflow-y-auto bg-navy/55 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[calc(0.75rem+env(safe-area-inset-top))] sm:flex sm:items-center sm:justify-center sm:p-6";
 
   return createPortal(
     <div

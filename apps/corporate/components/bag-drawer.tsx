@@ -328,7 +328,7 @@ export function BagDrawer({
           ) : null}
         </div>
 
-        <div className="border-t border-border bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-5">
+        <div className="border-t border-border bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pr-[max(1rem,env(safe-area-inset-right))] sm:p-5 sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
           {bagItems.length > 0 &&
           selectedLocation?.mode === "delivery" &&
           selectedLocation.freeAbovePaise &&

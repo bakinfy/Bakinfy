@@ -56,7 +56,7 @@ export function MobileNavDrawer({
       >
         <div
           id="corporate-mobile-drawer"
-          className="flex h-dvh w-[calc(100vw-2rem)] max-w-xs flex-col overscroll-contain border-l border-border bg-surface px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] shadow-lifted"
+          className="flex h-dvh w-[calc(100vw-2rem)] max-w-xs flex-col overscroll-contain border-l border-border bg-surface pb-[calc(1.25rem+env(safe-area-inset-bottom))] pl-5 pr-[max(1.25rem,env(safe-area-inset-right))] pt-[calc(1.25rem+env(safe-area-inset-top))] shadow-lifted"
         >
           <div className="flex items-center justify-between border-b border-border pb-4">
             <span className="font-display text-2xl font-semibold text-navy">

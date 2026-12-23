@@ -134,7 +134,7 @@ export function FloatingWhatsAppDongle() {
   }
 
   return (
-    <div className="fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex items-center sm:right-5 sm:bottom-5">
+    <div className="fixed right-[calc(0.75rem+env(safe-area-inset-right))] bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 flex items-center sm:right-[calc(1.25rem+env(safe-area-inset-right))] sm:bottom-[calc(1.25rem+env(safe-area-inset-bottom))]">
       <a
         href={whatsappUrl}
         target="_blank"

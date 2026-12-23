@@ -115,7 +115,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
 
       {/* Deep Navy Quiet-Luxury Header Matching Footer */}
       <header className="bakinfy-glass-header-navy sticky top-0 z-40 border-b border-gold/25 pt-[env(safe-area-inset-top)] text-ivory">
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:h-[76px] sm:gap-5 sm:px-6 lg:h-20 lg:px-8">
+        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:h-[76px] sm:gap-5 sm:px-6 lg:h-20 lg:px-8">
           <Link
             href="/"
             className="inline-flex min-h-11 shrink-0 items-center py-1 text-ivory transition-opacity hover:opacity-90"
@@ -167,7 +167,7 @@ export function CorporateShell({ children }: { children: ReactNode }) {
 
       {/* Deep Navy Editorial Footer Matching Header */}
       <footer className="border-t border-gold/25 bg-navy text-ivory">
-        <div className="mx-auto w-full max-w-7xl px-4 pb-6 pt-8 sm:px-6 sm:pb-10 sm:pt-12 lg:px-8">
+        <div className="mx-auto w-full max-w-7xl pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-8 sm:px-6 sm:pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:pt-12 lg:px-8">
           <div className="flex flex-col justify-between gap-6 sm:gap-10 lg:flex-row lg:items-start">
             <div className="max-w-sm">
               <p className="font-display text-2xl font-medium italic tracking-[-0.01em] text-gold sm:text-[34px] sm:leading-tight">
