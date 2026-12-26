@@ -1,7 +1,16 @@
 import "server-only";
+import { NextResponse } from "next/server";
+
+interface RouteRateBucket {
+  count: number;
+  resetAt: number;
+}
+
+const routeRateBuckets = new Map<string, RouteRateBucket>();
 
 /**
- * Enforces basic Same-Origin CSRF protection on Next.js API mutations when Origin is present.
+ * Enforces Same-Origin CSRF protection on Next.js API mutations.
+ * Checks Origin against Host when present, and falls back to Sec-Fetch-Site.
  */
 export function isSameOriginMutation(request: Request): boolean {
   const method = request.method.toUpperCase();
@@ -11,6 +20,10 @@ export function isSameOriginMutation(request: Request): boolean {
 
   const origin = request.headers.get("origin");
   if (!origin) {
+    const fetchSite = request.headers.get("sec-fetch-site")?.toLowerCase();
+    if (fetchSite === "cross-site") {
+      return false;
+    }
     return true;
   }
 
@@ -26,6 +39,52 @@ export function isSameOriginMutation(request: Request): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Lightweight per-instance rate limiter for Next.js API routes that bypass BakinfyEngine.
+ * ponytail: in-memory per serverless instance; pair with Vercel Firewall / Upstash Redis for global limits.
+ */
+export function enforceRouteRateLimit(
+  request: Request,
+  bucket: string,
+  limit: number,
+  windowMs = 60_000,
+): NextResponse | null {
+  const forwarded =
+    request.headers.get("x-vercel-forwarded-for") ??
+    request.headers.get("x-real-ip") ??
+    request.headers.get("x-forwarded-for");
+  const clientIp = forwarded?.split(",")[0]?.trim() || "local";
+  const key = `${bucket}:${clientIp}`;
+  const now = Date.now();
+
+  if (routeRateBuckets.size > 2000) {
+    for (const [k, v] of routeRateBuckets.entries()) {
+      if (v.resetAt <= now) routeRateBuckets.delete(k);
+    }
+  }
+
+  const existing = routeRateBuckets.get(key);
+  if (!existing || existing.resetAt <= now) {
+    routeRateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return null;
+  }
+
+  if (existing.count >= limit) {
+    return NextResponse.json(
+      {
+        error: {
+          code: "RATE_LIMITED",
+          message: "Too many requests. Please wait a minute before retrying.",
+        },
+      },
+      { status: 429 },
+    );
+  }
+
+  existing.count += 1;
+  return null;
 }
 
 /**

@@ -8,7 +8,7 @@ import {
   type ServerCatalogueProduct,
   type ServerOutletRecord,
 } from "./modules/catalogue/catalogue.store.js";
-import { requireAdminClaims } from "./modules/admin/admin-auth.js";
+import { requireAdminClaims, type AdminStaffRole } from "./modules/admin/admin-auth.js";
 import { AdminControlService } from "./modules/admin/admin-control.service.js";
 import { AdminService, type AdminQuoteRecord } from "./modules/admin/admin.service.js";
 import {
@@ -165,6 +165,52 @@ export class BakinfyEngine {
   };
   private readonly inFlightByScope: Partial<Record<HydrationScope, Promise<void>>> = {};
   private readonly throttleBuckets = new Map<string, ThrottleBucket>();
+  private readonly revokedCustomerJtis = new Map<string, number>();
+  private revokedSessionsLoadedAt = 0;
+
+  private async ensureRevokedCustomerSessionsLoaded(): Promise<void> {
+    const stale =
+      this.revokedSessionsLoadedAt === 0 ||
+      (process.env.VERCEL === "1" &&
+        this.persistence.isCloudStoreActive() &&
+        Date.now() - this.revokedSessionsLoadedAt > 5_000);
+    if (!stale) return;
+    const stored = await this.persistence.load<Record<string, number>>(
+      "revoked_sessions",
+      "revoked-sessions.json",
+    );
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (stored && typeof stored === "object") {
+      for (const [jti, exp] of Object.entries(stored)) {
+        if (typeof exp === "number" && exp >= nowSec) {
+          this.revokedCustomerJtis.set(jti, exp);
+        }
+      }
+    }
+    this.revokedSessionsLoadedAt = Date.now();
+  }
+
+  private async revokeCustomerJti(jti: string, exp: number): Promise<void> {
+    await this.ensureRevokedCustomerSessionsLoaded();
+    const nowSec = Math.floor(Date.now() / 1000);
+    this.revokedCustomerJtis.set(jti, exp);
+    const compact: Record<string, number> = {};
+    for (const [k, v] of this.revokedCustomerJtis.entries()) {
+      if (v >= nowSec) compact[k] = v;
+      else this.revokedCustomerJtis.delete(k);
+    }
+    await this.persistence.save(
+      "revoked_sessions",
+      "revoked-sessions.json",
+      compact,
+    );
+  }
+
+  private isCustomerJtiRevoked(jti: string | undefined): boolean {
+    if (!jti) return false;
+    const exp = this.revokedCustomerJtis.get(jti);
+    return typeof exp === "number" && exp >= Math.floor(Date.now() / 1000);
+  }
 
   constructor() {
     this.persistence = new RuntimePersistenceService();
@@ -325,6 +371,15 @@ export class BakinfyEngine {
         ? getAdminReadScopes(cleanPath)
         : null;
 
+    const effectiveAdminReadScopes =
+      adminReadScopes !== null &&
+      adminReadScopes.length > 0 &&
+      process.env.VERCEL === "1" &&
+      this.persistence.isCloudStoreActive() &&
+      !adminReadScopes.includes("control")
+        ? [...adminReadScopes, "control" as const]
+        : adminReadScopes;
+
     const skipsSnapshotHydration =
       (method === "GET" &&
         (cleanPath === "/health" || cleanPath.startsWith("/media/"))) ||
@@ -336,8 +391,8 @@ export class BakinfyEngine {
       // Static media & direct upload endpoints require zero cloud snapshot hydration
     } else if (isFastPublicGet) {
       await this.initPublic();
-    } else if (adminReadScopes !== null) {
-      await this.ensureScopes(adminReadScopes, 5_000);
+    } else if (effectiveAdminReadScopes !== null) {
+      await this.ensureScopes(effectiveAdminReadScopes, 5_000);
     } else {
       await this.init();
     }
@@ -466,11 +521,16 @@ export class BakinfyEngine {
 
       if (method === "GET" && cleanPath.startsWith("/orders/")) {
         this.enforceThrottle("orders/read", clientKey, 30, 60_000);
+        await this.ensureRevokedCustomerSessionsLoaded();
         const reference = decodeURIComponent(cleanPath.slice("/orders/".length));
         const tokenHeader = readHeader(input.headers, "x-guest-order-token");
-        const customerClaims = verifyCustomerSessionToken(
+        const rawCustomerClaims = verifyCustomerSessionToken(
           getBearerOrHeaderToken(input.headers, "x-customer-session"),
         );
+        const customerClaims =
+          rawCustomerClaims && !this.isCustomerJtiRevoked(rawCustomerClaims.jti)
+            ? rawCustomerClaims
+            : null;
         return ok(
           this.checkoutService.getOrderByReference(
             reference,
@@ -482,12 +542,30 @@ export class BakinfyEngine {
         );
       }
 
+      if (method === "POST" && cleanPath === "/auth/customer/logout") {
+        const claims = verifyCustomerSessionToken(
+          getBearerOrHeaderToken(input.headers, "x-customer-session"),
+        );
+        if (claims?.jti) {
+          await this.revokeCustomerJti(claims.jti, claims.exp);
+        }
+        return ok({ loggedOut: true });
+      }
+
       if (method === "GET" && cleanPath === "/account/overview") {
+        await this.ensureRevokedCustomerSessionsLoaded();
         const customerToken = getBearerOrHeaderToken(
           input.headers,
           "x-customer-session",
         );
         const claims = requireCustomerClaims(customerToken);
+        if (this.isCustomerJtiRevoked(claims.jti)) {
+          throw new CheckoutDomainError(
+            "UNAUTHENTICATED",
+            401,
+            "Session has been signed out. Please sign in again.",
+          );
+        }
         return ok({
           customer: {
             id: claims.sub,
@@ -537,6 +615,17 @@ export class BakinfyEngine {
       }
 
       const adminToken = getBearerOrHeaderToken(input.headers, "x-admin-session");
+      const requireActiveAdmin = (allowedRoles?: readonly AdminStaffRole[]) => {
+        const claims = requireAdminClaims(adminToken, allowedRoles);
+        this.controlService.assertStaffSessionActive(claims);
+        return claims;
+      };
+
+      if (method === "POST" && cleanPath === "/admin/auth/logout") {
+        const claims = requireAdminClaims(adminToken);
+        this.controlService.revokeStaffSessions(claims);
+        return ok({ signedOut: true });
+      }
 
       if (method === "GET" && cleanPath === "/admin/session") {
         const claims = requireAdminClaims(adminToken);
@@ -549,17 +638,17 @@ export class BakinfyEngine {
       }
 
       if (method === "GET" && cleanPath === "/admin/overview") {
-        requireAdminClaims(adminToken);
+        requireActiveAdmin();
         return ok(this.adminService.getOverview());
       }
 
       if (method === "GET" && cleanPath === "/admin/products") {
-        requireAdminClaims(adminToken);
+        requireActiveAdmin();
         return ok({ products: this.adminService.listProducts() });
       }
 
       if (method === "POST" && cleanPath === "/admin/products") {
-        requireAdminClaims(adminToken, ["owner"]);
+        requireActiveAdmin(["owner"]);
         return ok({ product: this.adminService.createProduct(input.body) }, 201);
       }
 
@@ -567,7 +656,7 @@ export class BakinfyEngine {
         const rest = cleanPath.slice("/admin/products/".length);
         const variantSep = rest.indexOf("/variants/");
         if (method === "PATCH" && variantSep !== -1) {
-          const claims = requireAdminClaims(adminToken, ["owner"]);
+          const claims = requireActiveAdmin(["owner"]);
           const slug = decodeURIComponent(rest.slice(0, variantSep));
           const variantId = decodeURIComponent(
             rest.slice(variantSep + "/variants/".length),
@@ -583,23 +672,23 @@ export class BakinfyEngine {
         }
         const slug = decodeURIComponent(rest);
         if (method === "PATCH") {
-          requireAdminClaims(adminToken, ["owner"]);
+          requireActiveAdmin(["owner"]);
           return ok({ product: this.adminService.updateProduct(slug, input.body) });
         }
         if (method === "DELETE") {
-          const claims = requireAdminClaims(adminToken, ["owner"]);
+          const claims = requireActiveAdmin(["owner"]);
           return ok(this.adminService.deleteProduct(slug, claims));
         }
       }
 
       if (method === "POST" && cleanPath === "/admin/media/upload-url") {
-        requireAdminClaims(adminToken, ["owner"]);
+        requireActiveAdmin(["owner"]);
         const uploadTarget = await this.adminService.createMediaUploadUrl(input.body);
         return ok(uploadTarget);
       }
 
       if (method === "POST" && cleanPath === "/admin/media/upload") {
-        requireAdminClaims(adminToken, ["owner"]);
+        requireActiveAdmin(["owner"]);
         const media = input.rawBody
           ? await this.adminService.uploadMediaBuffer(input.body, input.rawBody)
           : await this.adminService.uploadMedia(input.body);
@@ -607,13 +696,13 @@ export class BakinfyEngine {
       }
 
       if (method === "GET" && cleanPath === "/admin/media/library") {
-        requireAdminClaims(adminToken, ["owner"]);
+        requireActiveAdmin(["owner"]);
         const items = await this.adminService.listMediaLibrary();
         return ok({ items });
       }
 
       if (method === "GET" && cleanPath === "/admin/orders") {
-        requireAdminClaims(adminToken);
+        requireActiveAdmin();
         return ok({ orders: this.adminService.listOrders() });
       }
 
@@ -622,10 +711,7 @@ export class BakinfyEngine {
         cleanPath.startsWith("/admin/orders/") &&
         cleanPath.endsWith("/mark-paid")
       ) {
-        const claims = requireAdminClaims(adminToken, [
-          "owner",
-          "kitchen_dispatch",
-        ]);
+        const claims = requireActiveAdmin(["owner", "kitchen_dispatch"]);
         const reference = decodeURIComponent(
           cleanPath.slice("/admin/orders/".length, -"/mark-paid".length),
         );
@@ -639,10 +725,7 @@ export class BakinfyEngine {
         cleanPath.startsWith("/admin/orders/") &&
         cleanPath.endsWith("/fulfilment")
       ) {
-        const claims = requireAdminClaims(adminToken, [
-          "owner",
-          "kitchen_dispatch",
-        ]);
+        const claims = requireActiveAdmin(["owner", "kitchen_dispatch"]);
         const reference = decodeURIComponent(
           cleanPath.slice("/admin/orders/".length, -"/fulfilment".length),
         );
@@ -656,7 +739,7 @@ export class BakinfyEngine {
       }
 
       if (method === "GET" && cleanPath.startsWith("/admin/orders/")) {
-        requireAdminClaims(adminToken);
+        requireActiveAdmin();
         const reference = decodeURIComponent(
           cleanPath.slice("/admin/orders/".length),
         );
@@ -664,12 +747,12 @@ export class BakinfyEngine {
       }
 
       if (method === "GET" && cleanPath === "/admin/invoice-profile") {
-        requireAdminClaims(adminToken);
+        requireActiveAdmin();
         return ok({ invoiceProfile: this.adminService.getInvoiceProfile() });
       }
 
       if (method === "PATCH" && cleanPath === "/admin/invoice-profile") {
-        const claims = requireAdminClaims(adminToken, ["owner"]);
+        const claims = requireActiveAdmin(["owner"]);
         return ok({
           invoiceProfile: this.adminService.updateInvoiceProfile(
             input.body,
@@ -679,36 +762,36 @@ export class BakinfyEngine {
       }
 
       if (method === "GET" && cleanPath === "/admin/quotes") {
-        requireAdminClaims(adminToken);
+        requireActiveAdmin();
         return ok({ quotes: this.adminService.listQuotes() });
       }
 
       if (cleanPath.startsWith("/admin/quotes/")) {
         const ref = decodeURIComponent(cleanPath.slice("/admin/quotes/".length));
         if (method === "PATCH") {
-          requireAdminClaims(adminToken, ["owner"]);
+          requireActiveAdmin(["owner"]);
           return ok({
             quote: await this.adminService.updateQuote(ref, input.body),
           });
         }
         if (method === "DELETE") {
-          const claims = requireAdminClaims(adminToken, ["owner"]);
+          const claims = requireActiveAdmin(["owner"]);
           return ok(this.adminService.deleteQuote(ref, claims));
         }
       }
 
       if (method === "GET" && cleanPath === "/admin/notifications") {
-        requireAdminClaims(adminToken);
+        requireActiveAdmin();
         return ok(this.notificationService.getChannelStatus());
       }
 
       if (method === "GET" && cleanPath === "/admin/coupons") {
-        requireAdminClaims(adminToken);
+        requireActiveAdmin();
         return ok({ coupons: this.checkoutService.listCouponsForAdmin() });
       }
 
       if (method === "POST" && cleanPath === "/admin/coupons") {
-        requireAdminClaims(adminToken, ["owner"]);
+        requireActiveAdmin(["owner"]);
         return ok(
           { coupon: this.checkoutService.createCouponForAdmin(input.body) },
           201,
@@ -718,24 +801,24 @@ export class BakinfyEngine {
       if (cleanPath.startsWith("/admin/coupons/")) {
         const id = decodeURIComponent(cleanPath.slice("/admin/coupons/".length));
         if (method === "PATCH") {
-          requireAdminClaims(adminToken, ["owner"]);
+          requireActiveAdmin(["owner"]);
           return ok({
             coupon: this.checkoutService.updateCouponForAdmin(id, input.body),
           });
         }
         if (method === "DELETE") {
-          requireAdminClaims(adminToken, ["owner"]);
+          requireActiveAdmin(["owner"]);
           return ok(this.checkoutService.deleteCouponForAdmin(id));
         }
       }
 
       if (method === "GET" && cleanPath === "/admin/delivery") {
-        requireAdminClaims(adminToken);
+        requireActiveAdmin();
         return ok(this.adminService.getDeliveryConfig());
       }
 
       if (method === "POST" && cleanPath === "/admin/delivery/areas") {
-        requireAdminClaims(adminToken, ["owner"]);
+        requireActiveAdmin(["owner"]);
         return ok(
           { area: this.adminService.createDeliveryArea(input.body) },
           201,
@@ -743,12 +826,12 @@ export class BakinfyEngine {
       }
 
       if (method === "POST" && cleanPath === "/admin/delivery/areas/bulk") {
-        requireAdminClaims(adminToken, ["owner"]);
+        requireActiveAdmin(["owner"]);
         return ok(this.adminService.bulkImportDeliveryAreas(input.body));
       }
 
       if (method === "PATCH" && cleanPath === "/admin/delivery/areas/bulk-status") {
-        requireAdminClaims(adminToken, ["owner"]);
+        requireActiveAdmin(["owner"]);
         return ok(this.adminService.bulkUpdateDeliveryAreasByPincode(input.body));
       }
 
@@ -757,24 +840,24 @@ export class BakinfyEngine {
           cleanPath.slice("/admin/delivery/areas/".length),
         );
         if (method === "PATCH") {
-          requireAdminClaims(adminToken, ["owner"]);
+          requireActiveAdmin(["owner"]);
           return ok({
             area: this.adminService.updateDeliveryAreaFee(id, input.body),
           });
         }
         if (method === "DELETE") {
-          const claims = requireAdminClaims(adminToken, ["owner"]);
+          const claims = requireActiveAdmin(["owner"]);
           return ok(this.adminService.deleteDeliveryArea(id, claims));
         }
       }
 
       if (method === "GET" && cleanPath === "/admin/categories") {
-        requireAdminClaims(adminToken);
+        requireActiveAdmin();
         return ok({ categories: this.adminService.listCategories() });
       }
 
       if (method === "POST" && cleanPath === "/admin/categories") {
-        requireAdminClaims(adminToken, ["owner"]);
+        requireActiveAdmin(["owner"]);
         return ok(
           { category: this.adminService.createCategory(input.body) },
           201,
@@ -786,36 +869,36 @@ export class BakinfyEngine {
           cleanPath.slice("/admin/categories/".length),
         );
         if (method === "PATCH") {
-          requireAdminClaims(adminToken, ["owner"]);
+          requireActiveAdmin(["owner"]);
           return ok({
             category: this.adminService.updateCategory(slug, input.body),
           });
         }
         if (method === "DELETE") {
-          const claims = requireAdminClaims(adminToken, ["owner"]);
+          const claims = requireActiveAdmin(["owner"]);
           return ok(this.adminService.deleteCategory(slug, claims));
         }
       }
 
       if (method === "GET" && cleanPath === "/admin/site-content") {
-        requireAdminClaims(adminToken);
+        requireActiveAdmin();
         return ok({ siteContent: this.adminService.getSiteContent() });
       }
 
       if (method === "PATCH" && cleanPath === "/admin/site-content") {
-        requireAdminClaims(adminToken, ["owner"]);
+        requireActiveAdmin(["owner"]);
         return ok({
           siteContent: this.adminService.updateSiteContent(input.body),
         });
       }
 
       if (method === "GET" && cleanPath === "/admin/locations") {
-        requireAdminClaims(adminToken);
+        requireActiveAdmin();
         return ok({ outlets: this.adminService.listOutlets() });
       }
 
       if (method === "POST" && cleanPath === "/admin/locations") {
-        requireAdminClaims(adminToken, ["owner"]);
+        requireActiveAdmin(["owner"]);
         return ok({ outlet: this.adminService.createOutlet(input.body) }, 201);
       }
 
@@ -824,18 +907,18 @@ export class BakinfyEngine {
           cleanPath.slice("/admin/locations/".length),
         );
         if (method === "PATCH") {
-          requireAdminClaims(adminToken, ["owner"]);
+          requireActiveAdmin(["owner"]);
           return ok({ outlet: this.adminService.updateOutlet(id, input.body) });
         }
         if (method === "DELETE") {
-          const claims = requireAdminClaims(adminToken, ["owner"]);
+          const claims = requireActiveAdmin(["owner"]);
           return ok(this.adminService.deleteOutlet(id, claims));
         }
       }
 
       // --- Admin Control Tower ---
       if (method === "GET" && cleanPath === "/admin/control") {
-        const claims = requireAdminClaims(adminToken);
+        const claims = requireActiveAdmin();
         const isOwner = claims.staffRole === "owner";
         return ok({
           currentUser: {
@@ -856,8 +939,9 @@ export class BakinfyEngine {
         });
       }
 
+      // Admin Control Tower mutating routes should also check active staff status
       if (method === "POST" && cleanPath === "/admin/control/requests") {
-        const claims = requireAdminClaims(adminToken);
+        const claims = requireActiveAdmin();
         return ok(
           {
             approvalRequest: this.controlService.createApprovalRequest(
@@ -873,7 +957,7 @@ export class BakinfyEngine {
         method === "PATCH" &&
         cleanPath.startsWith("/admin/control/requests/")
       ) {
-        const claims = requireAdminClaims(adminToken, ["owner"]);
+        const claims = requireActiveAdmin(["owner"]);
         const id = decodeURIComponent(
           cleanPath.slice("/admin/control/requests/".length),
         );
@@ -940,7 +1024,7 @@ export class BakinfyEngine {
         cleanPath.startsWith("/admin/control/archive/") &&
         cleanPath.endsWith("/restore")
       ) {
-        const claims = requireAdminClaims(adminToken, ["owner"]);
+        const claims = requireActiveAdmin(["owner"]);
         const id = decodeURIComponent(
           cleanPath.slice("/admin/control/archive/".length, -"/restore".length),
         );
@@ -994,7 +1078,7 @@ export class BakinfyEngine {
       }
 
       if (method === "POST" && cleanPath === "/admin/control/staff") {
-        const claims = requireAdminClaims(adminToken, ["owner"]);
+        const claims = requireActiveAdmin(["owner"]);
         return ok(
           { staff: this.controlService.createStaffAccount(input.body, claims) },
           201,
@@ -1002,7 +1086,7 @@ export class BakinfyEngine {
       }
 
       if (method === "PATCH" && cleanPath.startsWith("/admin/control/staff/")) {
-        const claims = requireAdminClaims(adminToken, ["owner"]);
+        const claims = requireActiveAdmin(["owner"]);
         const id = decodeURIComponent(
           cleanPath.slice("/admin/control/staff/".length),
         );
@@ -1013,7 +1097,7 @@ export class BakinfyEngine {
 
       // --- Admin Partner Factory Tower ---
       if (method === "GET" && cleanPath === "/admin/partners") {
-        requireAdminClaims(adminToken);
+        requireActiveAdmin();
         return ok(this.partnersService.getAdminFactoryOverview());
       }
 
@@ -1021,7 +1105,7 @@ export class BakinfyEngine {
         method === "PATCH" &&
         cleanPath === "/admin/partners/commercial-config"
       ) {
-        const claims = requireAdminClaims(adminToken, ["owner"]);
+        const claims = requireActiveAdmin(["owner"]);
         return ok({
           commercialConfig: this.partnersService.adminUpdateCommercialConfig(
             input.body,
@@ -1035,11 +1119,11 @@ export class BakinfyEngine {
           cleanPath.slice("/admin/partners/orders/".length),
         );
         if (method === "GET") {
-          requireAdminClaims(adminToken);
+          requireActiveAdmin();
           return ok(this.partnersService.getPartnerOrderInvoice(ref, null));
         }
         if (method === "PATCH") {
-          const claims = requireAdminClaims(adminToken, [
+          const claims = requireActiveAdmin([
             "owner",
             "kitchen_dispatch",
             "accounts",
@@ -1053,7 +1137,7 @@ export class BakinfyEngine {
           });
         }
         if (method === "DELETE") {
-          const claims = requireAdminClaims(adminToken, ["owner"]);
+          const claims = requireActiveAdmin(["owner"]);
           return ok(this.partnersService.adminDeletePartnerOrder(ref, claims));
         }
       }
@@ -1062,7 +1146,7 @@ export class BakinfyEngine {
         method === "DELETE" &&
         cleanPath.startsWith("/admin/partners/stock-logs/")
       ) {
-        const claims = requireAdminClaims(adminToken, ["owner"]);
+        const claims = requireActiveAdmin(["owner"]);
         const id = decodeURIComponent(
           cleanPath.slice("/admin/partners/stock-logs/".length),
         );
@@ -1072,7 +1156,7 @@ export class BakinfyEngine {
       if (cleanPath.startsWith("/admin/partners/")) {
         const id = decodeURIComponent(cleanPath.slice("/admin/partners/".length));
         if (method === "PATCH") {
-          const claims = requireAdminClaims(adminToken, ["owner"]);
+          const claims = requireActiveAdmin(["owner"]);
           return ok({
             partner: this.partnersService.adminUpdatePartner(
               id,
@@ -1082,7 +1166,7 @@ export class BakinfyEngine {
           });
         }
         if (method === "DELETE") {
-          const claims = requireAdminClaims(adminToken, ["owner"]);
+          const claims = requireActiveAdmin(["owner"]);
           return ok(this.partnersService.adminDeletePartner(id, claims));
         }
       }
@@ -1106,14 +1190,25 @@ export class BakinfyEngine {
         input.headers,
         "x-partner-session",
       );
+      const requireActivePartner = () => {
+        const claims = requirePartnerClaims(partnerToken);
+        this.partnersService.assertPartnerSessionActive(claims);
+        return claims;
+      };
+
+      if (method === "POST" && cleanPath === "/partners/auth/logout") {
+        const claims = requirePartnerClaims(partnerToken);
+        this.partnersService.revokePartnerSessions(claims);
+        return ok({ signedOut: true });
+      }
 
       if (method === "GET" && cleanPath === "/partners/portal") {
-        const claims = requirePartnerClaims(partnerToken);
+        const claims = requireActivePartner();
         return ok(this.partnersService.getPartnerPortalData(claims.partnerId));
       }
 
       if (method === "POST" && cleanPath === "/partners/orders") {
-        const claims = requirePartnerClaims(partnerToken);
+        const claims = requireActivePartner();
         return ok(
           {
             order: this.partnersService.createPartnerOrder(
@@ -1130,7 +1225,7 @@ export class BakinfyEngine {
         cleanPath.startsWith("/partners/orders/") &&
         cleanPath.endsWith("/receive")
       ) {
-        const claims = requirePartnerClaims(partnerToken);
+        const claims = requireActivePartner();
         const ref = decodeURIComponent(
           cleanPath.slice("/partners/orders/".length, -"/receive".length),
         );
@@ -1140,7 +1235,7 @@ export class BakinfyEngine {
       }
 
       if (method === "GET" && cleanPath.startsWith("/partners/orders/")) {
-        const claims = requirePartnerClaims(partnerToken);
+        const claims = requireActivePartner();
         const ref = decodeURIComponent(
           cleanPath.slice("/partners/orders/".length),
         );
@@ -1150,7 +1245,7 @@ export class BakinfyEngine {
       }
 
       if (method === "POST" && cleanPath === "/partners/stock-logs") {
-        const claims = requirePartnerClaims(partnerToken);
+        const claims = requireActivePartner();
         return ok(
           {
             log: this.partnersService.submitDailyStockLog(

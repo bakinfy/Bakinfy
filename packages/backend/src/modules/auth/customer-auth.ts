@@ -12,6 +12,7 @@ export interface CustomerSessionClaims {
   provider: CustomerAuthProvider;
   role: "customer";
   aud: "commerce-customer";
+  jti?: string;
   exp: number;
 }
 
@@ -26,9 +27,7 @@ export interface SupabaseAuthPublicStatus {
 }
 
 function getCustomerSigningSecret(): string {
-  const configured =
-    process.env.AUTH_CUSTOMER_SESSION_SECRET?.trim() ||
-    process.env.AUTH_ADMIN_SESSION_SECRET?.trim();
+  const configured = process.env.AUTH_CUSTOMER_SESSION_SECRET?.trim();
   if (configured && configured.length >= 32) {
     return configured;
   }
@@ -72,6 +71,7 @@ export function signCustomerSessionToken(
     ...(phone ? { phone } : {}),
     role: "customer",
     aud: "commerce-customer",
+    jti: claims.jti ?? crypto.randomBytes(16).toString("hex"),
     exp: Math.floor(Date.now() / 1000) + ttlSeconds,
   };
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString(
@@ -213,9 +213,13 @@ export function createGooglePkceAuthorizationUrl(callbackUrl: string): {
     .digest("base64url");
   const stateNonce = crypto.randomBytes(16).toString("hex");
 
+  // Carry app CSRF state on redirect_to so it round-trips without colliding with Supabase's internal OAuth state
+  const callbackWithState = new URL(callbackUrl);
+  callbackWithState.searchParams.set("state", stateNonce);
+
   const authorize = new URL(`${url}/auth/v1/authorize`);
   authorize.searchParams.set("provider", "google");
-  authorize.searchParams.set("redirect_to", callbackUrl);
+  authorize.searchParams.set("redirect_to", callbackWithState.toString());
   authorize.searchParams.set("code_challenge", codeChallenge);
   authorize.searchParams.set("code_challenge_method", "s256");
 

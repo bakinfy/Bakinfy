@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { AdminService } from "../admin/admin.service.js";
 import type { AdminSessionClaims } from "../admin/admin-auth.js";
@@ -7,6 +7,7 @@ import {
   hashPasscode,
   isHashedPasscode,
   LoginAttemptGuard,
+  type LockoutRecord,
   verifyPasscode,
 } from "../admin/security.utils.js";
 import {
@@ -14,7 +15,21 @@ import {
   CheckoutService,
 } from "../checkout/checkout.service.js";
 import { RuntimePersistenceService } from "../persistence/runtime-persistence.service.js";
-import { signPartnerSessionToken } from "./partner-auth.js";
+import {
+  signPartnerSessionToken,
+  type PartnerSessionClaims,
+} from "./partner-auth.js";
+
+function seedPartnerPasscode(envVarName?: string): string {
+  const configured = envVarName ? process.env[envVarName]?.trim() : undefined;
+  if (configured && configured.length >= 6) {
+    return hashPasscode(configured);
+  }
+  if (process.env.NODE_ENV === "production") {
+    return hashPasscode(randomBytes(32).toString("hex"));
+  }
+  return hashPasscode("BakinfyPartner#2026");
+}
 
 export type PartnerApprovalStatus =
   | "pending"
@@ -83,6 +98,7 @@ export interface PartnerAccountRecord {
   negotiatedDiscountPercent?: number | null;
   paymentTerms?: PartnerPaymentTerms;
   passcodeHashOrDev: string;
+  tokenVersion?: number;
   createdAt: string;
 }
 
@@ -266,14 +282,17 @@ export class PartnersService {
       city: "Varanasi",
       businessType: "Café / Restaurant",
       monthlyVolumeNote: "Daily pastries, brownies & tiramisu jars",
-      status: "approved",
+      status:
+        process.env.NODE_ENV === "production" &&
+        !process.env.PARTNER_DEMO_PASSCODE?.trim()
+          ? "suspended"
+          : "approved",
       hidePrices: false,
       discountPercent: 20,
       negotiatedDiscountPercent: null,
       paymentTerms: "cod",
-      passcodeHashOrDev: hashPasscode(
-        process.env.PARTNER_DEMO_PASSCODE ?? "BakinfyPartner#2026",
-      ),
+      passcodeHashOrDev: seedPartnerPasscode("PARTNER_DEMO_PASSCODE"),
+      tokenVersion: 0,
       createdAt: "2026-11-26T09:00:00.000Z",
     },
     {
@@ -296,7 +315,8 @@ export class PartnersService {
       discountPercent: 20,
       negotiatedDiscountPercent: null,
       paymentTerms: "prepaid",
-      passcodeHashOrDev: hashPasscode("BakinfyPartner#2026"),
+      passcodeHashOrDev: seedPartnerPasscode(),
+      tokenVersion: 0,
       createdAt: "2026-11-27T11:30:00.000Z",
     },
   ];
@@ -375,6 +395,7 @@ export class PartnersService {
       orders?: PartnerDispatchOrder[];
       stockLogs?: PartnerDailyStockLog[];
       commercialConfig?: Partial<PartnerCommercialConfig>;
+      loginLockouts?: Record<string, LockoutRecord>;
     }>("partner_store", "partner-store.json");
 
     if (!parsed) return;
@@ -400,6 +421,7 @@ export class PartnersService {
           : this.commercialConfig.quantitySlabs,
       };
     }
+    this.loginGuard.importRecords(parsed.loginLockouts);
   }
 
   private persistStore() {
@@ -408,6 +430,7 @@ export class PartnersService {
       orders: this.orders,
       stockLogs: this.stockLogs,
       commercialConfig: this.commercialConfig,
+      loginLockouts: this.loginGuard.exportRecords(),
     });
   }
 
@@ -468,7 +491,10 @@ export class PartnersService {
     };
   }
 
-  private requireApprovedPartner(partnerId: string): PartnerAccountRecord {
+  private requireApprovedPartner(
+    partnerId: string,
+    claimTokenVersion?: number,
+  ): PartnerAccountRecord {
     const partner = this.partners.find((p) => p.id === partnerId);
     if (!partner) {
       throw new CheckoutDomainError("NOT_FOUND", 404, "Partner account not found");
@@ -480,7 +506,28 @@ export class PartnersService {
         "Partner account is not approved. Contact BAKINFY Central Kitchen.",
       );
     }
+    if (
+      claimTokenVersion !== undefined &&
+      claimTokenVersion !== (partner.tokenVersion ?? 0)
+    ) {
+      throw new CheckoutDomainError(
+        "UNAUTHENTICATED",
+        401,
+        "Partner session has been revoked. Please sign in again.",
+      );
+    }
     return partner;
+  }
+
+  assertPartnerSessionActive(claims: PartnerSessionClaims): void {
+    this.requireApprovedPartner(claims.partnerId, claims.tv ?? 0);
+  }
+
+  revokePartnerSessions(claims: PartnerSessionClaims): void {
+    const partner = this.partners.find((p) => p.id === claims.partnerId);
+    if (!partner) return;
+    partner.tokenVersion = (partner.tokenVersion ?? 0) + 1;
+    this.persistStore();
   }
 
   // --- Public Application (No Prices, No Login Issued) ---
@@ -500,7 +547,7 @@ export class PartnersService {
       throw new CheckoutDomainError(
         "CONFLICT",
         409,
-        "An application with this email already exists. Our team will contact you.",
+        "Unable to submit application with this email. Contact BAKINFY Central Kitchen for assistance.",
       );
     }
 
@@ -574,6 +621,7 @@ export class PartnersService {
 
     if (!partner || !validPass) {
       const failState = this.loginGuard.recordFailure(email);
+      this.persistStore();
       if (failState.lockedNow) {
         this.controlService.recordAudit({
           actorEmail: email,
@@ -619,6 +667,7 @@ export class PartnersService {
       email: partner.email,
       shopName: partner.shopName,
       role: "partner",
+      tv: partner.tokenVersion ?? 0,
     });
 
     return {
@@ -980,6 +1029,9 @@ export class PartnersService {
     const before = `status=${partner.status}, hidePrices=${partner.hidePrices}, discount=${partner.discountPercent}%, override=${partner.negotiatedDiscountPercent ?? "none"}`;
     const wasNotApproved = partner.status !== "approved";
     if (parsed.data.status !== undefined) partner.status = parsed.data.status;
+    const shouldRevoke =
+      (parsed.data.status !== undefined && parsed.data.status !== "approved") ||
+      parsed.data.passcode !== undefined;
     if (wasNotApproved && parsed.data.status === "approved") {
       if (parsed.data.hidePrices === undefined) {
         partner.hidePrices = false;
@@ -1012,6 +1064,9 @@ export class PartnersService {
     }
     if (parsed.data.passcode !== undefined) {
       partner.passcodeHashOrDev = hashPasscode(parsed.data.passcode);
+    }
+    if (shouldRevoke) {
+      partner.tokenVersion = (partner.tokenVersion ?? 0) + 1;
     }
 
     const resolved = this.resolveEffectiveDiscount(partner, 1);

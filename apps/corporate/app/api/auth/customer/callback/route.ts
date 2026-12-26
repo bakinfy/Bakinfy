@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
@@ -18,15 +19,28 @@ export async function GET(request: Request) {
     reqUrl.searchParams.get("error_description") ??
     reqUrl.searchParams.get("error");
   const code = reqUrl.searchParams.get("code");
+  const returnedState = reqUrl.searchParams.get("state");
 
   const cookieStore = await cookies();
   const rawPkce = cookieStore.get(CUSTOMER_PKCE_COOKIE_NAME)?.value;
+
+  const clearPkceCookie = (res: NextResponse) => {
+    res.cookies.set({
+      name: CUSTOMER_PKCE_COOKIE_NAME,
+      value: "",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 0,
+    });
+  };
 
   const failRedirect = (message: string) => {
     const loginUrl = new URL("/login", origin);
     loginUrl.searchParams.set("error", message);
     const res = NextResponse.redirect(loginUrl);
-    res.cookies.delete(CUSTOMER_PKCE_COOKIE_NAME);
+    clearPkceCookie(res);
     return res;
   };
 
@@ -40,18 +54,32 @@ export async function GET(request: Request) {
     );
   }
 
-  let parsedPkce: { codeVerifier?: string; nextPath?: string } = {};
+  let parsedPkce: {
+    codeVerifier?: string;
+    stateNonce?: string;
+    nextPath?: string;
+  } = {};
   try {
     parsedPkce = JSON.parse(rawPkce) as {
       codeVerifier?: string;
+      stateNonce?: string;
       nextPath?: string;
     };
   } catch {
     return failRedirect("Invalid sign-in state. Please try again.");
   }
 
-  if (!parsedPkce.codeVerifier) {
-    return failRedirect("Missing PKCE verification token. Please retry.");
+  if (!parsedPkce.codeVerifier || !parsedPkce.stateNonce || !returnedState) {
+    return failRedirect("Missing OAuth state verification token. Please retry.");
+  }
+
+  const expectedStateBuf = Buffer.from(parsedPkce.stateNonce, "utf8");
+  const actualStateBuf = Buffer.from(returnedState, "utf8");
+  if (
+    expectedStateBuf.length !== actualStateBuf.length ||
+    !crypto.timingSafeEqual(expectedStateBuf, actualStateBuf)
+  ) {
+    return failRedirect("Google sign-in state mismatch. Please try again.");
   }
 
   try {
@@ -62,7 +90,7 @@ export async function GET(request: Request) {
     const nextPath = sanitizeCustomerNextPath(parsedPkce.nextPath);
     const response = NextResponse.redirect(new URL(nextPath, origin));
     attachCustomerSessionCookie(response, customer);
-    response.cookies.delete(CUSTOMER_PKCE_COOKIE_NAME);
+    clearPkceCookie(response);
     return response;
   } catch (err) {
     const msg =

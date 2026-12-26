@@ -7,6 +7,7 @@ export interface PartnerSessionClaims {
   email: string;
   shopName: string;
   role: "partner";
+  tv?: number;
   exp: number;
 }
 

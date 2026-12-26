@@ -531,6 +531,20 @@ describe("M5 Checkout, Razorpay Sandbox & Guest Order Security", () => {
         headers: { "x-customer-session": phoneToken },
       });
       assert.equal(phoneOrderRes.statusCode, 200);
+
+      // Customer logout revokes the active session jti immediately
+      const custLogout = await app.inject({
+        method: "POST",
+        url: "/v1/auth/customer/logout",
+        headers: { "x-customer-session": phoneToken },
+      });
+      assert.equal(custLogout.statusCode, 200);
+      const afterLogoutOverview = await app.inject({
+        method: "GET",
+        url: "/v1/account/overview",
+        headers: { "x-customer-session": phoneToken },
+      });
+      assert.equal(afterLogoutOverview.statusCode, 401);
     } finally {
       await app.close();
     }
@@ -691,6 +705,41 @@ describe("M5 Checkout, Razorpay Sandbox & Guest Order Security", () => {
           payload: JSON.parse(underpaidBody),
         });
         assert.equal(underpaidRes.statusCode, 400);
+
+        // Missing amount/currency and invalid JSON webhook payloads MUST be rejected
+        const missingAmountBody = JSON.stringify({
+          event: "payment.captured",
+          payload: {
+            payment: {
+              entity: {
+                id: "pay_no_amt",
+                order_id: prepaidOrder.razorpay.orderId,
+              },
+            },
+          },
+        });
+        const missingAmountRes = await app.inject({
+          method: "POST",
+          url: "/v1/webhooks/razorpay",
+          headers: {
+            "x-razorpay-signature": sign(missingAmountBody),
+            "x-razorpay-event-id": "evt_missing_amt",
+          },
+          payload: missingAmountBody,
+        });
+        assert.equal(missingAmountRes.statusCode, 400);
+
+        const invalidJsonBody = "{not-valid-json";
+        const invalidJsonRes = await app.inject({
+          method: "POST",
+          url: "/v1/webhooks/razorpay",
+          headers: {
+            "x-razorpay-signature": sign(invalidJsonBody),
+            "x-razorpay-event-id": "evt_bad_json",
+          },
+          payload: invalidJsonBody,
+        });
+        assert.equal(invalidJsonRes.statusCode, 400);
 
         // Matching captured webhook marks order paid
         const capturedBody = JSON.stringify({

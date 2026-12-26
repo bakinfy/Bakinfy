@@ -79,10 +79,48 @@ const AdminLoginSchema = z.object({
   totpCode: z.string().trim().regex(/^\d{6}$/, "6-digit MFA code required"),
 });
 
+const SafeLinkUrlSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(500)
+  .refine(
+    (val) => {
+      if (val.startsWith("/")) {
+        return !val.startsWith("//") && !val.includes("\\");
+      }
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "URL must be a relative path (/) or start with https:// or http://" },
+  );
+
+const SafeOptionalLinkUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .default("")
+  .refine(
+    (val) => {
+      if (!val) return true;
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "URL must start with https:// or http://" },
+  );
+
 const MediaItemSchema = z.object({
   id: z.string().trim().min(1).max(80),
   type: z.enum(["image", "video"]),
-  url: z.string().trim().min(1).max(500),
+  url: SafeLinkUrlSchema,
   alt: z.string().trim().max(200).default(""),
   isPrimary: z.boolean().optional(),
 });
@@ -131,7 +169,7 @@ const CreateCategorySchema = z.object({
   badge: z.string().trim().min(1).max(30).default("Collection"),
   summary: z.string().trim().min(4).max(240),
   heroNote: z.string().trim().min(4).max(300).optional(),
-  imageSrc: z.string().trim().min(1).max(500).default("/images/cat-cakes.jpg"),
+  imageSrc: SafeLinkUrlSchema.default("/images/cat-cakes.jpg"),
   imageAlt: z.string().trim().max(200).optional(),
   media: z.array(MediaItemSchema).max(15).optional(),
   isActive: z.boolean().optional(),
@@ -143,7 +181,7 @@ const UpdateCategorySchema = z.object({
   badge: z.string().trim().min(1).max(30).optional(),
   summary: z.string().trim().min(4).max(240).optional(),
   heroNote: z.string().trim().min(4).max(300).optional(),
-  imageSrc: z.string().trim().min(1).max(500).optional(),
+  imageSrc: SafeLinkUrlSchema.optional(),
   imageAlt: z.string().trim().max(200).optional(),
   media: z.array(MediaItemSchema).max(15).optional(),
   isActive: z.boolean().optional(),
@@ -156,9 +194,9 @@ const HeroSlideSchema = z.object({
   headlineItalic: z.string().trim().max(80).default(""),
   microLine: z.string().trim().max(160).default(""),
   ctaLabel: z.string().trim().max(40).default("Explore Menu"),
-  ctaHref: z.string().trim().min(1).max(200),
+  ctaHref: SafeLinkUrlSchema,
   mediaType: z.enum(["image", "video"]),
-  mediaUrl: z.string().trim().min(1).max(500),
+  mediaUrl: SafeLinkUrlSchema,
   mediaAlt: z.string().trim().max(200).default(""),
   showTextOverlay: z.boolean().optional(),
 });
@@ -169,7 +207,7 @@ const UpdateSiteContentSchema = z.object({
     .object({
       heading: z.string().trim().min(2).max(120),
       description: z.string().trim().min(4).max(500),
-      imageSrc: z.string().trim().min(1).max(500),
+      imageSrc: SafeLinkUrlSchema,
       imageAlt: z.string().trim().max(200),
       points: z.array(z.string().trim().min(2).max(140)).min(1).max(6),
     })
@@ -185,7 +223,7 @@ const CreateOutletSchema = z.object({
   pincode: z.string().trim().min(4).max(12),
   phone: z.string().trim().max(40).default("TBD"),
   hoursLabel: z.string().trim().max(120).default("Hours TBD"),
-  mapsUrl: z.string().trim().max(500).default(""),
+  mapsUrl: SafeOptionalLinkUrlSchema,
   outletType: z
     .enum(["Flagship Boutique", "Café & Patisserie", "Central Kitchen"])
     .default("Flagship Boutique"),
@@ -353,7 +391,7 @@ export class AdminService {
 
   private readonly adminOtpChallenges = new Map<
     string,
-    { codeHash: string; expiresAt: number }
+    { codeHash: string; expiresAt: number; attempts: number; lastSentAt?: number }
   >();
 
   constructor(
@@ -599,6 +637,7 @@ export class AdminService {
       role: "admin",
       staffRole: staff.staffRole,
       aal: "aal2",
+      tv: staff.tokenVersion ?? 0,
     });
 
     return {
@@ -621,17 +660,27 @@ export class AdminService {
   }
 
   private async loadOtpChallenges(): Promise<
-    Record<string, { codeHash: string; expiresAt: number }>
+    Record<string, { codeHash: string; expiresAt: number; attempts: number; lastSentAt?: number }>
   > {
     const stored = await this.persistence.load<
-      Record<string, { codeHash: string; expiresAt: number }>
+      Record<string, { codeHash: string; expiresAt: number; attempts?: number; lastSentAt?: number }>
     >("admin_otp_challenges", "admin-otp-challenges.json");
     if (stored && typeof stored === "object") {
       for (const [k, v] of Object.entries(stored)) {
-        this.adminOtpChallenges.set(k, v);
+        if (v && typeof v.codeHash === "string" && typeof v.expiresAt === "number") {
+          this.adminOtpChallenges.set(k, {
+            codeHash: v.codeHash,
+            expiresAt: v.expiresAt,
+            attempts: typeof v.attempts === "number" ? v.attempts : 0,
+            lastSentAt: typeof v.lastSentAt === "number" ? v.lastSentAt : undefined,
+          });
+        }
       }
     }
-    const merged: Record<string, { codeHash: string; expiresAt: number }> = {};
+    const merged: Record<
+      string,
+      { codeHash: string; expiresAt: number; attempts: number; lastSentAt?: number }
+    > = {};
     const now = Date.now();
     for (const [k, v] of this.adminOtpChallenges.entries()) {
       if (v.expiresAt >= now) {
@@ -661,14 +710,25 @@ export class AdminService {
     const resendKey = process.env.RESEND_API_KEY?.trim();
 
     if (!isTestProcess && resendKey) {
-      const code = String(crypto.randomInt(100_000, 1_000_000));
       const challenges = await this.loadOtpChallenges();
+      const key = staff.email.toLowerCase();
+      const prev = challenges[key];
+      if (prev?.lastSentAt && Date.now() - prev.lastSentAt < 30_000) {
+        throw new CheckoutDomainError(
+          "RATE_LIMITED",
+          429,
+          "Please wait 30 seconds before requesting another OTP code.",
+        );
+      }
+      const code = String(crypto.randomInt(100_000, 1_000_000));
       const entry = {
         codeHash: this.hashAdminOtp(staff.email, code),
         expiresAt: Date.now() + 10 * 60_000,
+        attempts: 0,
+        lastSentAt: Date.now(),
       };
-      this.adminOtpChallenges.set(staff.email.toLowerCase(), entry);
-      challenges[staff.email.toLowerCase()] = entry;
+      this.adminOtpChallenges.set(key, entry);
+      challenges[key] = entry;
       await this.persistence.save(
         "admin_otp_challenges",
         "admin-otp-challenges.json",
@@ -732,6 +792,7 @@ export class AdminService {
     this.adminOtpChallenges.set(staff.email.toLowerCase(), {
       codeHash: this.hashAdminOtp(staff.email, code),
       expiresAt: Date.now() + 10 * 60_000,
+      attempts: 0,
     });
 
     return {
@@ -784,6 +845,24 @@ export class AdminService {
           Buffer.from(expectedHash, "utf8"),
         );
       if (!valid) {
+        if (challenge) {
+          const nextAttempts = (challenge.attempts ?? 0) + 1;
+          if (nextAttempts >= 5) {
+            this.adminOtpChallenges.delete(key);
+            if (challenges) delete challenges[key];
+          } else {
+            const updated = { ...challenge, attempts: nextAttempts };
+            this.adminOtpChallenges.set(key, updated);
+            if (challenges) challenges[key] = updated;
+          }
+          if (challenges) {
+            await this.persistence.save(
+              "admin_otp_challenges",
+              "admin-otp-challenges.json",
+              challenges,
+            );
+          }
+        }
         this.controlService.recordOtpFailure(staff.email, staff);
       }
       this.adminOtpChallenges.delete(key);
@@ -805,6 +884,7 @@ export class AdminService {
       role: "admin",
       staffRole: loggedInStaff.staffRole,
       aal: "aal2",
+      tv: loggedInStaff.tokenVersion ?? 0,
     });
 
     return {

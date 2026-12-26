@@ -241,7 +241,7 @@ describe("M6 Admin AAL2 Auth, Catalogue Management, Orders & Quotes", () => {
           contact: "wrong@example.com",
         },
       });
-      assert.equal(badTrackRes.statusCode, 403);
+      assert.equal(badTrackRes.statusCode, 404);
 
       const goodTrackRes = await app.inject({
         method: "POST",
@@ -568,6 +568,64 @@ describe("M6 Admin AAL2 Auth, Catalogue Management, Orders & Quotes", () => {
         headers: { "x-admin-session": token },
       });
       assert.equal(overviewRes.statusCode, 200);
+
+      // Logout revokes the active Admin token immediately
+      const logoutRes = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/logout",
+        headers: { "x-admin-session": token },
+      });
+      assert.equal(logoutRes.statusCode, 200);
+
+      const revokedOverviewRes = await app.inject({
+        method: "GET",
+        url: "/v1/admin/overview",
+        headers: { "x-admin-session": token },
+      });
+      assert.equal(revokedOverviewRes.statusCode, 401);
+
+      // Rejects javascript: URLs in Admin site content / outlets
+      const reLoginOtp = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/otp/send",
+        payload: { email: "admin@bakinfy.com" },
+      });
+      assert.equal(reLoginOtp.statusCode, 200);
+      const reVerifyOtp = await app.inject({
+        method: "POST",
+        url: "/v1/admin/auth/otp/verify",
+        payload: { email: "admin@bakinfy.com", code: "654321" },
+      });
+      const freshToken = reVerifyOtp.json().data.token as string;
+      const badOutletUrl = await app.inject({
+        method: "POST",
+        url: "/v1/admin/locations",
+        headers: { "x-admin-session": freshToken },
+        payload: {
+          name: "Unsafe Test Outlet",
+          locality: "Lanka",
+          addressLine: "12 Lanka Road",
+          pincode: "221005",
+          mapsUrl: "javascript:alert(1)",
+        },
+      });
+      assert.equal(badOutletUrl.statusCode, 400);
+      const badHeroUrl = await app.inject({
+        method: "PATCH",
+        url: "/v1/admin/site-content",
+        headers: { "x-admin-session": freshToken },
+        payload: {
+          heroSlides: [
+            {
+              id: "bad-slide",
+              ctaHref: "javascript:alert(1)",
+              mediaType: "image",
+              mediaUrl: "/images/hero-slide-cakes.jpg",
+            },
+          ],
+        },
+      });
+      assert.equal(badHeroUrl.statusCode, 400);
     } finally {
       await app.close();
     }

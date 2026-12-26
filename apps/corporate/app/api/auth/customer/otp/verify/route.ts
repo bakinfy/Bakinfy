@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { CheckoutDomainError, verifySupabaseEmailOtp } from "@bakinfy/backend";
 import { attachCustomerSessionCookie } from "../../../../../../lib/customer-session";
-import { isSameOriginMutation } from "../../../../../../lib/request-security";
+import { enforceRouteRateLimit, isSameOriginMutation } from "../../../../../../lib/request-security";
 
 export async function POST(request: Request) {
   if (!isSameOriginMutation(request)) {
@@ -10,6 +10,8 @@ export async function POST(request: Request) {
       { status: 403 },
     );
   }
+  const limited = enforceRouteRateLimit(request, "customer/otp/verify", 10, 60_000);
+  if (limited) return limited;
   try {
     const body = (await request.json()) as { email?: string; token?: string };
     const customer = await verifySupabaseEmailOtp(

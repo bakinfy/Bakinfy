@@ -1,7 +1,14 @@
 import { NextResponse } from "next/server";
+import { isSameOriginMutation } from "../../../../lib/request-security";
 import { proxyBackendResponse } from "../../../../lib/server-bff";
 
 export async function POST(request: Request) {
+  if (!isSameOriginMutation(request)) {
+    return NextResponse.json(
+      { error: { code: "FORBIDDEN", message: "Cross-origin request blocked." } },
+      { status: 403 },
+    );
+  }
   let body: unknown;
   try {
     body = await request.json();

@@ -468,6 +468,13 @@ export class CheckoutService {
     if (configured && configured.length >= 8) {
       return configured;
     }
+    if (process.env.NODE_ENV === "production" && !this.isTestProcess()) {
+      throw new CheckoutDomainError(
+        "PAYMENT_NOT_VERIFIED",
+        503,
+        "RAZORPAY_WEBHOOK_SECRET is required in production.",
+      );
+    }
     return this.getRazorpaySecret();
   }
 
@@ -1020,11 +1027,18 @@ export class CheckoutService {
           };
         };
       };
-    } | null = null;
+    };
     try {
       eventPayload = JSON.parse(rawBody.toString("utf8"));
+      if (!eventPayload || typeof eventPayload !== "object") {
+        throw new Error("Invalid webhook JSON root");
+      }
     } catch {
-      eventPayload = null;
+      throw new CheckoutDomainError(
+        "VALIDATION_ERROR",
+        400,
+        "Invalid Razorpay webhook JSON payload",
+      );
     }
 
     const eventName = eventPayload?.event ?? "";
@@ -1067,12 +1081,13 @@ export class CheckoutService {
             reconciledReference = matchedOrder.publicReference;
           }
         } else {
-          // payment.captured / order.paid — verify currency & amount before marking paid
+          // payment.captured / order.paid — require exact INR currency & amount before marking paid
           const amountMatches =
-            paymentEntity?.amount === undefined ||
+            typeof paymentEntity?.amount === "number" &&
+            Number.isFinite(paymentEntity.amount) &&
             paymentEntity.amount === matchedOrder.totalPaise;
           const currencyMatches =
-            paymentEntity?.currency === undefined ||
+            typeof paymentEntity?.currency === "string" &&
             paymentEntity.currency.toUpperCase() === "INR";
 
           if (!amountMatches || !currencyMatches) {
@@ -1370,9 +1385,9 @@ export class CheckoutService {
 
     if (!matchesEmail && !matchesPhone) {
       throw new CheckoutDomainError(
-        "FORBIDDEN",
-        403,
-        "Order reference and contact details do not match.",
+        "NOT_FOUND",
+        404,
+        "No matching order found for that reference and contact.",
       );
     }
 

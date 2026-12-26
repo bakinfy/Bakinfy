@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getBakinfyEngine } from "@bakinfy/backend";
+import { enforceRouteRateLimit } from "../../../../lib/request-security";
 
 export interface PlaceSuggestionPayload {
   id: string;
@@ -324,6 +325,8 @@ async function fetchFromPhotonAndNominatim(
 }
 
 export async function GET(request: Request) {
+  const limited = enforceRouteRateLimit(request, "location/search", 30, 60_000);
+  if (limited) return limited;
   const { searchParams } = new URL(request.url);
   const query = (searchParams.get("q") ?? "").trim();
 

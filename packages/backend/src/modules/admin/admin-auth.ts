@@ -21,6 +21,7 @@ export interface AdminSessionClaims {
   role: "admin";
   staffRole: AdminStaffRole;
   aal: "aal2";
+  tv?: number;
   exp: number;
 }
 

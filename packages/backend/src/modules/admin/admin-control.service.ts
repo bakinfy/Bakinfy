@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { CheckoutDomainError } from "../checkout/checkout.service.js";
 import { RuntimePersistenceService } from "../persistence/runtime-persistence.service.js";
@@ -7,12 +7,26 @@ import type {
   AdminStaffRole,
 } from "./admin-auth.js";
 import {
+  exportUsedTotpWindows,
   hashPasscode,
+  importUsedTotpWindows,
   isHashedPasscode,
   LoginAttemptGuard,
+  type LockoutRecord,
   verifyAdminMfaCode,
   verifyPasscode,
 } from "./security.utils.js";
+
+function seedStaffPasscode(envVarName: string, devFallback: string): string {
+  const configured = process.env[envVarName]?.trim();
+  if (configured && configured.length >= 6) {
+    return hashPasscode(configured);
+  }
+  if (process.env.NODE_ENV === "production") {
+    return hashPasscode(randomBytes(32).toString("hex"));
+  }
+  return hashPasscode(devFallback);
+}
 
 export type AuditSeverity = "info" | "warning" | "critical";
 
@@ -23,6 +37,7 @@ export interface StaffAccountRecord {
   staffRole: AdminStaffRole;
   passcode: string;
   isActive: boolean;
+  tokenVersion?: number;
   createdAt: string;
   lastLoginAt: string | null;
 }
@@ -127,8 +142,9 @@ export class AdminControlService {
       name: "Tanvi (Founder & Owner)",
       email: (process.env.ADMIN_DEMO_EMAIL ?? "admin@bakinfy.com").toLowerCase(),
       staffRole: "owner",
-      passcode: hashPasscode(process.env.ADMIN_DEMO_PASSCODE ?? "BakinfyAdmin#2026"),
+      passcode: seedStaffPasscode("ADMIN_DEMO_PASSCODE", "BakinfyAdmin#2026"),
       isActive: true,
+      tokenVersion: 0,
       createdAt: "2026-11-26T08:00:00.000Z",
       lastLoginAt: null,
     },
@@ -137,8 +153,9 @@ export class AdminControlService {
       name: "Kitchen & Dispatch Manager",
       email: "kitchen@bakinfy.com",
       staffRole: "kitchen_dispatch",
-      passcode: hashPasscode(process.env.ADMIN_KITCHEN_PASSCODE ?? "KitchenOps#2026"),
+      passcode: seedStaffPasscode("ADMIN_KITCHEN_PASSCODE", "KitchenOps#2026"),
       isActive: true,
+      tokenVersion: 0,
       createdAt: "2026-11-26T08:05:00.000Z",
       lastLoginAt: null,
     },
@@ -147,8 +164,9 @@ export class AdminControlService {
       name: "Accounts & Billing Lead",
       email: "accounts@bakinfy.com",
       staffRole: "accounts",
-      passcode: hashPasscode(process.env.ADMIN_ACCOUNTS_PASSCODE ?? "AccountsOps#2026"),
+      passcode: seedStaffPasscode("ADMIN_ACCOUNTS_PASSCODE", "AccountsOps#2026"),
       isActive: true,
+      tokenVersion: 0,
       createdAt: "2026-11-26T08:10:00.000Z",
       lastLoginAt: null,
     },
@@ -157,8 +175,9 @@ export class AdminControlService {
       name: "Catalog & Storefront Ops",
       email: "catalog@bakinfy.com",
       staffRole: "catalog_content",
-      passcode: hashPasscode(process.env.ADMIN_CATALOG_PASSCODE ?? "CatalogOps#2026"),
+      passcode: seedStaffPasscode("ADMIN_CATALOG_PASSCODE", "CatalogOps#2026"),
       isActive: true,
+      tokenVersion: 0,
       createdAt: "2026-11-26T08:15:00.000Z",
       lastLoginAt: null,
     },
@@ -195,6 +214,8 @@ export class AdminControlService {
       auditLogs?: AuditLogEntry[];
       archiveVault?: ArchiveRecord[];
       approvalRequests?: ApprovalRequestRecord[];
+      loginLockouts?: Record<string, LockoutRecord>;
+      usedTotpWindows?: Record<string, number>;
     }>("control_tower", "control-tower.json");
 
     if (!parsed) return;
@@ -225,6 +246,8 @@ export class AdminControlService {
         ...parsed.approvalRequests,
       );
     }
+    this.loginGuard.importRecords(parsed.loginLockouts);
+    importUsedTotpWindows(parsed.usedTotpWindows);
   }
 
   private persistStore() {
@@ -233,6 +256,8 @@ export class AdminControlService {
       auditLogs: this.auditLogs.slice(0, 500),
       archiveVault: this.archiveVault.slice(0, 200),
       approvalRequests: this.approvalRequests.slice(0, 200),
+      loginLockouts: this.loginGuard.exportRecords(),
+      usedTotpWindows: exportUsedTotpWindows(),
     });
   }
 
@@ -343,10 +368,9 @@ export class AdminControlService {
         name: "Owner (Primary Admin)",
         email: configuredOwnerEmail,
         staffRole: "owner",
-        passcode: hashPasscode(
-          process.env.ADMIN_DEMO_PASSCODE ?? "BakinfyAdmin#2026",
-        ),
+        passcode: seedStaffPasscode("ADMIN_DEMO_PASSCODE", "BakinfyAdmin#2026"),
         isActive: true,
+        tokenVersion: 0,
         createdAt: new Date().toISOString(),
         lastLoginAt: null,
       };
@@ -383,7 +407,7 @@ export class AdminControlService {
       throw new CheckoutDomainError(
         "FORBIDDEN",
         403,
-        "This email is not registered as an active BAKINFY staff account.",
+        "Access denied for this email address.",
       );
     }
 
@@ -400,11 +424,57 @@ export class AdminControlService {
       throw new CheckoutDomainError(
         "FORBIDDEN",
         403,
-        "This staff login has been suspended by the Founder (Owner).",
+        "Access denied for this email address.",
       );
     }
 
     return account;
+  }
+
+  assertStaffSessionActive(claims: AdminSessionClaims): void {
+    const account = this.staffAccounts.find(
+      (s) => s.id === claims.sub || s.email.toLowerCase() === claims.email.toLowerCase(),
+    );
+    if (!account || !account.isActive) {
+      throw new CheckoutDomainError(
+        "UNAUTHENTICATED",
+        401,
+        "Session is no longer active. Please sign in again.",
+      );
+    }
+    if (account.staffRole !== claims.staffRole) {
+      throw new CheckoutDomainError(
+        "UNAUTHENTICATED",
+        401,
+        "Staff permissions changed. Please sign in again.",
+      );
+    }
+    const currentVersion = account.tokenVersion ?? 0;
+    const claimVersion = claims.tv ?? 0;
+    if (claimVersion !== currentVersion) {
+      throw new CheckoutDomainError(
+        "UNAUTHENTICATED",
+        401,
+        "Session has been revoked. Please sign in again.",
+      );
+    }
+  }
+
+  revokeStaffSessions(claims: AdminSessionClaims): void {
+    const account = this.staffAccounts.find(
+      (s) => s.id === claims.sub || s.email.toLowerCase() === claims.email.toLowerCase(),
+    );
+    if (!account) return;
+    account.tokenVersion = (account.tokenVersion ?? 0) + 1;
+    this.recordAudit({
+      actorEmail: account.email,
+      actorRole: account.staffRole,
+      action: "STAFF_LOGOUT",
+      targetType: "auth",
+      targetId: account.id,
+      severity: "info",
+      summary: `${account.name} signed out and invalidated active sessions.`,
+    });
   }
 
   recordOtpFailure(emailInput: string, account?: StaffAccountRecord): never {
@@ -640,6 +710,10 @@ export class AdminControlService {
       );
     }
     const prevSummary = `role=${target.staffRole}, active=${target.isActive}`;
+    const shouldRevoke =
+      (parsed.data.staffRole !== undefined && parsed.data.staffRole !== target.staffRole) ||
+      (parsed.data.isActive !== undefined && parsed.data.isActive !== target.isActive) ||
+      parsed.data.passcode !== undefined;
     if (parsed.data.staffRole !== undefined) {
       target.staffRole = parsed.data.staffRole;
     }
@@ -648,6 +722,9 @@ export class AdminControlService {
     }
     if (parsed.data.passcode !== undefined) {
       target.passcode = hashPasscode(parsed.data.passcode);
+    }
+    if (shouldRevoke) {
+      target.tokenVersion = (target.tokenVersion ?? 0) + 1;
     }
     this.recordAudit({
       actorEmail: actor?.email ?? "admin@bakinfy.com",

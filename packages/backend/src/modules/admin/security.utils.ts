@@ -139,7 +139,27 @@ export function verifyAdminMfaCode(actorKey: string, submittedCode: string): boo
   );
 }
 
-interface LockoutRecord {
+export function exportUsedTotpWindows(): Record<string, number> {
+  const cutoff = Date.now() - 120_000;
+  const out: Record<string, number> = {};
+  for (const [k, v] of usedTotpWindows.entries()) {
+    if (v >= cutoff) out[k] = v;
+    else usedTotpWindows.delete(k);
+  }
+  return out;
+}
+
+export function importUsedTotpWindows(entries: Record<string, number> | undefined): void {
+  if (!entries || typeof entries !== "object") return;
+  const cutoff = Date.now() - 120_000;
+  for (const [k, v] of Object.entries(entries)) {
+    if (typeof v === "number" && v >= cutoff) {
+      usedTotpWindows.set(k, v);
+    }
+  }
+}
+
+export interface LockoutRecord {
   failures: number;
   lockedUntilMs: number;
 }
@@ -188,5 +208,39 @@ export class LoginAttemptGuard {
 
   clear(key: string): void {
     this.records.delete(key.toLowerCase());
+  }
+
+  exportRecords(): Record<string, LockoutRecord> {
+    const now = Date.now();
+    const out: Record<string, LockoutRecord> = {};
+    for (const [key, rec] of this.records.entries()) {
+      if (rec.lockedUntilMs === 0 || rec.lockedUntilMs > now) {
+        out[key] = { ...rec };
+      } else {
+        this.records.delete(key);
+      }
+    }
+    return out;
+  }
+
+  importRecords(entries: Record<string, LockoutRecord> | undefined): void {
+    if (!entries || typeof entries !== "object") return;
+    const now = Date.now();
+    for (const [key, rec] of Object.entries(entries)) {
+      if (
+        rec &&
+        typeof rec.failures === "number" &&
+        typeof rec.lockedUntilMs === "number" &&
+        (rec.lockedUntilMs === 0 || rec.lockedUntilMs > now)
+      ) {
+        const existing = this.records.get(key);
+        if (!existing || rec.failures >= existing.failures || rec.lockedUntilMs > existing.lockedUntilMs) {
+          this.records.set(key, {
+            failures: rec.failures,
+            lockedUntilMs: rec.lockedUntilMs,
+          });
+        }
+      }
+    }
   }
 }

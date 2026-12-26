@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { CheckoutDomainError, sendSupabasePhoneOtp } from "@bakinfy/backend";
-import { isSameOriginMutation } from "../../../../../../lib/request-security";
+import { enforceRouteRateLimit, isSameOriginMutation } from "../../../../../../lib/request-security";
 
 export async function POST(request: Request) {
   if (!isSameOriginMutation(request)) {
@@ -9,6 +9,8 @@ export async function POST(request: Request) {
       { status: 403 },
     );
   }
+  const limited = enforceRouteRateLimit(request, "customer/phone/send", 5, 60_000);
+  if (limited) return limited;
   try {
     const body = (await request.json()) as { phone?: string };
     const normalizedPhone = await sendSupabasePhoneOtp(body.phone ?? "");

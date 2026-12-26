@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME } from "../../../../../lib/admin-session";
+import { ADMIN_COOKIE_NAME, getAdminSessionToken } from "../../../../../lib/admin-session";
 import { isSameOriginMutation } from "../../../../../lib/request-security";
+import { dispatchToBackendJson } from "../../../../../lib/server-bff";
 
 export async function POST(request: Request) {
   if (!isSameOriginMutation(request)) {
@@ -8,6 +9,14 @@ export async function POST(request: Request) {
       { error: { code: "FORBIDDEN", message: "Cross-origin request blocked." } },
       { status: 403 },
     );
+  }
+  const token = await getAdminSessionToken();
+  if (token) {
+    await dispatchToBackendJson(request, {
+      method: "POST",
+      path: "/admin/auth/logout",
+      headers: { "x-admin-session": token },
+    }).catch(() => undefined);
   }
   const response = NextResponse.json({ data: { signedOut: true } });
   response.cookies.set({

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { enforceRouteRateLimit } from "../../../../lib/request-security";
 
 interface NominatimResponse {
   address?: {
@@ -14,6 +15,8 @@ interface NominatimResponse {
 }
 
 export async function GET(request: Request) {
+  const limited = enforceRouteRateLimit(request, "location/reverse", 20, 60_000);
+  if (limited) return limited;
   const { searchParams } = new URL(request.url);
   const lat = Number(searchParams.get("lat"));
   const lon = Number(searchParams.get("lon"));

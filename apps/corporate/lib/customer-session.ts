@@ -12,7 +12,10 @@ export const CUSTOMER_COOKIE_NAME =
     ? "__Host-bakinfy_customer"
     : "bakinfy_customer_session";
 
-export const CUSTOMER_PKCE_COOKIE_NAME = "bakinfy_customer_pkce";
+export const CUSTOMER_PKCE_COOKIE_NAME =
+  process.env.NODE_ENV === "production"
+    ? "__Host-bakinfy_customer_pkce"
+    : "bakinfy_customer_pkce";
 
 export async function getCustomerSessionToken(): Promise<string | null> {
   const store = await cookies();
@@ -52,6 +55,8 @@ export function sanitizeCustomerNextPath(raw: string | null | undefined): string
   if (
     !trimmed.startsWith("/") ||
     trimmed.startsWith("//") ||
+    trimmed.includes("\\") ||
+    /[\r\n\t\0]/.test(trimmed) ||
     trimmed.startsWith("/admin") ||
     trimmed.startsWith("/api")
   ) {
@@ -68,6 +73,22 @@ export function resolvePublicOrigin(request: Request): string {
     .replace(/\/+$/, "");
   if (configured && process.env.NODE_ENV === "production") {
     return configured;
+  }
+  if (process.env.NODE_ENV === "production") {
+    const reqUrl = new URL(request.url);
+    const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim().toLowerCase();
+    const isAllowedProdHost =
+      forwardedHost === "www.bakinfy.com" ||
+      forwardedHost === "bakinfy.com" ||
+      (process.env.VERCEL_URL && forwardedHost === process.env.VERCEL_URL.toLowerCase()) ||
+      Boolean(forwardedHost && forwardedHost.endsWith(".vercel.app"));
+    if (isAllowedProdHost && forwardedHost) {
+      return `https://${forwardedHost}`;
+    }
+    if (reqUrl.hostname === "www.bakinfy.com" || reqUrl.hostname === "bakinfy.com") {
+      return `https://${reqUrl.hostname}`;
+    }
+    return "https://www.bakinfy.com";
   }
   const reqUrl = new URL(request.url);
   const forwardedHost = request.headers.get("x-forwarded-host");

@@ -394,6 +394,20 @@ describe("M8 Partner & Factory-to-Shop Control Tower", () => {
         overrideRes.json().data.order.items[0].discountPercentApplied,
         35,
       );
+
+      // Partner logout revokes the active partner token immediately
+      const partnerLogout = await app.inject({
+        method: "POST",
+        url: "/v1/partners/auth/logout",
+        headers: { "x-partner-session": partnerToken },
+      });
+      assert.equal(partnerLogout.statusCode, 200);
+      const revokedPortal = await app.inject({
+        method: "GET",
+        url: "/v1/partners/portal",
+        headers: { "x-partner-session": partnerToken },
+      });
+      assert.equal(revokedPortal.statusCode, 401);
     } finally {
       await app.close();
     }
