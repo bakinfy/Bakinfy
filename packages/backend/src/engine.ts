@@ -689,9 +689,14 @@ export class BakinfyEngine {
 
       if (method === "POST" && cleanPath === "/admin/media/upload") {
         requireActiveAdmin(["owner"]);
-        const media = input.rawBody
-          ? await this.adminService.uploadMediaBuffer(input.body, input.rawBody)
-          : await this.adminService.uploadMedia(input.body);
+        const hasBase64Field =
+          typeof input.body === "object" &&
+          input.body !== null &&
+          "dataBase64" in input.body;
+        const media =
+          input.rawBody && !hasBase64Field
+            ? await this.adminService.uploadMediaBuffer(input.body, input.rawBody)
+            : await this.adminService.uploadMedia(input.body);
         return ok({ media }, 201);
       }
 

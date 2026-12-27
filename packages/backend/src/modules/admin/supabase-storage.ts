@@ -268,10 +268,11 @@ export async function uploadToSupabaseStorageIfConfigured(params: {
 
   if (!uploadRes.ok) {
     const errText = await uploadRes.text().catch(() => "");
+    console.error(`[SupabaseStorage] Upload failed (${uploadRes.status}):`, errText.slice(0, 400));
     throw new CheckoutDomainError(
       "VALIDATION_ERROR",
       502,
-      `Supabase Storage upload failed (${uploadRes.status}): ${errText || "Check SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and bucket permissions."}`,
+      `Cloud media upload failed (HTTP ${uploadRes.status}). Please retry or check storage configuration.`,
     );
   }
 

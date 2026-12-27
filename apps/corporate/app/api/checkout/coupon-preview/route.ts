@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isSameOriginMutation } from "../../../../lib/request-security";
+import { isSameOriginMutation, readJsonBodyWithLimit } from "../../../../lib/request-security";
 import { proxyBackendResponse } from "../../../../lib/server-bff";
 
 export async function POST(request: Request) {
@@ -9,19 +9,12 @@ export async function POST(request: Request) {
       { status: 403 },
     );
   }
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: { code: "VALIDATION_ERROR", message: "Invalid JSON body" } },
-      { status: 400 },
-    );
-  }
+  const parsed = await readJsonBodyWithLimit(request, 16_384);
+  if (!parsed.ok) return parsed.response;
 
   return proxyBackendResponse(request, {
     method: "POST",
     path: "/checkout/coupon-preview",
-    body,
+    body: parsed.data,
   });
 }

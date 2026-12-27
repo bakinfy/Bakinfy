@@ -729,17 +729,18 @@ export class CheckoutService {
       });
       if (!rzpRes.ok) {
         const errBody = await rzpRes.text().catch(() => "");
+        console.error(`[Checkout] Razorpay order creation failed (${rzpRes.status}):`, errBody.slice(0, 400));
         if (rzpRes.status === 401) {
           throw new CheckoutDomainError(
             "PAYMENT_NOT_VERIFIED",
             401,
-            "Razorpay authentication failed. Verify RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.",
+            "Payment gateway authentication failed. Please contact BAKINFY support.",
           );
         }
         throw new CheckoutDomainError(
           "PAYMENT_NOT_VERIFIED",
           500,
-          `Razorpay order creation failed (${rzpRes.status})${errBody ? `: ${errBody.slice(0, 180)}` : ""}`,
+          "Unable to initialize online payment right now. Please try again shortly.",
         );
       }
       const rzpJson = (await rzpRes.json()) as { id?: string };

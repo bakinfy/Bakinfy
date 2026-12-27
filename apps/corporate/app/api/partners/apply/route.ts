@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isSameOriginMutation } from "../../../../lib/request-security";
+import { isSameOriginMutation, readJsonBodyWithLimit } from "../../../../lib/request-security";
 import { proxyBackendResponse } from "../../../../lib/server-bff";
 
 export async function POST(request: Request) {
@@ -9,17 +9,11 @@ export async function POST(request: Request) {
       { status: 403 },
     );
   }
-  try {
-    const body = await request.json();
-    return proxyBackendResponse(request, {
-      method: "POST",
-      path: "/partners/apply",
-      body,
-    });
-  } catch {
-    return NextResponse.json(
-      { error: { message: "Unable to submit partner application." } },
-      { status: 400 },
-    );
-  }
+  const parsed = await readJsonBodyWithLimit(request, 16_384);
+  if (!parsed.ok) return parsed.response;
+  return proxyBackendResponse(request, {
+    method: "POST",
+    path: "/partners/apply",
+    body: parsed.data,
+  });
 }

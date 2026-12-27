@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isSameOriginMutation } from "../../../../lib/request-security";
+import { isSameOriginMutation, readJsonBodyWithLimit } from "../../../../lib/request-security";
 import { proxyBackendResponse } from "../../../../lib/server-bff";
 
 export async function POST(request: Request) {
@@ -9,22 +9,11 @@ export async function POST(request: Request) {
       { status: 403 },
     );
   }
-  try {
-    const body = await request.json();
-    return proxyBackendResponse(request, {
-      method: "POST",
-      path: "/orders/track",
-      body,
-    });
-  } catch {
-    return NextResponse.json(
-      {
-        error: {
-          code: "VALIDATION_ERROR",
-          message: "Invalid order lookup request.",
-        },
-      },
-      { status: 400 },
-    );
-  }
+  const parsed = await readJsonBodyWithLimit(request, 8_192);
+  if (!parsed.ok) return parsed.response;
+  return proxyBackendResponse(request, {
+    method: "POST",
+    path: "/orders/track",
+    body: parsed.data,
+  });
 }

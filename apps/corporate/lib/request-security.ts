@@ -88,6 +88,82 @@ export function enforceRouteRateLimit(
 }
 
 /**
+ * Reads and parses a JSON request body with a strict byte-size cap before parsing.
+ */
+export async function readJsonBodyWithLimit(
+  request: Request,
+  maxBytes = 65_536,
+): Promise<
+  { ok: true; data: unknown } | { ok: false; response: NextResponse }
+> {
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Request payload is too large.",
+          },
+        },
+        { status: 413 },
+      ),
+    };
+  }
+
+  let rawText: string;
+  try {
+    rawText = await request.text();
+  } catch {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Unable to read request body.",
+          },
+        },
+        { status: 400 },
+      ),
+    };
+  }
+
+  if (Buffer.byteLength(rawText, "utf8") > maxBytes) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Request payload is too large.",
+          },
+        },
+        { status: 413 },
+      ),
+    };
+  }
+
+  try {
+    return { ok: true, data: JSON.parse(rawText) };
+  } catch {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Invalid JSON body.",
+          },
+        },
+        { status: 400 },
+      ),
+    };
+  }
+}
+
+/**
  * Validates proxy path segments to prevent path traversal or URL smuggling.
  */
 export function areSafePathSegments(segments: readonly string[]): boolean {

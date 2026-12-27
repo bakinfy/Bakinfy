@@ -50,13 +50,20 @@ export function createRuntimeStateStoreFromEnv(
   const isSupabaseHost =
     connectionString.includes("supabase.co") ||
     connectionString.includes("supabase.com");
+  const sslCa = env.DATABASE_SSL_CA?.trim().replace(/\\n/g, "\n");
+  const strictSsl =
+    Boolean(sslCa) || env.DATABASE_SSL_REJECT_UNAUTHORIZED === "true";
 
   const pool = new pg.Pool({
     connectionString,
     max,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,
-    ...(isSupabaseHost ? { ssl: { rejectUnauthorized: false } } : {}),
+    ...(sslCa
+      ? { ssl: { ca: sslCa, rejectUnauthorized: true } }
+      : isSupabaseHost
+        ? { ssl: { rejectUnauthorized: strictSsl } }
+        : {}),
   });
 
   let schemaReadyPromise: Promise<void> | null = null;

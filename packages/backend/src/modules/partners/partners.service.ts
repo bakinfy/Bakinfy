@@ -829,7 +829,7 @@ export class PartnersService {
     }
 
     const order: PartnerDispatchOrder = {
-      referenceCode: `PTR-${Math.floor(1000 + Math.random() * 9000)}`,
+      referenceCode: `PTR-${randomBytes(4).toString("hex").toUpperCase()}`,
       partnerId: partner.id,
       shopName: partner.shopName,
       locality: partner.locality,

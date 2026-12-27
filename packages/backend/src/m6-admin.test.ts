@@ -295,6 +295,19 @@ describe("M6 Admin AAL2 Auth, Catalogue Management, Orders & Quotes", () => {
       assert.equal(deliveryRes.statusCode, 200);
       assert.equal(deliveryRes.json().data.area.deliveryFeePaise, 5500);
 
+      // Spoofed MIME type (HTML bytes disguised as PNG) MUST be rejected
+      const spoofedUploadRes = await app.inject({
+        method: "POST",
+        url: "/v1/admin/media/upload",
+        headers: authHeaders,
+        payload: {
+          filename: "evil.png",
+          mimeType: "image/png",
+          dataBase64: Buffer.from("<script>alert(1)</script>").toString("base64"),
+        },
+      });
+      assert.equal(spoofedUploadRes.statusCode, 400);
+
       // 7. Media upload (photo + video) & full product editing + deletion
       const tinyPngBase64 =
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";

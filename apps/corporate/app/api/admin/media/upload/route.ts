@@ -3,6 +3,10 @@ import { getAdminSessionToken } from "../../../../../lib/admin-session";
 import { isSameOriginMutation } from "../../../../../lib/request-security";
 import { proxyBackendResponse } from "../../../../../lib/server-bff";
 
+const MAX_MULTIPART_BYTES = 26 * 1024 * 1024;
+const MAX_JSON_UPLOAD_BYTES = 35 * 1024 * 1024;
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+
 export async function POST(request: Request) {
   if (!isSameOriginMutation(request)) {
     return NextResponse.json(
@@ -20,13 +24,26 @@ export async function POST(request: Request) {
   }
 
   const contentType = (request.headers.get("content-type") ?? "").toLowerCase();
+  const declaredLength = Number(request.headers.get("content-length") ?? "0");
   if (contentType.includes("multipart/form-data")) {
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_MULTIPART_BYTES) {
+      return NextResponse.json(
+        { error: { code: "VALIDATION_ERROR", message: "Media file exceeds 25 MB limit." } },
+        { status: 413 },
+      );
+    }
     const formData = await request.formData();
     const uploaded = formData.get("file");
     if (!(uploaded instanceof File)) {
       return NextResponse.json(
         { error: { code: "VALIDATION_ERROR", message: "Missing media file" } },
         { status: 400 },
+      );
+    }
+    if (uploaded.size === 0 || uploaded.size > MAX_FILE_BYTES) {
+      return NextResponse.json(
+        { error: { code: "VALIDATION_ERROR", message: "Media file must be between 1 byte and 25 MB." } },
+        { status: uploaded.size > MAX_FILE_BYTES ? 413 : 400 },
       );
     }
 
@@ -51,7 +68,19 @@ export async function POST(request: Request) {
     });
   }
 
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_JSON_UPLOAD_BYTES) {
+    return NextResponse.json(
+      { error: { code: "VALIDATION_ERROR", message: "Upload payload exceeds limit." } },
+      { status: 413 },
+    );
+  }
   const bodyText = await request.text();
+  if (Buffer.byteLength(bodyText, "utf8") > MAX_JSON_UPLOAD_BYTES) {
+    return NextResponse.json(
+      { error: { code: "VALIDATION_ERROR", message: "Upload payload exceeds limit." } },
+      { status: 413 },
+    );
+  }
   let parsedBody: unknown = undefined;
   if (bodyText.length > 0) {
     try {
