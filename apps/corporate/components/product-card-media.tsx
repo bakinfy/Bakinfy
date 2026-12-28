@@ -161,17 +161,13 @@ export function ProductCardMediaCarousel({
         ›
       </button>
 
-      <div className="pointer-events-auto absolute bottom-1.5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-navy/80 px-1.5 py-0.5 sm:bottom-2 sm:px-2 sm:py-1">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-1.5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-navy/80 px-1.5 py-1 sm:bottom-2 sm:px-2"
+      >
         {media.map((item, idx) => (
-          <button
+          <span
             key={`${slug}-card-dot-${item.id}-${idx}`}
-            type="button"
-            aria-label={`View photo ${idx + 1} of ${media.length} for ${title}`}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              scrollTo(idx);
-            }}
             className={`h-1 rounded-full transition-all sm:h-1.5 ${
               idx === activeIndex ? "w-3 bg-gold" : "w-1 bg-white/70 sm:w-1.5"
             }`}

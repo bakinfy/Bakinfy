@@ -181,6 +181,7 @@ export function HeroCarousel({
                   alt={itemAlt}
                   fill
                   draggable={false}
+                  preload={idx === 0}
                   loading={idx === 0 ? "eager" : "lazy"}
                   fetchPriority={idx === 0 ? "high" : "auto"}
                   sizes="100vw"
@@ -274,7 +275,7 @@ export function HeroCarousel({
           {/* Bottom centered slide indicator dots */}
           <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center sm:bottom-5">
             <div
-              className="pointer-events-auto flex items-center gap-2 rounded-full bg-black/45 px-3 py-1.5"
+              className="pointer-events-auto flex items-center gap-0.5 rounded-full bg-black/45 px-2 py-0.5"
               role="tablist"
               aria-label="Hero slides"
             >
@@ -286,12 +287,16 @@ export function HeroCarousel({
                   aria-selected={index === safeIndex}
                   aria-label={`Slide ${index + 1}`}
                   onClick={() => scrollToSlide(index)}
-                  className={`h-2 rounded-full transition-colors transition-opacity sm:h-2.5 ${
-                    index === safeIndex
-                      ? "w-7 bg-gold sm:w-8"
-                      : "w-2 bg-white/55 hover:bg-white sm:w-2.5"
-                  }`}
-                />
+                  className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-full px-1 focus-visible:outline-2 focus-visible:outline-gold"
+                >
+                  <span
+                    className={`block h-2 rounded-full transition-colors transition-opacity sm:h-2.5 ${
+                      index === safeIndex
+                        ? "w-7 bg-gold sm:w-8"
+                        : "w-2 bg-white/55 hover:bg-white sm:w-2.5"
+                    }`}
+                  />
+                </button>
               ))}
             </div>
           </div>

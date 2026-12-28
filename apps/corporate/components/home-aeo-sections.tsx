@@ -250,7 +250,7 @@ export function HomeHowToSection() {
               key={step.name}
               className="flex flex-col border-t-2 border-gold/60 pt-4"
             >
-              <span className="font-mono text-xs font-semibold text-caramel tabular-nums">
+              <span className="font-mono text-xs font-semibold text-cocoa tabular-nums">
                 Step 0{idx + 1}
               </span>
               <p className="mt-1.5 font-display text-2xl font-medium text-navy">

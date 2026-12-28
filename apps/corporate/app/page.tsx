@@ -150,7 +150,12 @@ async function LiveHomeContent() {
   });
 
   const firstHeroSlide = siteContent.heroSlides[0];
-  if (firstHeroSlide && firstHeroSlide.mediaType !== "video" && firstHeroSlide.mediaUrl) {
+  if (
+    firstHeroSlide &&
+    firstHeroSlide.mediaType !== "video" &&
+    firstHeroSlide.mediaUrl &&
+    isUnoptimizedMediaUrl(firstHeroSlide.mediaUrl)
+  ) {
     preload(firstHeroSlide.mediaUrl, { as: "image", fetchPriority: "high" });
   }
 
@@ -276,7 +281,7 @@ async function LiveHomeContent() {
             ? `250 g, 500 g and 1 kg, starting from ${formatInrFromPaise(minCheesecakePaise)}`
             : "100% eggless cream cheese cakes."
         }
-        ctaLabel={`View All ${wholeCheesecakes.length}`}
+        ctaLabel={`View ${wholeCheesecakes.length} Cheesecakes`}
         ctaHref={links.categoryUrl("cheesecakes")}
         products={wholeCheesecakes}
         variant="dark"
@@ -292,7 +297,7 @@ async function LiveHomeContent() {
             ? `All ${cheesecakeSlices.length} flavours at ${formatInrFromPaise(minSlicePaise)} per slice`
             : "Single-serve 100% eggless cheesecake slices."
         }
-        ctaLabel={`View All ${cheesecakeSlices.length}`}
+        ctaLabel={`View ${cheesecakeSlices.length} Slices`}
         ctaHref={links.categoryUrl("cheesecake-slices")}
         products={cheesecakeSlices}
       />

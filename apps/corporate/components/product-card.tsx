@@ -83,6 +83,7 @@ export function ProductCard({
 
         {/* 100% Eggless (Veg) badge + optional Bestseller tag */}
         <span
+          role="img"
           title="100% Eggless"
           aria-label="100% Eggless"
           className="pointer-events-none absolute right-2 top-2 z-10 inline-flex size-4 items-center justify-center rounded-[3px] border border-emerald-700 bg-white/95 shadow-xs sm:right-2.5 sm:top-2.5 sm:size-4.5"

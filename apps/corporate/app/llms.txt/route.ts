@@ -40,18 +40,19 @@ export async function GET() {
     "- Direct online ordering with GST invoicing and order tracking, plus B2B franchise & café supply across India.",
     "",
     "## Key Pages",
-    `- Home: ${baseUrl}/`,
-    `- Full Menu / Shop: ${baseUrl}/shop`,
-    `- Locations & Pincode Checker: ${baseUrl}/locations`,
-    `- Custom & Wedding Cakes (By Quotation): ${baseUrl}/custom-cakes`,
-    `- Franchise & B2B Partners (Pan-India): ${baseUrl}/partners`,
-    `- About BAKINFY: ${baseUrl}/about`,
-    `- FAQ: ${baseUrl}/faq`,
+    `- [Home](${baseUrl}/): Main storefront and bakery overview.`,
+    `- [Full Menu / Shop](${baseUrl}/shop): Browse all 100% eggless products and prices.`,
+    `- [Locations & Pincode Checker](${baseUrl}/locations): Check active delivery pincodes and published outlets.`,
+    `- [Custom & Wedding Cakes](${baseUrl}/custom-cakes): Request a written custom cake quotation.`,
+    `- [Franchise & B2B Partners](${baseUrl}/partners): Wholesale supply and franchise applications across India.`,
+    `- [About Bakinfy](${baseUrl}/about): Our story and dedicated eggless kitchen standards.`,
+    `- [FAQ](${baseUrl}/faq): Answers on ordering, eggless baking, delivery, and custom quotes.`,
+    `- [Full AI Guide (llms-full.txt)](${baseUrl}/llms-full.txt): Complete Markdown menu, pricing, process, and FAQs.`,
     "",
     "## Collections",
     ...categories.map(
       (c) =>
-        `- ${c.title} (${c.badge}): ${c.summary} — ${baseUrl}/categories/${c.slug}`,
+        `- [${c.title}](${baseUrl}/categories/${c.slug}): ${c.badge} — ${c.summary}`,
     ),
     "",
     "## Live Menu Sample & INR Pricing",
@@ -59,7 +60,7 @@ export async function GET() {
       const prices = p.variants.map(
         (v) => `${v.label}: ${formatInrFromPaise(v.amountPaise)}`,
       );
-      return `- ${p.title} (${p.categoryTitle}) — ${prices.join(", ")} — ${baseUrl}/products/${p.slug}`;
+      return `- [${p.title}](${baseUrl}/products/${p.slug}): ${p.categoryTitle} — ${prices.join(", ")}`;
     }),
   ];
 
