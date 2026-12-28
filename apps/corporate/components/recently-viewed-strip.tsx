@@ -1,11 +1,55 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { CatalogueProduct } from "../lib/catalogue-data";
 import { ProductCard } from "./product-card";
 import { useStorefront } from "./storefront-provider";
 
 const noopSubscribe = () => () => {};
+
+interface CatalogueApiItem {
+  slug: string;
+  title: string;
+  categorySlug?: string;
+  categoryTitle: string;
+  shortDescription?: string;
+  flavourNotes?: string[];
+  imageSrc: string;
+  imageAlt: string;
+  startingPricePaise: number;
+  variantId: string;
+  variantLabel: string;
+  packDetail: string;
+  isFeatured: boolean;
+}
+
+function mapApiItemToProduct(item: CatalogueApiItem): CatalogueProduct {
+  return {
+    slug: item.slug,
+    title: item.title,
+    categorySlug: item.categorySlug ?? "",
+    categoryTitle: item.categoryTitle,
+    shortDescription: item.shortDescription ?? "",
+    craftStory: "",
+    flavourNotes: item.flavourNotes ?? [],
+    craftAttribute: "Daily Bake",
+    egglessGuarantee: "100% Eggless",
+    storageNote: "",
+    featuredRank: 99,
+    isFeatured: item.isFeatured,
+    imageSrc: item.imageSrc,
+    imageAlt: item.imageAlt,
+    variants: [
+      {
+        id: item.variantId,
+        label: item.variantLabel,
+        packDetail: item.packDetail,
+        sampleSku: item.slug.toUpperCase(),
+        amountPaise: item.startingPricePaise,
+      },
+    ],
+  };
+}
 
 export function RecentlyViewedStrip({
   currentSlug,
@@ -17,6 +61,9 @@ export function RecentlyViewedStrip({
   contained?: boolean;
 }) {
   const { recentlyViewedSlugs, recordProductView } = useStorefront();
+  const [lazyProducts, setLazyProducts] = useState<CatalogueProduct[] | null>(
+    null,
+  );
   const hydrated = useSyncExternalStore(
     noopSubscribe,
     () => true,
@@ -31,13 +78,42 @@ export function RecentlyViewedStrip({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentSlug]);
 
+  const neededSlugs = recentlyViewedSlugs.filter(
+    (slug) => !currentSlug || slug !== currentSlug,
+  );
+
+  useEffect(() => {
+    if (
+      !hydrated ||
+      catalogProducts ||
+      lazyProducts !== null ||
+      neededSlugs.length === 0
+    ) {
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/catalogue")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { data?: { items?: CatalogueApiItem[] } } | null) => {
+        if (cancelled) return;
+        const rawItems = json?.data?.items ?? [];
+        setLazyProducts(rawItems.map(mapApiItemToProduct));
+      })
+      .catch(() => {
+        if (!cancelled) setLazyProducts([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, catalogProducts, lazyProducts, neededSlugs.length]);
+
   if (!hydrated) {
     return null;
   }
 
-  const items = recentlyViewedSlugs
-    .filter((slug) => !currentSlug || slug !== currentSlug)
-    .map((slug) => catalogProducts?.find((product) => product.slug === slug))
+  const sourceProducts = catalogProducts ?? lazyProducts ?? [];
+  const items = neededSlugs
+    .map((slug) => sourceProducts.find((product) => product.slug === slug))
     .filter((item): item is CatalogueProduct => Boolean(item))
     .slice(0, 4);
 

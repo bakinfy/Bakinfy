@@ -237,9 +237,9 @@ async function LiveHomeContent() {
         </div>
 
         <ul className="mt-5 grid grid-cols-2 gap-3 sm:mt-7 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4 lg:gap-7">
-          {bestsellers.map((product, idx) => (
+          {bestsellers.map((product) => (
             <li key={product.slug}>
-              <ProductCard product={product} eager={idx < 2} />
+              <ProductCard product={product} />
             </li>
           ))}
         </ul>
@@ -524,8 +524,8 @@ async function LiveHomeContent() {
       {/* 13. Full FAQ Section + matching FAQPage JSON-LD */}
       <HomeFaqSection stats={aeoStats} />
 
-      {/* 11. Returning Visitor Resume Row (hidden until user views items) */}
-      <RecentlyViewedStrip catalogProducts={products} contained />
+      {/* 11. Returning Visitor Resume Row (fetches /api/catalogue lazily only when needed) */}
+      <RecentlyViewedStrip contained />
     </>
   );
 }

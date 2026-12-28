@@ -94,13 +94,17 @@ export function HomeRailTrack({
       });
     };
 
-    updateState();
     el.addEventListener("scroll", onScroll, { passive: true });
+    // ResizeObserver invokes the callback asynchronously after layout (avoids mount forced reflow).
     const ro =
       typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(updateState)
+        ? new ResizeObserver(onScroll)
         : null;
-    ro?.observe(el);
+    if (ro) {
+      ro.observe(el);
+    } else {
+      onScroll();
+    }
 
     return () => {
       el.removeEventListener("scroll", onScroll);

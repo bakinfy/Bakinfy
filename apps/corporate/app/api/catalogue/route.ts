@@ -9,6 +9,7 @@ export async function GET() {
     return {
       slug: p.slug,
       title: p.title,
+      categorySlug: p.categorySlug,
       categoryTitle: p.categoryTitle,
       shortDescription: p.shortDescription,
       flavourNotes: p.flavourNotes,
