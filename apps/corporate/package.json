@@ -9,6 +9,13 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit"
   },
+  "browserslist": [
+    "chrome >= 111",
+    "edge >= 111",
+    "firefox >= 111",
+    "safari >= 16.4",
+    "ios_saf >= 16.4"
+  ],
   "dependencies": {
     "@bakinfy/backend": "workspace:*",
     "@bakinfy/design-tokens": "workspace:*",
