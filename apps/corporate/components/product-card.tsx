@@ -103,9 +103,9 @@ export function ProductCard({
           eager={eager}
           className="block"
         >
-          <h3 className="line-clamp-2 font-sans text-[13px] leading-[1.25] font-semibold tracking-[-0.015em] text-navy transition-colors group-hover:text-caramel sm:text-[16px] sm:leading-[1.3]">
+          <p className="line-clamp-2 font-sans text-[13px] leading-[1.25] font-semibold tracking-[-0.015em] text-navy transition-colors group-hover:text-caramel sm:text-[16px] sm:leading-[1.3]">
             {product.title}
-          </h3>
+          </p>
         </ProductPrefetchLink>
 
         <div className="mt-auto">

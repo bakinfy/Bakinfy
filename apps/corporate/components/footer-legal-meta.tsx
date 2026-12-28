@@ -38,9 +38,9 @@ export async function FooterLegalMeta({
   return (
     <div>
       {!hideHeading ? (
-        <h2 className="text-xs font-semibold text-gold">
+        <p className="text-xs font-semibold text-gold">
           Company
-        </h2>
+        </p>
       ) : null}
       <div className={hideHeading ? "mt-2.5" : "mt-2 sm:mt-3"}>
         <p className="break-words text-xs leading-5 text-ivory/80 sm:text-sm sm:leading-5">

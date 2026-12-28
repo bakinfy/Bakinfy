@@ -7,6 +7,7 @@ import { ProductCard } from "./product-card";
 export function HomeProductRail({
   id,
   heading,
+  headingAs = "h2",
   subtitle,
   ctaLabel,
   ctaHref,
@@ -18,6 +19,7 @@ export function HomeProductRail({
   id: string;
   eyebrow?: string;
   heading: string;
+  headingAs?: "h2" | "h3";
   subtitle?: string;
   ctaLabel: string;
   ctaHref: string;
@@ -29,6 +31,7 @@ export function HomeProductRail({
   if (products.length === 0) return null;
 
   const isDark = variant === "dark";
+  const HeadingTag = headingAs;
 
   return (
     <section
@@ -42,14 +45,14 @@ export function HomeProductRail({
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <h2
+            <HeadingTag
               id={id}
               className={`font-display text-2xl font-medium tracking-[-0.02em] sm:text-4xl ${
                 isDark ? "text-white" : "text-navy"
               }`}
             >
               {heading}
-            </h2>
+            </HeadingTag>
             {subtitle ? (
               <p
                 className={`mt-1 text-sm sm:text-base ${

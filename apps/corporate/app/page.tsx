@@ -1,10 +1,16 @@
-import { Suspense } from "react";
+import { preload } from "react-dom";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { formatInrFromPaise } from "@bakinfy/utilities";
 import { DeliveryPlatformBadges } from "../components/delivery-platform-badges";
 import { HeroCarousel } from "../components/hero-carousel";
+import {
+  formatHomeAeoStats,
+  HomeEditorialGuide,
+  HomeFaqSection,
+  HomeHowToSection,
+} from "../components/home-aeo-sections";
 import {
   HomeCategoryStrip,
   HomePromiseBand,
@@ -18,11 +24,7 @@ import {
   isUnoptimizedMediaUrl,
   type CatalogueProduct,
 } from "../lib/catalogue-data";
-import {
-  BAKINFY_CONTACT,
-  getEcosystemLinks,
-  VERIFIED_FAQ_TOPICS,
-} from "../lib/corporate-data";
+import { BAKINFY_CONTACT, getEcosystemLinks } from "../lib/corporate-data";
 import {
   fetchLiveCatalogue,
   fetchLiveDeliverySummary,
@@ -30,12 +32,11 @@ import {
   fetchLiveSiteContent,
 } from "../lib/live-catalogue";
 import { buildBakeryLocalBusinessJsonLd } from "../lib/seo-schema";
-import HomeLoading from "./loading";
 
 export const metadata: Metadata = {
-  title: "BAKINFY — 100% Eggless Bakery in India | Cakes, Cheesecakes & Pastries",
+  title: "Bakinfy — 100% Eggless Bakery, Cakes & Pastries | Varanasi",
   description:
-    "BAKINFY is India's 100% eggless artisan bakery brand, handcrafted fresh daily in Varanasi and expanding across India. Order Whole Cakes from ₹199, Cheesecakes, Cheesecake Slices, and Pastries online.",
+    "Order 100% eggless cakes, cheesecakes, slices (₹79), and pastries (from ₹39) from Bakinfy in Varanasi. Scheduled 10 AM–10 PM delivery, pickup, or COD.",
   alternates: {
     canonical: "/",
   },
@@ -97,13 +98,6 @@ const PROMISE_TICKER_ITEMS = [
   "Handcrafted in Varanasi",
 ] as const;
 
-const HOME_FAQ_IDS = new Set([
-  "are-all-products-eggless",
-  "guest-checkout",
-  "custom-cake-quotations",
-  "delivery-dates-and-fees",
-]);
-
 async function LiveHomeContent() {
   const links = getEcosystemLinks();
   const [
@@ -142,9 +136,25 @@ async function LiveHomeContent() {
   const minCheesecakePaise = getMinPricePaise(wholeCheesecakes);
   const minSlicePaise = getMinPricePaise(cheesecakeSlices);
 
-  const homeFaqs = VERIFIED_FAQ_TOPICS.flatMap((t) => t.items).filter((item) =>
-    HOME_FAQ_IDS.has(item.id),
-  );
+  const aeoStats = formatHomeAeoStats({
+    totalProducts: products.length,
+    categoryCount: categories.length,
+    wholeCakesCount: wholeCakes.length,
+    pastriesCount: pastries.length,
+    wholeCheesecakesCount: wholeCheesecakes.length,
+    cheesecakeSlicesCount: cheesecakeSlices.length,
+    minCakePaise,
+    minPastryPaise,
+    minCheesecakePaise,
+    minSlicePaise,
+  });
+
+  const firstHeroSlide = siteContent.heroSlides[0];
+  if (firstHeroSlide && firstHeroSlide.mediaType !== "video" && firstHeroSlide.mediaUrl) {
+    preload(firstHeroSlide.mediaUrl, { as: "image", fetchPriority: "high" });
+  }
+
+  const openingAnswer = `Bakinfy is a 100% eggless artisan bakery in Varanasi, Uttar Pradesh, India. We bake fresh cakes, cheesecakes, slices, and pastries daily for families, celebrations, and local cafés. Our live menu offers ${aeoStats.totalProducts} eggless items across ${aeoStats.categoryCount} categories. Order online at www.bakinfy.com for 10 AM to 10 PM delivery, ₹0 store pickup, or custom quotes.`;
 
   const kitchenImgSrc = siteContent.kitchenSection.imageSrc;
   const isDynamicKitchenImg = isUnoptimizedMediaUrl(kitchenImgSrc);
@@ -160,7 +170,10 @@ async function LiveHomeContent() {
       />
 
       {/* 1. Editorial Hero Carousel */}
-      <HeroCarousel slides={siteContent.heroSlides} />
+      <HeroCarousel
+        slides={siteContent.heroSlides}
+        openingAnswer={openingAnswer}
+      />
 
       {/* 2. Smooth Continuous Promise Ticker */}
       <div
@@ -207,7 +220,7 @@ async function LiveHomeContent() {
             id="bestsellers-heading"
             className="font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl"
           >
-            Bestsellers
+            Which eggless bakes are bestsellers?
           </h2>
           <Link
             href={links.shop}
@@ -227,11 +240,22 @@ async function LiveHomeContent() {
         </ul>
       </section>
 
-      {/* 5. Whole Cakes Horizontal Rail */}
+      {/* 5. Menu Section Heading (groups all 4 product rails semantically as H3s) */}
+      <div className="mx-auto w-full max-w-7xl border-t border-border px-4 pt-8 sm:px-6 sm:pt-12 lg:px-8">
+        <h2 className="font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-4xl">
+          What is on the Bakinfy menu?
+        </h2>
+        <p className="mt-1.5 max-w-2xl text-sm leading-6 text-cocoa sm:text-base">
+          Browse {aeoStats.wholeCakesCount} whole cakes, {aeoStats.wholeCheesecakesCount} whole cheesecakes, {aeoStats.cheesecakeSlicesCount} cheesecake slices, and {aeoStats.pastriesCount} fresh pastries baked 100% eggless.
+        </p>
+      </div>
+
+      {/* 5a. Whole Cakes Horizontal Rail */}
       <HomeProductRail
         id="home-whole-cakes-heading"
         eyebrow="Classic · Signature · Exotic"
         heading="Whole Cakes"
+        headingAs="h3"
         subtitle={
           minCakePaise
             ? `250 g, 500 g & 1 kg · Starting from ${formatInrFromPaise(minCakePaise)}`
@@ -242,10 +266,11 @@ async function LiveHomeContent() {
         products={wholeCakes.slice(0, 10)}
       />
 
-      {/* 7. Whole Cheesecakes Dark Navy Spotlight Band */}
+      {/* 5b. Whole Cheesecakes Dark Navy Spotlight Band */}
       <HomeProductRail
         id="home-cheesecakes-heading"
         heading="Whole Cheesecakes"
+        headingAs="h3"
         subtitle={
           minCheesecakePaise
             ? `250 g, 500 g and 1 kg, starting from ${formatInrFromPaise(minCheesecakePaise)}`
@@ -257,10 +282,11 @@ async function LiveHomeContent() {
         variant="dark"
       />
 
-      {/* 8. Cheesecake Slices Horizontal Rail */}
+      {/* 5c. Cheesecake Slices Horizontal Rail */}
       <HomeProductRail
         id="home-cheesecake-slices-heading"
         heading="Cheesecake Slices"
+        headingAs="h3"
         subtitle={
           minSlicePaise
             ? `All ${cheesecakeSlices.length} flavours at ${formatInrFromPaise(minSlicePaise)} per slice`
@@ -271,10 +297,11 @@ async function LiveHomeContent() {
         products={cheesecakeSlices}
       />
 
-      {/* 9. Fresh Pastries Horizontal Rail */}
+      {/* 5d. Fresh Pastries Horizontal Rail */}
       <HomeProductRail
         id="home-pastries-heading"
         heading="Fresh Pastries"
+        headingAs="h3"
         subtitle={
           minPastryPaise
             ? `Single-serve pastries starting from ${formatInrFromPaise(minPastryPaise)}`
@@ -285,7 +312,7 @@ async function LiveHomeContent() {
         products={pastries.slice(0, 10)}
       />
 
-      {/* 9. Full-Bleed Unboxed Custom Celebration Cakes Editorial Band */}
+      {/* 6. Full-Bleed Unboxed Custom Celebration Cakes Editorial Band */}
       <section
         aria-labelledby="home-custom-cakes-heading"
         className="border-y border-gold/25 bg-navy text-ivory"
@@ -296,7 +323,7 @@ async function LiveHomeContent() {
               id="home-custom-cakes-heading"
               className="text-balance font-display text-3xl font-medium tracking-[-0.02em] text-white sm:text-5xl"
             >
-              Custom Celebration Cakes
+              How do custom celebration cakes work?
             </h2>
             <p className="mt-3 max-w-lg text-sm leading-6 text-ivory/85 sm:text-base sm:leading-7">
               From intimate birthdays to multi-tier wedding centrepieces, crafted 100% eggless to your flavour, weight, colour palette, and event date.
@@ -360,7 +387,7 @@ async function LiveHomeContent() {
               id="home-partner-heading"
               className="text-balance font-display text-3xl font-medium tracking-[-0.02em] text-navy sm:text-5xl"
             >
-              Partner With BAKINFY
+              How can cafés and shops partner with Bakinfy?
             </h2>
             <p className="mt-3 text-sm leading-6 text-cocoa sm:text-base">
               Open a franchise outlet or stock 100% eggless pastries, cakes, and cheesecakes in your café or shop.
@@ -421,18 +448,18 @@ async function LiveHomeContent() {
         </div>
       </section>
 
-      {/* 10. Order Your Way + Mini FAQ Preview + Partner Strip */}
+      {/* 10. Order Your Way */}
       <section
-        aria-label="Ways to order and quick answers"
+        aria-label="Ways to order"
         className="border-t border-border bg-surface/60 py-8 sm:py-12"
       >
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
             <div className="flex flex-col justify-between py-6 first:pt-0 md:px-6 md:py-2 md:first:pl-0">
               <div>
-                <h3 className="font-display text-2xl font-medium text-navy">
+                <p className="font-display text-2xl font-medium text-navy">
                   Order Online or COD
-                </h3>
+                </p>
                 <p className="mt-1.5 text-sm leading-6 text-cocoa">
                   Scheduled delivery or pickup with UPI, cards, and Cash on Delivery.
                 </p>
@@ -448,11 +475,11 @@ async function LiveHomeContent() {
 
             <div className="flex flex-col justify-between py-6 md:px-6 md:py-2">
               <div>
-                <h3 className="font-display text-2xl font-medium text-navy">
+                <p className="font-display text-2xl font-medium text-navy">
                   Zomato &amp; Swiggy
-                </h3>
+                </p>
                 <p className="mt-1.5 text-sm leading-6 text-cocoa">
-                  Order BAKINFY 100% eggless bakes on your preferred delivery app.
+                  Order Bakinfy 100% eggless bakes on your preferred delivery app.
                 </p>
               </div>
               <div className="mt-4">
@@ -462,9 +489,9 @@ async function LiveHomeContent() {
 
             <div className="flex flex-col justify-between py-6 last:pb-0 md:px-6 md:py-2 md:last:pr-0">
               <div>
-                <h3 className="font-display text-2xl font-medium text-navy">
+                <p className="font-display text-2xl font-medium text-navy">
                   Order on WhatsApp
-                </h3>
+                </p>
                 <p className="mt-1.5 text-sm leading-6 text-cocoa">
                   Quick help with flavours, messages, bulk trays, and custom quotes.
                 </p>
@@ -480,43 +507,17 @@ async function LiveHomeContent() {
               </a>
             </div>
           </div>
-
-          {/* Mini FAQ Preview (4 real entries, zero extra JS) */}
-          <div className="mt-10 grid grid-cols-1 gap-6 border-t border-border pt-8 lg:grid-cols-12 lg:gap-10">
-            <div className="lg:col-span-4">
-              <h2 className="font-display text-3xl font-medium tracking-[-0.02em] text-navy">
-                Frequently Asked
-              </h2>
-              <p className="mt-2 text-sm text-cocoa">
-                Everything about our 100% eggless kitchen, guest checkout &amp; custom cakes.
-              </p>
-              <Link
-                href="/faq"
-                className="mt-4 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-navy hover:text-caramel hover:underline"
-              >
-                <span>View all FAQs</span>
-                <ArrowRightIcon className="size-3.5" />
-              </Link>
-            </div>
-
-            <div className="divide-y divide-border border-y border-border lg:col-span-8">
-              {homeFaqs.map((faq) => (
-                <details key={faq.id} className="group py-3.5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-navy sm:text-base">
-                    <span>{faq.question}</span>
-                    <span className="shrink-0 text-lg leading-none text-cocoa transition-transform motion-reduce:transition-none group-open:rotate-45">
-                      +
-                    </span>
-                  </summary>
-                  <p className="mt-2 pr-6 text-sm leading-6 text-cocoa">
-                    {faq.answer}
-                  </p>
-                </details>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
+
+      {/* 11. Editorial Guide (Why choose Bakinfy) */}
+      <HomeEditorialGuide stats={aeoStats} />
+
+      {/* 12. HowTo Section + JSON-LD */}
+      <HomeHowToSection />
+
+      {/* 13. Full FAQ Section + matching FAQPage JSON-LD */}
+      <HomeFaqSection stats={aeoStats} />
 
       {/* 11. Returning Visitor Resume Row (hidden until user views items) */}
       <RecentlyViewedStrip catalogProducts={products} contained />
@@ -525,9 +526,5 @@ async function LiveHomeContent() {
 }
 
 export default function CorporateHomePage() {
-  return (
-    <Suspense fallback={<HomeLoading />}>
-      <LiveHomeContent />
-    </Suspense>
-  );
+  return <LiveHomeContent />;
 }

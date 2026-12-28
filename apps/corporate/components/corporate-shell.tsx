@@ -8,7 +8,7 @@ import {
   CORPORATE_POLICY_LIST,
   getEcosystemLinks,
 } from "../lib/corporate-data";
-import { AdminRouteBypass } from "./admin-route-bypass";
+import { StorefrontOnly } from "./admin-route-bypass";
 import { BagDrawerServer } from "./bag-drawer-server";
 import { DeliveryPlatformBadges } from "./delivery-platform-badges";
 import { DesktopNavLinks } from "./desktop-nav";
@@ -107,14 +107,13 @@ export function CorporateShell({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <Suspense fallback={<>{children}</>}>
-      <AdminRouteBypass
-        storefrontChrome={
-          <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <SkipLink />
+    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <Suspense fallback={null}>
+        <StorefrontOnly>
+          <SkipLink />
 
-      {/* Deep Navy Quiet-Luxury Header Matching Footer */}
-      <header className="bakinfy-glass-header-navy sticky top-0 z-40 border-b border-gold/25 pt-[env(safe-area-inset-top)] text-ivory">
+          {/* Deep Navy Quiet-Luxury Header Matching Footer */}
+          <header className="bakinfy-glass-header-navy sticky top-0 z-40 border-b border-gold/25 pt-[env(safe-area-inset-top)] text-ivory">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:h-[76px] sm:gap-5 sm:px-6 lg:h-20 lg:px-8">
           <Link
             href="/"
@@ -160,13 +159,17 @@ export function CorporateShell({ children }: { children: ReactNode }) {
       <SearchModal />
       <PwaRegistrar />
       <PwaInstallBanner />
+        </StorefrontOnly>
+      </Suspense>
 
       <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
         {children}
       </main>
 
-      {/* Deep Navy Editorial Footer Matching Header */}
-      <footer className="border-t border-gold/25 bg-navy text-ivory">
+      <Suspense fallback={null}>
+        <StorefrontOnly>
+          {/* Deep Navy Editorial Footer Matching Header */}
+          <footer className="border-t border-gold/25 bg-navy text-ivory">
         <div className="mx-auto w-full max-w-7xl pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-8 sm:px-6 sm:pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:pt-12 lg:px-8">
           <div className="flex flex-col justify-between gap-6 sm:gap-10 lg:flex-row lg:items-start">
             <div className="max-w-sm">
@@ -286,9 +289,9 @@ export function CorporateShell({ children }: { children: ReactNode }) {
 
             <div className="hidden gap-x-6 gap-y-7 sm:grid sm:grid-cols-2 sm:gap-9 lg:max-w-3xl lg:grid-cols-4">
               <div>
-                <h2 className="text-xs font-semibold text-gold">
+                <p className="text-xs font-semibold text-gold">
                   Shop
-                </h2>
+                </p>
                 <ul className="mt-2 flex flex-col gap-0.5 text-[13px] text-ivory/90 sm:mt-3 sm:gap-1.5 sm:text-sm">
                   <li>
                     <Link href={links.shop} className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
@@ -324,9 +327,9 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               </div>
 
               <div>
-                <h2 className="text-xs font-semibold text-gold">
+                <p className="text-xs font-semibold text-gold">
                   Bakery
-                </h2>
+                </p>
                 <ul className="mt-2 flex flex-col gap-0.5 text-[13px] text-ivory/90 sm:mt-3 sm:gap-1.5 sm:text-sm">
                   <li>
                     <Link href="/our-kitchen" className="inline-flex min-h-7 items-center hover:text-gold sm:min-h-8">
@@ -372,9 +375,9 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               </div>
 
               <div>
-                <h2 className="text-xs font-semibold text-gold">
+                <p className="text-xs font-semibold text-gold">
                   Policies
-                </h2>
+                </p>
                 <ul className="mt-2 flex flex-col gap-0.5 text-xs text-ivory/90 sm:mt-3 sm:gap-2 sm:text-sm">
                   {CORPORATE_POLICY_LIST.map((policy) => (
                     <li key={policy.slug}>
@@ -392,9 +395,9 @@ export function CorporateShell({ children }: { children: ReactNode }) {
               <Suspense
                 fallback={
                   <div>
-                    <h2 className="text-xs font-semibold text-gold">
+                    <p className="text-xs font-semibold text-gold">
                       Company
-                    </h2>
+                    </p>
                     <div className="mt-2 sm:mt-3">
                       <p className="text-xs leading-5 text-ivory/80 sm:text-sm">
                         © 2026 BAKINFY, 100% Eggless Bakery, Varanasi, India
@@ -419,11 +422,8 @@ export function CorporateShell({ children }: { children: ReactNode }) {
           <CartClearanceSpacer />
         </div>
       </footer>
+        </StorefrontOnly>
+      </Suspense>
     </div>
-      }
-    >
-      {children}
-    </AdminRouteBypass>
-    </Suspense>
   );
 }

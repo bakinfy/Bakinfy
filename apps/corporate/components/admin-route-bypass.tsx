@@ -16,3 +16,11 @@ export function AdminRouteBypass({
   }
   return <>{storefrontChrome}</>;
 }
+
+export function StorefrontOnly({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  if (pathname.startsWith("/admin") || pathname.startsWith("/invoice")) {
+    return null;
+  }
+  return <>{children}</>;
+}

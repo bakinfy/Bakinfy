@@ -234,18 +234,43 @@ export function buildProductJsonLd(
 export function buildFaqJsonLd(
   topics: readonly FaqTopicGroup[],
 ): Record<string, unknown> {
+  return buildFaqListJsonLd(topics.flatMap((topic) => topic.items));
+}
+
+export function buildFaqListJsonLd(
+  items: readonly { question: string; answer: string }[],
+): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: topics.flatMap((topic) =>
-      topic.items.map((item) => ({
-        "@type": "Question",
-        name: item.question,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: item.answer,
-        },
-      })),
-    ),
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
+  };
+}
+
+export function buildHowToJsonLd(params: {
+  name: string;
+  description: string;
+  steps: readonly { name: string; text: string; url?: string }[];
+}): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    name: params.name,
+    description: params.description,
+    inLanguage: "en-IN",
+    step: params.steps.map((step, index) => ({
+      "@type": "HowToStep",
+      position: index + 1,
+      name: step.name,
+      text: step.text,
+      ...(step.url ? { url: step.url } : {}),
+    })),
   };
 }

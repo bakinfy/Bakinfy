@@ -55,7 +55,13 @@ const DEFAULT_HERO_SLIDES: readonly HeroSlide[] = [
 
 const AUTO_ADVANCE_MS = 4500;
 
-export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
+export function HeroCarousel({
+  slides,
+  openingAnswer,
+}: {
+  slides?: readonly HeroSlide[];
+  openingAnswer?: string;
+}) {
   const activeSlides = slides && slides.length > 0 ? slides : DEFAULT_HERO_SLIDES;
   const trackRef = useRef<HTMLDivElement | null>(null);
   const activeIndexRef = useRef(0);
@@ -165,6 +171,8 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
                   src={itemUrl}
                   alt={itemAlt}
                   draggable={false}
+                  loading={idx === 0 ? "eager" : "lazy"}
+                  fetchPriority={idx === 0 ? "high" : "auto"}
                   className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover object-[72%_center] sm:object-center"
                 />
               ) : (
@@ -199,12 +207,23 @@ export function HeroCarousel({ slides }: { slides?: readonly HeroSlide[] }) {
                   />
                   <div className="relative z-10 mx-auto flex min-h-[500px] w-full max-w-7xl flex-col justify-end px-4 pb-12 pt-16 sm:min-h-[580px] sm:px-8 sm:pb-14 lg:min-h-[650px] lg:px-20 lg:pb-16">
                     <div className="max-w-xl">
-                      <h1 className="bakinfy-hero-shadow text-balance font-display text-4xl font-medium leading-[1.08] tracking-[-0.02em] text-white sm:text-6xl lg:text-7xl">
-                        {slide.headlineStart}{" "}
-                        <span className="italic text-gold-bright">{slide.headlineItalic}</span>
-                      </h1>
+                      {idx === 0 ? (
+                        <h1 className="bakinfy-hero-shadow text-balance font-display text-4xl font-medium leading-[1.08] tracking-[-0.02em] text-white sm:text-6xl lg:text-7xl">
+                          {slide.headlineStart}{" "}
+                          <span className="italic text-gold-bright">{slide.headlineItalic}</span>
+                        </h1>
+                      ) : (
+                        <p className="bakinfy-hero-shadow text-balance font-display text-4xl font-medium leading-[1.08] tracking-[-0.02em] text-white sm:text-6xl lg:text-7xl">
+                          {slide.headlineStart}{" "}
+                          <span className="italic text-gold-bright">{slide.headlineItalic}</span>
+                        </p>
+                      )}
 
-                      {slide.microLine ? (
+                      {idx === 0 && openingAnswer ? (
+                        <p className="mt-4 max-w-lg text-[13px] font-medium leading-5 text-ivory/95 drop-shadow-sm sm:text-base sm:leading-6">
+                          {openingAnswer}
+                        </p>
+                      ) : slide.microLine ? (
                         <p className="mt-4 text-sm font-medium text-ivory/95 drop-shadow-sm sm:text-base">
                           {slide.microLine}
                         </p>

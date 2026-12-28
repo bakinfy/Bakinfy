@@ -101,13 +101,13 @@ export function HomeCategoryStrip({
           id="home-category-strip-heading"
           className="font-display text-xl font-medium tracking-[-0.015em] text-navy sm:text-2xl"
         >
-          What are you craving?
+          What are you craving today?
         </h2>
         <ViewAllPillLink href="/shop" label="View all" compact />
       </div>
 
       <ul className="mt-3.5 grid grid-cols-4 gap-2 sm:mt-4 sm:gap-5">
-        {categoryTiles.map((tile, idx) => {
+        {categoryTiles.map((tile) => {
           const isDynamic = isUnoptimizedMediaUrl(tile.imageSrc);
           return (
             <li key={tile.key} className="min-w-0">
@@ -118,7 +118,7 @@ export function HomeCategoryStrip({
                     <img
                       src={tile.imageSrc}
                       alt={tile.imageAlt}
-                      loading={idx < 4 ? "eager" : "lazy"}
+                      loading="lazy"
                       decoding="async"
                       className="h-full w-full object-cover"
                     />
@@ -127,7 +127,7 @@ export function HomeCategoryStrip({
                       src={tile.imageSrc}
                       alt={tile.imageAlt}
                       fill
-                      loading={idx < 4 ? "eager" : "lazy"}
+                      loading="lazy"
                       sizes="(min-width: 768px) 25vw, 24vw"
                       className="object-cover"
                     />
@@ -217,7 +217,7 @@ export function HomePromiseBand() {
             id="home-promise-heading"
             className="font-display text-2xl font-medium tracking-[-0.02em] text-navy sm:text-3xl"
           >
-            The BAKINFY Promise
+            The Bakinfy Promise
           </h2>
           <p className="mt-1 text-xs text-cocoa sm:text-sm">
             Honest craft in every slice, baked fresh in Varanasi.
@@ -233,9 +233,9 @@ export function HomePromiseBand() {
               <span className="inline-flex size-10 items-center justify-center rounded-full border border-gold/45 bg-surface text-navy">
                 <PromiseIcon kind={item.key} />
               </span>
-              <h3 className="mt-2.5 text-xs font-semibold tracking-[-0.01em] text-navy sm:text-sm">
+              <p className="mt-2.5 text-xs font-semibold tracking-[-0.01em] text-navy sm:text-sm">
                 {item.title}
-              </h3>
+              </p>
               <p className="mt-1 text-[11px] leading-4 text-cocoa sm:text-xs sm:leading-5">
                 {item.caption}
               </p>
