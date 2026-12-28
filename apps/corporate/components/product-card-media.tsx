@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
   isUnoptimizedMediaUrl,
@@ -29,29 +29,71 @@ export function ProductCardMediaCarousel({
 }) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const activeIndexRef = useRef(0);
+  const programmaticTargetRef = useRef<number | null>(null);
+  const programmaticTimerRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
   const [galleryEngaged, setGalleryEngaged] = useState(false);
 
-  const rafRef = useRef<number | null>(null);
+  const commitIndex = useCallback((nextIdx: number) => {
+    if (activeIndexRef.current === nextIdx) return;
+    activeIndexRef.current = nextIdx;
+    setActiveIndex(nextIdx);
+  }, []);
+
+  const syncFromTrack = useCallback(() => {
+    const track = trackRef.current;
+    if (!track || track.clientWidth <= 0) return;
+    const rawIdx = Math.round(track.scrollLeft / track.clientWidth);
+    const clamped = Math.max(0, Math.min(media.length - 1, rawIdx));
+    if (programmaticTargetRef.current !== null) {
+      const targetLeft = programmaticTargetRef.current * track.clientWidth;
+      if (Math.abs(track.scrollLeft - targetLeft) <= 2) {
+        programmaticTargetRef.current = null;
+        if (programmaticTimerRef.current !== null) {
+          window.clearTimeout(programmaticTimerRef.current);
+          programmaticTimerRef.current = null;
+        }
+        commitIndex(clamped);
+      }
+      return;
+    }
+    commitIndex(clamped);
+  }, [commitIndex, media.length]);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+      if (programmaticTimerRef.current !== null) {
+        window.clearTimeout(programmaticTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleScroll = () => {
     if (!galleryEngaged) setGalleryEngaged(true);
     if (rafRef.current !== null) return;
     rafRef.current = window.requestAnimationFrame(() => {
       rafRef.current = null;
-      const track = trackRef.current;
-      if (!track || track.clientWidth <= 0) return;
-      const nextIdx = Math.round(track.scrollLeft / track.clientWidth);
-      if (nextIdx !== activeIndex && nextIdx >= 0 && nextIdx < media.length) {
-        setActiveIndex(nextIdx);
-      }
+      syncFromTrack();
     });
   };
 
   const scrollTo = (index: number) => {
     setGalleryEngaged(true);
     const clamped = Math.max(0, Math.min(media.length - 1, index));
-    setActiveIndex(clamped);
+    commitIndex(clamped);
     const track = trackRef.current;
     if (track && track.clientWidth > 0) {
+      programmaticTargetRef.current = clamped;
+      if (programmaticTimerRef.current !== null) {
+        window.clearTimeout(programmaticTimerRef.current);
+      }
+      programmaticTimerRef.current = window.setTimeout(() => {
+        programmaticTargetRef.current = null;
+        programmaticTimerRef.current = null;
+        syncFromTrack();
+      }, 650);
       track.scrollTo({
         left: clamped * track.clientWidth,
         behavior: "smooth",

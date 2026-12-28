@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
   isUnoptimizedMediaUrl,
@@ -50,7 +50,7 @@ function GallerySlideContent({
       <img
         src={item.url}
         alt={item.alt || `${title} — view ${index + 1}` || alt}
-        loading={priority ? "eager" : "lazy"}
+        loading="eager"
         decoding="async"
         draggable={false}
         className="h-full w-full select-none object-cover"
@@ -64,6 +64,8 @@ function GallerySlideContent({
       alt={item.alt || `${title} — view ${index + 1}` || alt}
       fill
       priority={priority}
+      loading={priority ? undefined : "eager"}
+      decoding="async"
       draggable={false}
       sizes="(min-width: 1024px) 520px, 94vw"
       className="select-none object-cover"
@@ -96,35 +98,106 @@ export function ProductGallery({
         }));
 
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const selectedIndexRef = useRef(0);
+  const programmaticTargetRef = useRef<number | null>(null);
+  const programmaticTimerRef = useRef<number | null>(null);
+  const settleTimerRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
+
+  const commitIndex = useCallback((nextIndex: number) => {
+    if (selectedIndexRef.current === nextIndex) return;
+    selectedIndexRef.current = nextIndex;
+    setSelectedIndex(nextIndex);
+  }, []);
+
+  const syncFromTrack = useCallback(() => {
+    const track = trackRef.current;
+    if (!track || track.clientWidth <= 0) return;
+    const rawIdx = Math.round(track.scrollLeft / track.clientWidth);
+    const clamped = Math.max(0, Math.min(items.length - 1, rawIdx));
+
+    if (programmaticTargetRef.current !== null) {
+      const targetLeft = programmaticTargetRef.current * track.clientWidth;
+      if (Math.abs(track.scrollLeft - targetLeft) <= 2) {
+        programmaticTargetRef.current = null;
+        if (programmaticTimerRef.current !== null) {
+          window.clearTimeout(programmaticTimerRef.current);
+          programmaticTimerRef.current = null;
+        }
+        commitIndex(clamped);
+      }
+      return;
+    }
+
+    commitIndex(clamped);
+  }, [commitIndex, items.length]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const handleScrollEnd = () => {
+      if (programmaticTargetRef.current !== null) {
+        programmaticTargetRef.current = null;
+        if (programmaticTimerRef.current !== null) {
+          window.clearTimeout(programmaticTimerRef.current);
+          programmaticTimerRef.current = null;
+        }
+      }
+      syncFromTrack();
+    };
+    track.addEventListener("scrollend", handleScrollEnd);
+    return () => {
+      track.removeEventListener("scrollend", handleScrollEnd);
+      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+      if (programmaticTimerRef.current !== null) {
+        window.clearTimeout(programmaticTimerRef.current);
+      }
+      if (settleTimerRef.current !== null) {
+        window.clearTimeout(settleTimerRef.current);
+      }
+    };
+  }, [syncFromTrack]);
 
   const scrollToIndex = useCallback(
     (nextIndex: number) => {
       const clamped = Math.max(0, Math.min(items.length - 1, nextIndex));
-      setSelectedIndex(clamped);
-      const track = trackRef.current;
-      if (track && track.clientWidth > 0) {
-        track.scrollTo({
-          left: clamped * track.clientWidth,
-          behavior: "smooth",
-        });
-      }
-    },
-    [items.length],
-  );
-
-  const rafRef = useRef<number | null>(null);
-  const handleTrackScroll = () => {
-    if (rafRef.current !== null) return;
-    rafRef.current = window.requestAnimationFrame(() => {
-      rafRef.current = null;
+      commitIndex(clamped);
       const track = trackRef.current;
       if (!track || track.clientWidth <= 0) return;
-      const nextIdx = Math.round(track.scrollLeft / track.clientWidth);
-      if (nextIdx !== selectedIndex && nextIdx >= 0 && nextIdx < items.length) {
-        setSelectedIndex(nextIdx);
+
+      programmaticTargetRef.current = clamped;
+      if (programmaticTimerRef.current !== null) {
+        window.clearTimeout(programmaticTimerRef.current);
       }
-    });
+      programmaticTimerRef.current = window.setTimeout(() => {
+        programmaticTargetRef.current = null;
+        programmaticTimerRef.current = null;
+        syncFromTrack();
+      }, 650);
+
+      track.scrollTo({
+        left: clamped * track.clientWidth,
+        behavior: "smooth",
+      });
+    },
+    [commitIndex, items.length, syncFromTrack],
+  );
+
+  const handleTrackScroll = () => {
+    if (rafRef.current === null) {
+      rafRef.current = window.requestAnimationFrame(() => {
+        rafRef.current = null;
+        syncFromTrack();
+      });
+    }
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+    }
+    settleTimerRef.current = window.setTimeout(() => {
+      settleTimerRef.current = null;
+      syncFromTrack();
+    }, 140);
   };
 
   return (
@@ -172,13 +245,17 @@ export function ProductGallery({
                   <img
                     src={item.url}
                     alt={item.alt || `${title} angle ${index + 1}`}
-                    className="h-full w-full object-cover"
+                    loading="eager"
+                    decoding="async"
+                    className="absolute inset-0 h-full w-full object-cover"
                   />
                 ) : (
                   <Image
                     src={item.url}
                     alt={item.alt || `${title} angle ${index + 1}`}
                     fill
+                    loading="eager"
+                    decoding="async"
                     sizes="80px"
                     className="object-cover"
                   />
@@ -200,10 +277,10 @@ export function ProductGallery({
           onKeyDown={(event) => {
             if (event.key === "ArrowRight") {
               event.preventDefault();
-              scrollToIndex(selectedIndex + 1);
+              scrollToIndex(selectedIndexRef.current + 1);
             } else if (event.key === "ArrowLeft") {
               event.preventDefault();
-              scrollToIndex(selectedIndex - 1);
+              scrollToIndex(selectedIndexRef.current - 1);
             }
           }}
           style={{ touchAction: "pan-x pan-y" }}
@@ -243,7 +320,9 @@ export function ProductGallery({
               type="button"
               onClick={() =>
                 scrollToIndex(
-                  selectedIndex > 0 ? selectedIndex - 1 : items.length - 1,
+                  selectedIndexRef.current > 0
+                    ? selectedIndexRef.current - 1
+                    : items.length - 1,
                 )
               }
               aria-label={`Previous image of ${title}`}
@@ -255,7 +334,9 @@ export function ProductGallery({
               type="button"
               onClick={() =>
                 scrollToIndex(
-                  selectedIndex < items.length - 1 ? selectedIndex + 1 : 0,
+                  selectedIndexRef.current < items.length - 1
+                    ? selectedIndexRef.current + 1
+                    : 0,
                 )
               }
               aria-label={`Next image of ${title}`}

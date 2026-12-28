@@ -29,6 +29,9 @@ const nextConfig: NextConfig = {
     "@bakinfy/utilities",
   ],
   images: {
+    // ponytail: Vercel Image Optimization hit HTTP 402 quota (OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED).
+    // Serve static /images/* and already-WebP Supabase Storage URLs directly; remove once quota/plan allows.
+    unoptimized: true,
     formats: ["image/avif", "image/webp"],
     deviceSizes: [390, 640, 768, 1080, 1280, 1536],
     remotePatterns: [
